@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070d24">
+<title>Beyond these walls · compass test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d24;--panel:rgba(7,13,36,.78);--ink:#eef1ff;--mute:#a3abd0;--line:rgba(160,175,230,.28);--green:#5ee08a;--flesh:#eeb39a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+button,select{font:inherit;color:var(--ink)}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;background:linear-gradient(#000a,transparent);pointer-events:none}
+.top>*{pointer-events:auto}
+.hd{font-size:34px;font-weight:700;line-height:1;text-shadow:0 2px 8px #000}
+.hd small{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
+.ib{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 12px;cursor:pointer}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,#000c);display:flex;flex-direction:column;gap:10px}
+#strip{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:#05070f;display:block}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.btn{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0 10px}
+.btn.on{background:#1c3a2a;border-color:var(--green)}
+.step{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px}
+.step button{width:44px;height:44px;border-radius:10px;border:0;background:#16205a;font-size:22px;cursor:pointer}
+.step span{min-width:92px;text-align:center;font-size:14px;color:var(--mute)}
+.step b{color:var(--flesh);font-size:22px;margin-right:3px}
+#sheet{position:fixed;inset:0;background:rgba(3,6,18,.94);display:flex;flex-direction:column;justify-content:center;padding:28px;gap:14px;z-index:9;overflow:auto}
+#sheet h1{font-size:30px;margin:0;line-height:1.1}
+#sheet p{margin:0;color:var(--mute);font-size:16px;line-height:1.45}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--green);color:#0b2a17;font-weight:700;font-size:20px;cursor:pointer;margin-top:8px}
+#sheet label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--ink)}
+#sheet select{background:#121c48;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+#msg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:15px;text-align:center;max-width:86vw;display:none}
+#file{display:none}
+.lv{position:fixed;left:50%;top:50%;width:2px;height:22px;margin:-11px 0 0 -1px;background:rgba(255,255,255,.55);pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="lv" aria-hidden="true"></div>
+<div class="top">
+ <div class="hd" id="hd">—<small id="sub">pointing</small></div>
+ <button class="ib" id="menu" aria-label="Settings">Settings</button>
+</div>
+<div class="bottom">
+ <canvas id="strip" aria-label="Where your slice sits in the full 360° view"></canvas>
+ <div class="row">
+  <div class="step"><button id="nMinus" aria-label="Fewer people">−</button><span><b id="nVal">1</b><span id="nLbl">just me</span></span><button id="nPlus" aria-label="More people">+</button></div>
+  <button class="btn" id="cal">Set this as forward</button>
+ </div>
+</div>
+<div id="msg"></div>
+<div id="sheet">
+ <h1>Compass test</h1>
+ <p>Hold your phone up like you're taking a photo. The screen shows the part of the 360° image in the direction your camera points. Turn around to look through the walls.</p>
+ <p>With friends: stand in a circle facing outward, everyone on this page, set the same number of people, and all point at the same thing and tap <b>Set this as forward</b> together. Each of you now holds one slice of the view.</p>
+ <label>On the screen <select id="content"><option value="city">City at dusk (placeholder)</option><option value="compass">Compass test</option><option value="upload">My own 360° image…</option></select></label>
+ <label>Each phone shows <select id="mode"><option value="real">What its camera faces (55°)</option><option value="share">Its share of the circle</option></select></label>
+ <button class="go" id="start">Start</button>
+ <p id="note" style="font-size:13px"></p>
+</div>
+<input type="file" id="file" accept="image/*">
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// ---------- placeholder 360° images (x = compass heading 0–360°) ----------
+const PW=2048,PH=1024,HZ=560,pano=document.createElement('canvas');pano.width=PW;pano.height=PH;const px=pano.getContext('2d');
+function drawCity(){const x=px,r=rng(7);let g=x.createLinearGradient(0,0,0,HZ);g.addColorStop(0,'#141a4a');g.addColorStop(.55,'#5b4a8a');g.addColorStop(.85,'#e98a6b');g.addColorStop(1,'#f6c48f');x.fillStyle=g;x.fillRect(0,0,PW,HZ);
+ x.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<14;i++){const cx=r()*PW,cy=80+r()*220;for(let k=0;k<5;k++){x.beginPath();x.ellipse(cx+k*30,cy+r()*10,60,14,0,0,7);x.fill()}}
+ x.fillStyle='#fff6d8';x.beginPath();x.arc(PW*.63,HZ-60,26,0,7);x.fill();
+ const bld=(bx,w,h,col)=>{x.fillStyle=col;x.fillRect(bx,HZ-h,w,h);x.fillStyle='rgba(255,226,150,.85)';for(let yy=HZ-h+10;yy<HZ-10;yy+=16)for(let xx=bx+6;xx<bx+w-6;xx+=12)if(r()<.45)x.fillRect(xx,yy,5,8)};
+ for(let bx=0;bx<PW;){const w=30+r()*60;bld(bx,w,70+r()*160,['#2b2f55','#343a66','#262a4a'][r()*3|0]);bx+=w}
+ for(let bx=-20;bx<PW;){const w=40+r()*80;bld(bx,w,40+r()*120,['#1b1f3d','#22274a','#191c36'][r()*3|0]);bx+=w+r()*20}
+ const tx=60;x.fillStyle='#1d2244';x.fillRect(tx-30,HZ-380,60,380);x.fillRect(tx-14,HZ-450,28,70);x.fillRect(tx-2,HZ-520,4,70);x.fillRect(PW+tx-30-PW,0,0,0);
+ x.strokeStyle='#c9d2ff';x.lineWidth=6;const bx0=PW*90/360-150;x.beginPath();x.moveTo(bx0,HZ-40);x.quadraticCurveTo(bx0+150,HZ-230,bx0+300,HZ-40);x.stroke();x.lineWidth=3;for(let k=0;k<=10;k++){const t=k/10,ppx=bx0+300*t,ppy=HZ-40-190*4*t*(1-t)*.95;x.beginPath();x.moveTo(ppx,ppy);x.lineTo(ppx,HZ-40);x.stroke()}
+ const wx=PW/2;x.fillStyle='#262a4a';x.fillRect(wx-70,HZ-170,140,170);x.fillStyle='#6b4b3a';x.fillRect(wx-28,HZ-250,56,60);x.beginPath();x.moveTo(wx-34,HZ-250);x.lineTo(wx,HZ-285);x.lineTo(wx+34,HZ-250);x.fill();x.fillRect(wx-24,HZ-190,6,20);x.fillRect(wx+18,HZ-190,6,20);
+ x.fillStyle='#1f4a33';for(let k=0;k<12;k++){const ppx=PW*270/360-180+k*32;x.beginPath();x.arc(ppx,HZ-50-(k%3)*12,34,0,7);x.fill()}
+ g=x.createLinearGradient(0,HZ,0,PH);g.addColorStop(0,'#3a3a48');g.addColorStop(1,'#16161e');x.fillStyle=g;x.fillRect(0,HZ,PW,PH-HZ);
+ x.fillStyle='#e8d9a0';for(let xx=0;xx<PW;xx+=60)x.fillRect(xx,HZ+150,34,6);x.fillStyle='rgba(255,255,255,.75)';for(let xx=PW*.3;xx<PW*.3+160;xx+=22)x.fillRect(xx,HZ+60,12,70);
+ for(let k=0;k<20;k++){const cx=r()*PW;x.fillStyle=['#c0392b','#2e86de','#f1c40f','#ecf0f1'][r()*4|0];x.fillRect(cx,HZ+96+r()*20,46,18);x.fillStyle='#ffe9a8';x.fillRect(cx+40,HZ+100,6,5)}}
+function drawCompass(){const x=px,cols=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#1abc9c','#3498db','#9b59b6','#e84393','#fd79a8','#00cec9','#6c5ce7','#fdcb6e'];
+ for(let k=0;k<12;k++){x.fillStyle=cols[k];x.fillRect(k*PW/12,0,PW/12+1,PH)}x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,HZ,PW,PH-HZ);
+ x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=2;for(let d=0;d<360;d+=5){const xx=d/360*PW;x.beginPath();x.moveTo(xx,HZ-(d%30?14:40));x.lineTo(xx,HZ);x.stroke()}
+ x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';for(let k=0;k<12;k++){x.font='700 64px "Fira Sans Condensed",sans-serif';x.fillText(k*30+'°',k*PW/12,HZ-120)}
+ [['N',0],['E',90],['S',180],['W',270]].forEach(([l,h])=>{x.font='700 160px "Fira Sans Condensed",sans-serif';x.fillText(l,h/360*PW,HZ+130);if(!h)x.fillText(l,PW,HZ+130)})}
+let kind='city';function setPano(k,img){kind=k;px.clearRect(0,0,PW,PH);if(k==='img')px.drawImage(img,0,0,PW,PH);else if(k==='compass')drawCompass();else drawCity()}
+setPano('city');document.fonts&&document.fonts.ready.then(()=>setPano(kind==='img'?'city':kind));
+function panoTo(ctx,sx,sy,sw,sh,dx,dy,dw,dh){sx=((sx%PW)+PW)%PW;if(sx+sw<=PW){ctx.drawImage(pano,sx,sy,sw,sh,dx,dy,dw,dh);return}const w1=PW-sx,d1=dw*w1/sw;ctx.drawImage(pano,sx,sy,w1,sh,dx,dy,d1,dh);ctx.drawImage(pano,0,sy,sw-w1,sh,dx+d1,dy,dw-d1,dh)}
+
+// ---------- sensors ----------
+const D2R=Math.PI/180;let raw=null,pitch=90,offset=0,heading=0,haveSensor=false,src='';
+try{offset=+localStorage.getItem('btw-offset')||0}catch(e){}
+function camHeading(a,b,g){a*=D2R;b*=D2R;g*=D2R;const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+ const rA=-cA*sG-sA*sB*cG,rB=-sA*sG+cA*sB*cG;let h=Math.atan(rA/rB);if(rB<0)h+=Math.PI;else if(rA<0)h+=2*Math.PI;return h/D2R}
+function onOri(e){if(e.alpha==null&&e.webkitCompassHeading==null)return;haveSensor=true;pitch=e.beta==null?90:e.beta;
+ if(e.webkitCompassHeading!=null){raw=e.webkitCompassHeading;src='compass'}
+ else if(e.absolute||e.type==='deviceorientationabsolute'){raw=camHeading(e.alpha,e.beta,e.gamma);src='compass'}
+ else{raw=camHeading(e.alpha,e.beta,e.gamma);src='relative'}}
+async function startSensors(){if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){say('Motion access was declined. In Safari settings, allow Motion & Orientation, then reload.');return}}catch(err){say('Could not ask for motion access here. Open this page directly in Safari or Chrome.');return}}
+ if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri);else addEventListener('deviceorientation',onOri);
+ setTimeout(()=>{if(!haveSensor)say('No compass found on this device or in this view. Drag left and right to look around. On a phone, open the page directly in the browser.',6000)},1800);
+ try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch(e){}}
+// drag fallback
+let drag=null,manual=0;addEventListener('pointerdown',e=>{if(e.target.closest('button,select,#sheet,.bottom,.top'))return;drag=e.clientX});addEventListener('pointermove',e=>{if(drag==null)return;manual-=(e.clientX-drag)*.25;drag=e.clientX});addEventListener('pointerup',()=>drag=null);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')manual-=5;if(e.key==='ArrowRight')manual+=5});
+
+let msgT=0;function say(t,ms=3500){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msgT);msgT=setTimeout(()=>m.style.display='none',ms)}
+
+// ---------- controls ----------
+let N=1;const setN=v=>{N=Math.max(1,Math.min(24,v));$('nVal').textContent=N;$('nLbl').textContent=N===1?'just me':'people';if(N>1&&$('mode').value==='real'){}};
+$('nMinus').onclick=()=>setN(N-1);$('nPlus').onclick=()=>setN(N+1);
+$('cal').onclick=()=>{const cur=haveSensor&&raw!=null?raw:manual;offset=cur;try{localStorage.setItem('btw-offset',offset)}catch(e){}heading=0;say('Forward set. This direction is now 0° in the image.');if(navigator.vibrate)navigator.vibrate(30)};
+$('menu').onclick=()=>{$('sheet').style.display='flex';$('start').textContent='Back'};
+$('start').onclick=async()=>{$('sheet').style.display='none';if(!started){started=true;await startSensors()}};let started=false;
+$('content').onchange=()=>{const v=$('content').value;if(v==='upload'){$('file').click();return}setPano(v)};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{setPano('img',img);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
+if(!window.isSecureContext)$('note').textContent='This page needs https for the compass to work.';
+
+// ---------- draw ----------
+const cv=$('view'),cx=cv.getContext('2d'),st=$('strip'),sx=st.getContext('2d');
+function size(){const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;st.width=st.clientWidth*d;st.height=st.clientHeight*d}
+addEventListener('resize',size);size();
+const COMP=h=>['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8];
+function frame(){requestAnimationFrame(frame);
+ const target=(((haveSensor&&raw!=null?raw:manual)-offset)%360+360)%360;let d=((target-heading+540)%360)-180;heading=(heading+d*.18+360)%360;
+ const W=cv.width,H=cv.height,share=$('mode').value==='share'&&N>1,fov=share?360/N:55;
+ const sw=fov/360*PW,sh=Math.min(PH,sw*H/W),tilt=Math.max(-1,Math.min(1,(pitch-90)/45));
+ const sy=Math.max(0,Math.min(PH-sh,HZ-sh*.55-tilt*PH*.25));
+ cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+ if(sw*H/W>PH){const dh=W*PH/sw;panoTo(cx,(heading-fov/2)/360*PW,0,sw,PH,0,(H-dh)/2,W,dh)}else panoTo(cx,(heading-fov/2)/360*PW,sy,sw,sh,0,0,W,H);
+ $('hd').firstChild.nodeValue=`${Math.round(heading)}° ${COMP(heading)}`;
+ $('sub').textContent=(haveSensor?(src==='compass'?'compass':'motion sensor, set forward to align'):'drag to look around')+` · ${share?'your share':'camera view'} ${Math.round(fov)}°`;
+ // 360° strip
+ const SW=st.width,SH=st.height;sx.fillStyle='#05070f';sx.fillRect(0,0,SW,SH);sx.globalAlpha=.25;sx.drawImage(pano,0,HZ-260,PW,420,0,0,SW,SH);sx.globalAlpha=1;
+ const a=(heading-fov/2)/360*SW,w=fov/360*SW;[a,a-SW,a+SW].forEach(xx=>{sx.save();sx.beginPath();sx.rect(xx,0,w,SH);sx.clip();sx.drawImage(pano,0,HZ-260,PW,420,0,0,SW,SH);sx.restore();sx.strokeStyle='#5ee08a';sx.lineWidth=3;sx.strokeRect(xx+1.5,1.5,w-3,SH-3)});
+ if(share){sx.strokeStyle='rgba(255,255,255,.25)';sx.lineWidth=1;for(let k=0;k<N;k++){const xx=((heading-fov/2+k*fov)%360+360)%360/360*SW;sx.beginPath();sx.moveTo(xx,0);sx.lineTo(xx,SH);sx.stroke()}}
+ sx.fillStyle='rgba(238,241,255,.85)';sx.font=`600 ${Math.round(SH*.32)}px "Fira Sans Condensed",sans-serif`;sx.textAlign='center';sx.textBaseline='top';[['N',0],['E',90],['S',180],['W',270]].forEach(([l,h])=>sx.fillText(l,Math.max(SH*.2,h/360*SW),3))}
+frame();
+})();
+</script>
+</body>
+</html>
