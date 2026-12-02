@@ -82,6 +82,28 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmemdrZXp2dXRrb3ZianRiZ3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzODgwOTgsImV4cCI6MjEwODk2NDA5OH0.9EoUdT0vDuZ9P3VnF0W27GKINxgOFdHZHnkzRMqy0UI',PROXY=SB_URL+'/functions/v1/moma-proxy',AUTH={Authorization:'Bearer '+ANON,apikey:ANON};
 const DEFAULT_CAT='any';
+const FLAV='dark';
+
+// ---------- loud sound + haptics (shared) ----------
+const HAP=(()=>{let lab=null;function ios(){try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}}
+ return p=>{try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(e){}const n=Array.isArray(p)?Math.ceil(p.length/2):1;for(let k=0;k<n;k++)setTimeout(ios,k*110)}})();
+const SFX=(()=>{let A=null,M=null,fz=null,fzG=null,lastTick=0;
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-8;c.knee.value=6;c.ratio.value=8;M=A.createGain();M.gain.value=1.6;M.connect(c);c.connect(A.destination)}catch(e){}}if(A&&A.state==='suspended')A.resume();return A}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+ function tone(type,f0,f1,dur,vol,delay){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(M);o.start(t);o.stop(t+dur+.02)}
+ function noise(dur,vol,f0,f1,type,delay){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),buf=a.createBuffer(1,Math.ceil(a.sampleRate*dur),a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type=type||'bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(M);s.start(t)}
+ const arrive={dark:()=>{tone('sine',880,0,.9,.6);tone('sine',1320,0,1.1,.4,.09)},ink:()=>{tone('sine',1100,180,.35,.9);noise(.12,.5,2500,600,'bandpass',.02)},sun:()=>{[1047,1319,1568,2093].forEach((f,i)=>tone('triangle',f,0,.7,.35,i*.06))}};
+ return{unlock,
+  bump(){tone('sine',150,45,.35,1);noise(.08,1,3000,800,'bandpass');tone('square',2400,0,.04,.25)},
+  pass(){noise(.45,.9,300,4000,'bandpass');tone('sawtooth',220,880,.35,.18)},
+  arrive(){(arrive[FLAV]||arrive.dark)();HAP([30,40,60])},
+  tick(v){const now=performance.now();if(now-lastTick<70||v<.8)return;lastTick=now;const k=Math.min(1,v/10);tone('triangle',500+900*k,0,.07,.25+.5*k)},
+  reveal(){[523,659,784,1047,1319].forEach((f,i)=>tone('triangle',f,0,1.6,.45,i*.12));tone('sine',130,0,2,.6)},
+  fizz(level){const a=A;if(!a)return;if(!fz){try{const buf=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;fz=a.createBufferSource();fz.buffer=buf;fz.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=FLAV==='sun'?5200:FLAV==='ink'?1800:3200;f.Q.value=.9;fzG=a.createGain();fzG.gain.value=0;fz.connect(f);f.connect(fzG);fzG.connect(M);fz.start()}catch(e){return}}
+   fzG.gain.setTargetAtTime(Math.min(.35,level*.35),a.currentTime,.05)}}})();
+function bonk(d){const v=Math.hypot(d.vx,d.vy);SFX.tick(v);if(v>2.5)HAP(15)}
+
 const MOMA_TOKEN='202d9d02-ede9-49a8-9ebb-4aa5bd3f2502';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
@@ -117,7 +139,7 @@ if(isScreen){document.body.classList.add('screen');
    if(r.ok&&o.image){return{urls:[o.image,o.thumb].filter((u,i,a)=>u&&a.indexOf(u)===i).map(u=>PROXY+'?img='+encodeURIComponent(u)),title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
    status('MoMA: '+(o.error||r.status))}catch(e){status('Proxy unreachable ('+(e.name||'error')+')')}}
   return{urls:[placeholder()],title:'Placeholder picture',artist:'MoMA could not be reached',date:'',medium:'',ph:true}}
- async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
+ async function newRound(){if(busy)return;SFX.unlock();if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
   busy=true;$('newRound').disabled=true;try{const w=await fetchWork();status('Loading the image…');
   const routes=['Wikimedia (high-res)','MoMA (thumbnail)'];
   const got=await loadFirst(w.urls,k=>status(`Loading the image via ${routes[k]||'another route'}…`));
@@ -127,7 +149,7 @@ if(isScreen){document.body.classList.add('screen');
   const T=0.5*g.c,ia=img.width/img.height;let crop;if(ia>T){const cw=img.height*T;crop={sx:(img.width-cw)/2,sy:0,sw:cw,sh:img.height}}else{const chh=img.width/T;crop={sx:0,sy:(img.height-chh)/2,sw:img.width,sh:chh}}
   first=holder;visited=new Set([holder]);
   rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now(),demo,order:demo?phones.slice():null,crop};send('round',rd);status(w.ph?'Round started with a placeholder picture (MoMA API unreachable).':'Round started. The drop is with one of the phones.')}finally{busy=false;$('newRound').disabled=false}}
- function reveal(){if(!rd)return;revealed=true;send('reveal',{title:rd.title,artist:rd.artist,date:rd.date,ph:!!rd.ph});
+ function reveal(){if(!rd)return;revealed=true;SFX.reveal();send('reveal',{title:rd.title,artist:rd.artist,date:rd.date,ph:!!rd.ph});
   $('cap').innerHTML=`${esc(rd.title)}${rd.date?', '+esc(rd.date):''}<small>${esc(rd.artist)}${rd.medium?' · '+esc(rd.medium):''}${rd.ph?'':' · The Museum of Modern Art'}</small>`}
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mx=mc.getContext('2d');const tc=document.createElement('canvas'),tx=tc.getContext('2d');
@@ -150,6 +172,7 @@ if(isScreen){document.body.classList.add('screen');
  try{$('demo').checked=qs.has('demo')||localStorage.getItem('dev-demo')==='1'}catch(e){}
  const syncDemo=()=>{const on=$('demo').checked;$('fPrev').hidden=$('fNext').hidden=!on;try{localStorage.setItem('dev-demo',on?'1':'0')}catch(e){}send('order',{order:on?phones:null})};
  $('demo').onchange=syncDemo;setTimeout(()=>{$('fPrev').hidden=$('fNext').hidden=!$('demo').checked},0);
+ document.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
  $('fPrev').onclick=()=>send('force',{dir:-1,to:holder});$('fNext').onclick=()=>send('force',{dir:1,to:holder});
  if(false)grid();
  function place(p){if(!rd||rd.tiles[p.to]||!rd.tiles[p.from])return;const used=new Set(Object.values(rd.tiles).map(t=>t[0])),c0=rd.tiles[p.from][0],dir=p.side==='R'?1:-1;let col=null;
@@ -157,7 +180,7 @@ if(isScreen){document.body.classList.add('screen');
    if(col===null)for(let c=c0-dir;c>=0&&c<rd.cols;c-=dir)if(!used.has(c)){col=c;break}
    if(col===null){rd.cols++;col=dir>0?rd.cols-1:0;if(dir<0)for(const k in rd.tiles)rd.tiles[k][0]++;send('regrid',{cols:rd.cols,tiles:rd.tiles})}
    rd.tiles[p.to]=[col,0];send('tile',{id:p.to,col,cols:rd.cols})}
- join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol;place(p);if(!rd||revealed)return;visited.add(p.to);const all=Object.keys(rd.tiles).length;
+ join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{SFX.pass();setTimeout(()=>SFX.arrive(),350);holder=p.to;vol=p.vol;place(p);if(!rd||revealed)return;visited.add(p.to);const all=Object.keys(rd.tiles).length;
    if(p.to===first&&visited.size>=all){status('The drop came back to where it started. This is what we developed together.');setTimeout(()=>{if(!revealed)reveal()},1500)}}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if($('demo').checked&&!(rd&&rd.demo))send('order',{order:phones})});
  draw();return}
 
@@ -175,7 +198,7 @@ function tileRect(){if(!img||!rd)return null;const C=rd.crop||{sx:0,sy:0,sw:img.
 let pending=null,order=null,whole=false;
 const myIdx=()=>{const o=(rd&&rd.order)||order;return o?o.indexOf(me.id):-1};
 function neighbour(dir){const o=rd&&rd.order;if(!o)return null;const i=o.indexOf(me.id);return i<0?null:(o[i+dir]||null)}
-function passTo(dir){if(!drop||drop.leaving||vol<=0)return false;const to=neighbour(dir);if(!to)return false;const side=dir>0?'R':'L';drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to,vol,side});if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}say(dir>0?'Passed to the next phone.':'Passed back to the previous phone.');return true}
+function passTo(dir){if(!drop||drop.leaving||vol<=0)return false;const to=neighbour(dir);if(!to)return false;const side=dir>0?'R':'L';drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to,vol,side});SFX.bump();HAP([40,30,40]);say(dir>0?'Passed to the next phone.':'Passed back to the previous phone.');return true}
 function showOrder(){const i=myIdx(),o=(rd&&rd.order)||order;if(i<0||!o){$('who').textContent=`room "${$('room').value}"`;return}$('who').innerHTML=`room "${esc2($('room').value)}" · <b style="color:#e8a24a;font-size:18px">#${i+1}</b> of ${o.length} (stand in this order, left to right)`}
 const esc2=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function onRound(p){whole=false;$('rv').style.display='none';$('phone').querySelector('.bottom').style.display='';rd=p;setTimeout(showOrder,0);revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;pending=null;vol=p.vol;
@@ -196,7 +219,7 @@ function develop(d){const r=tileRect();if(!r||r.blank||vol<=0)return;const mxp=(
  const g=mk.createRadialGradient(mxp,myp,0,mxp,myp,rr);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');mk.fillStyle=g;mk.beginPath();mk.arc(mxp,myp,rr,0,7);mk.fill();
  const after=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sa=0;for(let i=3;i<after.length;i+=4)sa+=after[i];
  const n=Math.max(1,rd?Object.keys(rd.tiles).length:1);vol-=(sa-sb)/255/(MW*MH)/(n*.85);if(vol<=0){vol=0;say('The developer is used up. Look at the big screen.')}updVol()}
-function frame(){requestAnimationFrame(frame);const now=performance.now();x.fillStyle='#120c0a';x.fillRect(0,0,W,H);
+function frame(){requestAnimationFrame(frame);const now=performance.now();SFX.fizz(drop&&!drop.leaving&&!revealed?Math.min(1,Math.hypot(drop.vx,drop.vy)/6):0);x.fillStyle='#120c0a';x.fillRect(0,0,W,H);
  // safelight glow
  const sg=x.createRadialGradient(W/2,0,0,W/2,0,H);sg.addColorStop(0,'rgba(184,50,42,.18)');sg.addColorStop(1,'rgba(184,50,42,0)');x.fillStyle=sg;x.fillRect(0,0,W,H);
  const r=tileRect();
@@ -209,20 +232,20 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();x.fill
   if(d.leaving){d.vx+=d.leaving==='R'?2.4:-2.4;d.x+=d.vx;if(d.x<-R*3||d.x>W+R*3)drop=null}
   else{if(!dragging){d.vx=(d.vx+grav.x*1.2)*.93;d.vy=(d.vy+grav.y*1.2)*.93}d.x+=d.vx;d.y+=d.vy;const b=r?{x:Math.max(r.x,0),y:Math.max(r.y,60),w:Math.min(r.x+r.w,W)-Math.max(r.x,0),h:Math.min(r.y+r.h,H-130)-Math.max(r.y,60)}:{x:0,y:0,w:W,h:H};
    if(d.entering){const R2=dropR();if(d.x>b.x+R2&&d.x<b.x+b.w-R2)d.entering=null;else{d.vx=d.entering==='L'?Math.max(d.vx,9):Math.min(d.vx,-9)}}
-   else{if(d.x<b.x){if(rd&&rd.demo&&d.vx<-2.5&&passTo(-1)){}else{d.x=b.x;d.vx*=-.4}}if(d.x>b.x+b.w){if(rd&&rd.demo&&d.vx>2.5&&passTo(1)){}else{d.x=b.x+b.w;d.vx*=-.4}}}
-   if(d.y<b.y){d.y=b.y;d.vy*=-.4}if(d.y>b.y+b.h){d.y=b.y+b.h;d.vy*=-.4}
+   else{if(d.x<b.x){if(rd&&rd.demo&&d.vx<-2.5&&passTo(-1)){}else{d.x=b.x;d.vx*=-.4;bonk(d)}}if(d.x>b.x+b.w){if(rd&&rd.demo&&d.vx>2.5&&passTo(1)){}else{d.x=b.x+b.w;d.vx*=-.4;bonk(d)}}}
+   if(d.y<b.y){d.y=b.y;d.vy*=-.4;bonk(d)}if(d.y>b.y+b.h){d.y=b.y+b.h;d.vy*=-.4;bonk(d)}
    if(!revealed&&vol>0&&Math.hypot(d.vx,d.vy)>.15)develop(d);sendMask()}
   if(drop){const sp=Math.hypot(d.vx,d.vy),ang=Math.atan2(d.vy,d.vx),st=Math.min(.4,sp*.03);x.save();x.translate(d.x,d.y);x.rotate(ang);x.beginPath();
    for(let i=0;i<=48;i++){const t=i/48*Math.PI*2,wob=Math.sin(t*3+now/260)*.05+Math.sin(t*5-now/400)*.03,rr=R*(1+wob)*(1+st*Math.cos(t)*Math.cos(t));i?x.lineTo(Math.cos(t)*rr,Math.sin(t)*rr*(1-st*.5)):x.moveTo(rr,0)}x.closePath();
    const g=x.createRadialGradient(-R*.3,-R*.35,R*.1,0,0,R*1.1);g.addColorStop(0,'rgba(255,236,200,.9)');g.addColorStop(.5,'rgba(232,162,74,.55)');g.addColorStop(1,'rgba(150,80,30,.75)');x.fillStyle=g;x.fill();
    x.fillStyle='rgba(255,255,255,.75)';x.beginPath();x.ellipse(-R*.35,-R*.4,R*.16,R*.09,-.6,0,7);x.fill();x.restore()}}}
 const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
-$('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
+$('start').onclick=async()=>{SFX.unlock();$('err').textContent='';TH=sensToTh(+$('sens').value);
  try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: tilting and touching will not work, use the buttons and drag the drop.'}catch(e){}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
- join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:p=>{revealed=true;if(drop)drop.leaving=drop.leaving||'R';say('');setTimeout(()=>{$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'},2200)}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:p=>{SFX.reveal();HAP([60,60,60,60,120]);revealed=true;if(drop)drop.leaving=drop.leaving||'R';say('');setTimeout(()=>{$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'},2200)}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  $('who').textContent=`room "${$('room').value}"`;if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 // side touch (same detection as the bump app)
 let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
@@ -230,13 +253,13 @@ let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.accel
  const jerk=ax-prevAx;prevAx=ax;const now=performance.now();const side=Math.abs(ax)>=Math.max(ay,az)*.7;
  if((Math.abs(ax)>TH||Math.abs(jerk)>TH*1.6)&&side&&now-lastBump>700){lastBump=now;const dir=Math.abs(ax)>TH?ax:jerk;doBump(dir<0?'L':'R')}}
 $('tapL').onclick=()=>{if(rd&&rd.demo)passTo(-1);else doBump('R')};$('tapR').onclick=()=>{if(rd&&rd.demo)passTo(1);else doBump('L')};
-function doBump(role){if(!started||(rd&&rd.demo))return;const has=!!drop&&!drop.leaving;myLast={t:performance.now(),role,has};if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+function doBump(role){if(!started||(rd&&rd.demo))return;const has=!!drop&&!drop.leaving;myLast={t:performance.now(),role,has};SFX.pass();HAP(40);
  send('bump',{id:me.id,role,has});const now=performance.now();for(let i=remote.length-1;i>=0;i--)if(now-remote[i].t>WIN)remote.splice(i,1);
  const best=remote.sort((a,b)=>Math.abs(now-a.t)-Math.abs(now-b.t))[0];if(best){remote.splice(remote.indexOf(best),1);link(best.p,myLast)}}
 function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id)link(p,myLast);else remote.push({p,t:now})}
 function link(p,mine){myLast=null;let side;if(p.role!==mine.role)side=mine.role==='L'?'R':'L';else side=p.id<me.id?'L':'R';
- if(mine.has&&drop&&vol>0){drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to:p.id,vol,side});say('Passed. Watch your picture; the rest is up to everyone else.')}}
-function onPass(p){if(p.to!==me.id)return;vol=p.vol;updVol();const from=p.side==='R'?'L':'R';if(!tile||!img){pending=from;say('The drop is coming… finding your place in the picture.');return}drop=makeDrop(from);if(navigator.vibrate)try{navigator.vibrate([20,40,20])}catch(e){}say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}
+ if(mine.has&&drop&&vol>0){drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to:p.id,vol,side});SFX.pass();HAP(40);say('Passed. Watch your picture; the rest is up to everyone else.')}}
+function onPass(p){if(p.to!==me.id)return;vol=p.vol;updVol();const from=p.side==='R'?'L':'R';if(!tile||!img){pending=from;say('The drop is coming… finding your place in the picture.');return}drop=makeDrop(from);SFX.arrive();say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}
 requestAnimationFrame(frame);
 })();
 </script>

@@ -100,6 +100,8 @@ const BALLS={
  g:{name:'Green',col:'#33e07a',rgb:[51,224,122],chan:'#00ff00',accel:.55,damp:.9,bounce:.15,size:.15,brush:1.25,drift:0,lift:0},
  b:{name:'Blue',col:'#3b7bff',rgb:[59,123,255],chan:'#0000ff',accel:.9,damp:.955,bounce:.6,size:.11,brush:1,drift:.35,lift:.25}};
 const KEYS=['r','g','b'];
+const HAP=(()=>{let lab=null;function ios(){try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}}
+ return p=>{try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(e){}const n=Array.isArray(p)?Math.ceil(p.length/2):1;for(let k=0;k<n;k++)setTimeout(ios,k*110)}})();
 let ch=null,room='rgb';
 async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
  if(!ok||!window.supabase){say('Could not load the live connection. Check your internet (school wifi can block it — try mobile data) and reload.');return}
@@ -177,22 +179,22 @@ const radius=b=>Math.max(9,Math.min(W,H)*BALLS[b.k].size*Math.sqrt(Math.max(.15,
 function makeBall(k,from,vol){const B=bounds(),b={k,x:B.x+B.w*(.3+.2*KEYS.indexOf(k)),y:B.y+B.h*.45,vx:0,vy:0,vol:vol??1,leaving:null,entering:null,ph:Math.random()*6};
  if(from){b.x=from==='L'?-30:W+30;b.y=B.y+B.h*(.35+Math.random()*.3);b.vx=from==='L'?14:-14;b.entering=from}return b}
 // ---------- sound ----------
-let AC=null;function audio(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}return AC}
-function tone(k,v){const a=AC;if(!a||v<.05)return;const t=a.currentTime,g=a.createGain(),o=a.createOscillator();o.connect(g);g.connect(a.destination);v=Math.min(1,v);
- if(k==='r'){o.type='triangle';o.frequency.setValueAtTime(900+Math.random()*500,t);g.gain.setValueAtTime(.18*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.start(t);o.stop(t+.15)}
- else if(k==='g'){o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(55,t+.3);g.gain.setValueAtTime(.45*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.start(t);o.stop(t+.4)}
- else{o.type='sine';const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=14;lg.gain.value=30;lfo.connect(lg);lg.connect(o.frequency);o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(260,t+.28);g.gain.setValueAtTime(.22*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);lfo.start(t);o.start(t);o.stop(t+.34);lfo.stop(t+.34)}}
+let AC=null,BUS=null;function audio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)();const c=AC.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=8;BUS=AC.createGain();BUS.gain.value=1.8;BUS.connect(c);c.connect(AC.destination)}catch(e){}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(k,v){const a=AC;if(!a||v<.05)return;if(v>.35)HAP(k==='g'?30:15);const t=a.currentTime,g=a.createGain(),o=a.createOscillator();o.connect(g);g.connect(BUS);v=Math.min(1,v);
+ if(k==='r'){o.type='triangle';o.frequency.setValueAtTime(900+Math.random()*500,t);g.gain.setValueAtTime(.55*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.start(t);o.stop(t+.15)}
+ else if(k==='g'){o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(55,t+.3);g.gain.setValueAtTime(1*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.start(t);o.stop(t+.4)}
+ else{o.type='sine';const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=14;lg.gain.value=30;lfo.connect(lg);lg.connect(o.frequency);o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(260,t+.28);g.gain.setValueAtTime(.65*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);lfo.start(t);o.start(t);o.stop(t+.34);lfo.stop(t+.34)}}
 function whoosh(){const a=AC;if(!a)return;const t=a.currentTime,len=.35,buf=a.createBuffer(1,a.sampleRate*len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
- const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='bandpass';f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(3000,t+len);g.gain.value=.12;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t)}
-function chime(k){const a=AC;if(!a)return;const f={r:1046,g:392,b:659}[k],t=a.currentTime;[1,1.5].forEach((m,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t+i*.07);g.gain.linearRampToValueAtTime(.1,t+i*.07+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*.07+.5);o.connect(g);g.connect(a.destination);o.start(t+i*.07);o.stop(t+i*.07+.55)})}
+ const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='bandpass';f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(3000,t+len);g.gain.value=.6;s.connect(f);f.connect(g);g.connect(BUS);s.start(t)}
+function chime(k){const a=AC;if(!a)return;const f={r:1046,g:392,b:659}[k],t=a.currentTime;[1,1.5].forEach((m,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t+i*.07);g.gain.linearRampToValueAtTime(.4,t+i*.07+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*.07+.5);o.connect(g);g.connect(BUS);o.start(t+i*.07);o.stop(t+i*.07+.55)})}
 // ---------- round + passing ----------
 function onRound(p){rd=p;revealed=false;tile=p.tiles[me.id]||null;KEYS.forEach(k=>{mks[k].clearRect(0,0,MW,MH);delete balls[k]});img=null;$('rv').style.display='none';setTimeout(showOrder,0);
  if(!tile){say('This round started before you joined. Wait for the next one.');return}
  loadImg(p.url,20000).then(i=>{if(!i){say('The picture did not load. Check your internet.');return}img=i;const mine=KEYS.filter(k=>p.holders[k]===me.id);mine.forEach(k=>balls[k]=makeBall(k,null,1));
   say(mine.length?`You have ${mine.map(k=>BALLS[k].name).join(' and ')}. Tilt to explore; roll off the edge to pass.`:'Your piece is dark. Wait for a ball of light to roll in.');setTimeout(()=>{if(mine.length)say('')},3500);sendMask(true)})}
 function neighbour(dir){const o=rd&&rd.order;if(!o)return null;const i=o.indexOf(me.id);return i<0?null:(o[i+dir]||null)}
-function passBall(k,dir){const b=balls[k];if(!b||b.leaving)return false;const to=neighbour(dir);if(!to)return false;b.leaving=dir>0?'R':'L';b.vx=dir>0?8:-8;sendMask(true);send('pass',{ball:k,from:me.id,to,vol:b.vol,side:b.leaving});whoosh();if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}return true}
-function onPass(p){if(p.to!==me.id||!img||!tile)return;balls[p.ball]=makeBall(p.ball,p.side==='R'?'L':'R',p.vol);chime(p.ball);if(navigator.vibrate)try{navigator.vibrate([15,30,15])}catch(e){}say(`${BALLS[p.ball].name} arrived.`);setTimeout(()=>say(''),1600)}
+function passBall(k,dir){const b=balls[k];if(!b||b.leaving)return false;const to=neighbour(dir);if(!to)return false;b.leaving=dir>0?'R':'L';b.vx=dir>0?8:-8;sendMask(true);send('pass',{ball:k,from:me.id,to,vol:b.vol,side:b.leaving});whoosh();HAP(40);return true}
+function onPass(p){if(p.to!==me.id||!img||!tile)return;balls[p.ball]=makeBall(p.ball,p.side==='R'?'L':'R',p.vol);chime(p.ball);HAP([30,40,60]);say(`${BALLS[p.ball].name} arrived.`);setTimeout(()=>say(''),1600)}
 let maskT=0;function sendMask(force){const now=performance.now();if(!force&&now-maskT<800)return;maskT=now;if(!tile)return;const out={id:me.id};
  KEYS.forEach(k=>{const d=mks[k].getImageData(0,0,MW,MH).data;let any=false;const a=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++){a[i]=d[i*4+3];if(a[i])any=true}if(any)out[k]=b64(a)});send('mask',out)}
 // ---------- reveal by each ball's brush ----------
@@ -232,7 +234,7 @@ $('start').onclick=async()=>{$('err').textContent='';audio();if(AC&&AC.state==='
  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined: drag the balls with your finger instead.'}}catch(e){}
  $('sheet').style.display='none';started=true;
  join($('room').value,{round:onRound,pass:onPass,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passBall(p.ball,p.dir)},
-  reveal:p=>{revealed=true;KEYS.forEach(k=>delete balls[k]);say('');setTimeout(()=>{$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block'},1200)}},
+  reveal:p=>{try{const a=audio();[523,659,784,1047].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(BUS);o.start(t);o.stop(t+1.7)})}catch(e){}HAP([60,60,60,60,120]);revealed=true;KEYS.forEach(k=>delete balls[k]);say('');setTimeout(()=>{$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block'},1200)}},
   st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  showOrder();if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 requestAnimationFrame(frame);
