@@ -114,7 +114,7 @@ if(isScreen){document.body.classList.add('screen');
  async function fetchWork(){const cat=qs.get('cat')||DEFAULT_CAT;
   for(let k=0;k<3;k++){try{status(`Asking MoMA for a work${cat!=='any'?' ('+cat+')':''}… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
    const r=await fetch(`${PROXY}?random=1&cat=${encodeURIComponent(cat)}`,{headers:AUTH,signal:ac.signal});clearTimeout(to);const o=await r.json();
-   if(r.ok&&o.image){const big=['Size3','Size2'].map(z=>o.image.replace(/\/Size\d\//,'/'+z+'/')).filter(u=>u!==o.image);return{urls:[...big,o.image].map(u=>PROXY+'?img='+encodeURIComponent(u)),title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
+   if(r.ok&&o.image){return{urls:[o.image,o.thumb].filter((u,i,a)=>u&&a.indexOf(u)===i).map(u=>PROXY+'?img='+encodeURIComponent(u)),title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
    status('MoMA: '+(o.error||r.status))}catch(e){status('Proxy unreachable ('+(e.name||'error')+')')}}
   return{urls:[placeholder()],title:'Placeholder picture',artist:'MoMA could not be reached',date:'',medium:'',ph:true}}
  let imgs={};
@@ -122,11 +122,11 @@ if(isScreen){document.body.classList.add('screen');
    const r=await fetch(`${PROXY}?random=1&n=${n}&cat=${encodeURIComponent(cat)}`,{headers:AUTH,signal:ac.signal});clearTimeout(to);const o=await r.json();if(r.ok&&o.works&&o.works.length)return o.works;status('MoMA: '+(o.error||r.status))}catch(e){status('Proxy unreachable ('+(e.name||'error')+')')}return null}
  async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
   busy=true;$('newRound').disabled=true;try{const n0=phones.length;const ws=await fetchWorks(n0);const works={},T0=0.5*n0;imgs={};
-  if(ws){for(let k=0;k<n0;k++){const o=ws[k%ws.length],big=['Size3','Size2'].map(z=>o.image.replace(/\/Size\d\//,'/'+z+'/')).filter(u=>u!==o.image);status(`Loading work ${k+1} of ${n0}…`);
-    const got=await loadFirst([...big,o.image].map(u=>PROXY+'?img='+encodeURIComponent(u)));if(!got)continue;const im=got.img,ia=im.width/im.height;let cr;if(ia>T0){const cw=im.height*T0;cr={sx:(im.width-cw)/2,sy:0,sw:cw,sh:im.height}}else{const chh=im.width/T0;cr={sx:0,sy:(im.height-chh)/2,sw:im.width,sh:chh}}
+  if(ws){for(let k=0;k<n0;k++){const o=ws[k%ws.length];status(`Loading work ${k+1} of ${n0}…`);
+    const got=await loadFirst([o.image,o.thumb].filter((u,i,a)=>u&&a.indexOf(u)===i).map(u=>PROXY+'?img='+encodeURIComponent(u)));if(!got)continue;const im=got.img,ia=im.width/im.height;let cr;if(ia>T0){const cw=im.height*T0;cr={sx:(im.width-cw)/2,sy:0,sw:cw,sh:im.height}}else{const chh=im.width/T0;cr={sx:0,sy:(im.height-chh)/2,sw:im.width,sh:chh}}
     works[phones[k]]={url:got.url,title:o.title,artist:o.artist,date:o.date,crop:cr};imgs[phones[k]]=im}}
   const w=await (Object.keys(works).length?Promise.resolve({urls:[works[Object.keys(works)[0]].url],title:'Exquisite corpse',artist:'',date:'',medium:''}):fetchWork());status('Loading…');
-  const routes=['MoMA (large)','MoMA (medium)','MoMA (thumbnail)'];
+  const routes=['Wikimedia (high-res)','MoMA (thumbnail)'];
   const got=await loadFirst(w.urls,k=>status(`Loading the image via ${routes[k]||'another route'}…`));
   if(!got){status('The image did not load by any route. Press New round to try another work.');return}
   img=got.img;w.url=got.url;delete w.urls;

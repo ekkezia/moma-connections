@@ -112,7 +112,8 @@ const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function loadImg(url,ms){return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const to=setTimeout(()=>{i.src='';res(null)},ms||12000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=url})}
+async function loadImg(url,ms){if(url.startsWith(PROXY)){try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||20000);const r=await fetch(url,{headers:AUTH,signal:ac.signal});clearTimeout(to);if(!r.ok)return null;url=URL.createObjectURL(await r.blob())}catch(e){return null}}
+ return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const to=setTimeout(()=>{i.src='';res(null)},ms||12000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=url})}
 async function loadFirst(urls){for(const u of urls){const i=await loadImg(u);if(i)return{img:i,url:u}}return null}
 function placeholder(){const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,1100);g.addColorStop(0,'#2b3d7a');g.addColorStop(.6,'#c9774f');g.addColorStop(1,'#f2d39b');x.fillStyle=g;x.fillRect(0,0,900,1100);
  x.fillStyle='#1a1430';x.beginPath();x.arc(450,520,230,0,7);x.fill();x.fillStyle='#f6efe8';x.beginPath();x.arc(380,470,40,0,7);x.arc(520,470,40,0,7);x.fill();x.fillStyle='#e8a24a';for(let i=0;i<12;i++)x.fillRect(60+i*70,900+(i%3)*30,40,160);return c.toDataURL('image/jpeg',.8)}
@@ -132,7 +133,7 @@ if(isScreen){document.body.classList.add('screen');
  $('ballBar').onclick=e=>{const b=e.target.closest('button');if(!b||!rd)return;send('force',{ball:b.dataset.k,dir:+b.dataset.d,to:holders[b.dataset.k]})};
  async function fetchWork(){const cat=$('cat').value,label=$('cat').selectedOptions[0].textContent;
   for(let k=0;k<3;k++){try{status(`Asking MoMA for a work: ${label}… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);const r=await fetch(`${PROXY}?random=1&cat=${encodeURIComponent(cat)}`,{headers:AUTH,signal:ac.signal});clearTimeout(to);
-    const o=await r.json();if(r.ok&&o.image){const sizes=['Size3','Size2'].map(z=>o.image.replace(/\/Size\d\//,'/'+z+'/')).filter(u=>u!==o.image);return{urls:[...sizes,o.image],title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
+    const o=await r.json();if(r.ok&&o.image){return{urls:[o.image,o.thumb].filter((u,i,a)=>u&&a.indexOf(u)===i).map(u=>PROXY+'?img='+encodeURIComponent(u)),title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
     status('MoMA: '+(o.error||r.status))}catch(e){status('Proxy unreachable ('+(e.name||'error')+')')}}
   return{urls:[placeholder()],title:'Placeholder picture',artist:'MoMA could not be reached',date:'',medium:'',ph:true}}
  async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link and tap Start.`);return}
