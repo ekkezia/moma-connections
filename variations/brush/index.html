@@ -443,7 +443,7 @@ if(isScreen){document.body.classList.add('screen');
  // save the painting as one picture: every panel side by side, at full resolution
  function savePNG(){const n=Math.max(1,ring.length),c=document.createElement('canvas');c.width=n*TW;c.height=TH;const g=c.getContext('2d');g.drawImage(ground,0,0,n*TW,TH,0,0,n*TW,TH);g.drawImage(paint,0,0,n*TW,TH,0,0,n*TW,TH);
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`pass-the-brush-${room}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
- $('saveB').onclick=savePNG;addEventListener('keydown',e=>{if(e.key==='s'&&!e.metaKey&&!e.ctrlKey&&document.activeElement.tagName!=='INPUT')savePNG()});
+ $('saveB').onclick=savePNG;
  $('live').onchange=()=>{shown=$('live').checked||state==='finished'};
  try{if(localStorage.getItem('brush-live')==='0'){$('live').checked=false;shown=false}}catch(e){}$('live').addEventListener('change',()=>{try{localStorage.setItem('brush-live',$('live').checked?'1':'0')}catch(e){}});
  function setFull(on){document.body.classList.toggle('scrfull',on);try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
