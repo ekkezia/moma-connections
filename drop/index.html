@@ -42,7 +42,7 @@ body.screen #scr{display:flex}
 <div id="phone">
  <div class="top"><div><b>Corre la gota</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
  <div id="hint">Stand in a circle. Hold your phone flat, like water in your hands.</div>
- <div class="bottom"><button class="btn" id="tapL">◀ Touch left</button><button class="btn" id="tapR">Touch right ▶</button></div>
+ <div class="bottom" style="flex-wrap:wrap"><button class="btn" id="take" style="flex-basis:100%;background:var(--water);color:#04203a;border:0">I start with the drop</button><button class="btn" id="tapL">◀ Touch left</button><button class="btn" id="tapR">Touch right ▶</button></div>
 </div>
 <div id="reveal"><h2 id="rvT"></h2><p id="rvP"></p><div class="dots" id="rvD"></div></div>
 <div id="sheet">
@@ -113,7 +113,7 @@ if(isScreen){document.body.classList.add('screen');$('pond').style.display='none
 // =================== PHONE VIEW ===================
 const cv=$('pond'),x=cv.getContext('2d');let W=0,H=0,dpr=1;
 function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-let started=false,TH=6,lastBump=0,myLast=null,holding=false,grav={x:0,y:0.15};
+let roundOn=false,started=false,TH=6,lastBump=0,myLast=null,holding=false,grav={x:0,y:0.15};
 let drop=null; // {x,y,vx,vy,cols[],leaving:null|'L'|'R',parts:[]}
 const ripples=[],remote=[];
 function makeDrop(cols,fromSide){const R=Math.min(W,H)*0.14;const d={x:W/2,y:H*0.55,vx:0,vy:0,cols:cols.slice(),leaving:null,R,
@@ -152,20 +152,25 @@ function drawDrop(d,now){
 
 const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
 $('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
- try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined, so only the touch buttons will work.'}
-  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){$('err').textContent='Motion access is not available in this view. Open the page directly in Safari or Chrome.'}
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: the drop will not slide and only the touch buttons will work.'}catch(e){}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
- if($('first').checked){drop=makeDrop([me.col]);send('claim',{id:me.id})}
+ if($('first').checked)takeDrop();
  say(drop?'You have the drop. Hide your screen. Touch phones with everyone; keep a finger on the screen when you want to let it go.':'Hold your phone flat and wait for the drop to come around.');
- join($('room').value,{bump:onRemote,start:onStart,reveal:onReveal},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ join($('room').value,{bump:onRemote,start:onStart,reveal:onReveal,claim:()=>{roundOn=true;updateTake()}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  $('who').innerHTML=`room "${$('room').value}" · your color <span style="color:${me.col}">●</span>`;
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
-function onStart(p){$('reveal').style.display='none';drop=p.id===me.id?makeDrop([me.col]):null;ripple(W/2,H/2,true);
+function onStart(p){roundOn=true;$('reveal').style.display='none';drop=p.id===me.id?makeDrop([me.col]):null;ripple(W/2,H/2,true);
  say(drop?'You have the drop. Hide your screen. Touch phones with everyone; keep a finger on the screen when you want to let it go.':'A new round. Wait for the drop to come around.')}
 function onReveal(p){const mine=!!drop&&!drop.leaving;$('rvT').textContent=mine?'You have the drop':'Not you';
  $('rvP').textContent=mine?`It passed through ${drop.cols.length} hand${drop.cols.length===1?'':'s'}.`:'Look around: who is holding it?';
  $('rvD').innerHTML=mine?drop.cols.map(c=>`<i style="background:${c}"></i>`).join(''):'';$('reveal').style.display='flex';setTimeout(()=>$('reveal').style.display='none',6000)}
 
+function takeDrop(){drop=makeDrop([me.col]);roundOn=true;send('claim',{id:me.id});updateTake();
+ say('You have the drop. Hide your screen. Touch phones with everyone; keep a finger on the screen when you want to let it go.')}
+function updateTake(){$('take').style.display=roundOn||drop?'none':'block'}
+$('take').onclick=takeDrop;
 // ---------- side touch detection (from Kezia's bump app) ----------
 let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
  const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
@@ -186,7 +191,7 @@ function link(p,mine){myLast=null;
  let side;if(p.role!==mine.role)side=mine.role==='L'?'R':'L';else side=p.id<me.id?'L':'R';
  ripple(side==='L'?0:W,H/2,true);say('');
  if(mine.release&&drop){drop.leaving=side;drop.vx=side==='R'?6:-6}
- if(p.release&&p.cols&&!drop){const cols=p.cols.includes(me.col)?p.cols:p.cols.concat(me.col);drop=makeDrop(cols,side)}}
+ if(p.release&&p.cols&&!drop){const cols=p.cols.includes(me.col)?p.cols:p.cols.concat(me.col);drop=makeDrop(cols,side);roundOn=true;updateTake()}}
 
 requestAnimationFrame(step);
 })();
