@@ -1,138 +1,156 @@
 {
- "hits": [
+ "perc": [
   {
-   "name": "hit-low-0",
-   "kind": "low",
-   "t": 88.47
+   "name": "perc-mid-0",
+   "kind": "mid"
   },
   {
-   "name": "hit-low-1",
-   "kind": "low",
-   "t": 72.98
+   "name": "perc-mid-1",
+   "kind": "mid"
   },
   {
-   "name": "hit-low-2",
-   "kind": "low",
-   "t": 49.52
+   "name": "perc-high-0",
+   "kind": "high"
   },
   {
-   "name": "hit-low-3",
-   "kind": "low",
-   "t": 44.03
+   "name": "perc-mid-2",
+   "kind": "mid"
   },
   {
-   "name": "hit-mid-0",
-   "kind": "mid",
-   "t": 59.26
+   "name": "perc-mid-3",
+   "kind": "mid"
   },
   {
-   "name": "hit-mid-1",
-   "kind": "mid",
-   "t": 48.48
+   "name": "perc-high-1",
+   "kind": "high"
   },
   {
-   "name": "hit-mid-2",
-   "kind": "mid",
-   "t": 56.03
+   "name": "perc-high-2",
+   "kind": "high"
   },
   {
-   "name": "hit-mid-3",
-   "kind": "mid",
-   "t": 97.65
+   "name": "perc-high-3",
+   "kind": "high"
   },
   {
-   "name": "hit-high-0",
-   "kind": "high",
-   "t": 50.5
+   "name": "perc-low-0",
+   "kind": "low"
   },
   {
-   "name": "hit-high-1",
-   "kind": "high",
-   "t": 44.52
+   "name": "perc-low-1",
+   "kind": "low"
   },
   {
-   "name": "hit-high-2",
-   "kind": "high",
-   "t": 52.52
+   "name": "perc-low-2",
+   "kind": "low"
   },
   {
-   "name": "hit-high-3",
-   "kind": "high",
-   "t": 58.53
+   "name": "perc-low-3",
+   "kind": "low"
   }
  ],
- "tones": [
+ "bass": [
   {
-   "name": "tone-0",
-   "midi": 40.5,
-   "dur": 1.0,
-   "t": 62.55
+   "name": "bass-0",
+   "midi": 38.01
   },
   {
-   "name": "tone-1",
-   "midi": 40.3,
-   "dur": 0.95,
-   "t": 15.48
+   "name": "bass-1",
+   "midi": 45.01
   },
   {
-   "name": "tone-2",
-   "midi": 42.4,
-   "dur": 0.7,
-   "t": 42.76
+   "name": "bass-2",
+   "midi": 40.01
   },
   {
-   "name": "tone-3",
-   "midi": 47.1,
-   "dur": 0.8,
-   "t": 53.57
+   "name": "bass-3",
+   "midi": 40.51
   },
   {
-   "name": "tone-4",
-   "midi": 52.3,
-   "dur": 0.75,
-   "t": 45.72
+   "name": "bass-4",
+   "midi": 43.01
   },
   {
-   "name": "tone-5",
-   "midi": 50.0,
-   "dur": 0.55,
-   "t": 35.36
-  },
-  {
-   "name": "tone-6",
-   "midi": 57.0,
-   "dur": 1.0,
-   "t": 33.72
-  },
-  {
-   "name": "tone-7",
-   "midi": 59.0,
-   "dur": 0.55,
-   "t": 57.74
-  },
-  {
-   "name": "tone-8",
-   "midi": 62.0,
-   "dur": 0.7,
-   "t": 26.02
-  },
-  {
-   "name": "tone-9",
-   "midi": 71.0,
-   "dur": 0.38,
-   "t": 65.82
+   "name": "bass-5",
+   "midi": 47.01
   }
  ],
- "beds": [
+ "pluck": [
   {
-   "name": "bed-0",
-   "dur": 5.0,
-   "t": 8.0
+   "name": "pluck-0",
+   "midi": 50.37
   },
   {
-   "name": "bed-1",
-   "dur": 5.0,
-   "t": 22.0
+   "name": "pluck-1",
+   "midi": 65.82
+  },
+  {
+   "name": "pluck-2",
+   "midi": 57.12
+  },
+  {
+   "name": "pluck-3",
+   "midi": 70.47
+  },
+  {
+   "name": "pluck-4",
+   "midi": 63.57
+  },
+  {
+   "name": "pluck-5",
+   "midi": 59.07
+  }
+ ],
+ "whistle": [
+  {
+   "name": "whistle-0",
+   "midi": 74.37
+  },
+  {
+   "name": "whistle-1",
+   "midi": 74.37
+  },
+  {
+   "name": "whistle-2",
+   "midi": 74.37
+  },
+  {
+   "name": "whistle-3",
+   "midi": 74.37
+  }
+ ],
+ "organ": [
+  {
+   "name": "organ-0",
+   "t": 2.97
+  },
+  {
+   "name": "organ-1",
+   "t": 5.02
+  },
+  {
+   "name": "organ-2",
+   "t": 21.18
+  },
+  {
+   "name": "organ-3",
+   "t": 29.16
+  }
+ ],
+ "voice": [
+  {
+   "name": "voice-0"
+  },
+  {
+   "name": "voice-1"
+  },
+  {
+   "name": "voice-2"
+  }
+ ],
+ "bed": [
+  {
+   "name": "bed-0"
   }
  ]
 }
