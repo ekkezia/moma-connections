@@ -61,6 +61,7 @@ body.screen #scr{display:flex}
  <div class="bar"><div style="flex:1"><h1>Develop</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <button class="btn" id="newRound">New round</button><button class="btn" id="doReveal">Reveal</button></div>
  <canvas id="print"></canvas>
+ <div id="status" style="text-align:center;color:#e8a24a;font-size:15px;min-height:20px"></div>
  <div id="cap"></div>
 </div>
 <script>
@@ -93,16 +94,17 @@ function placeholder(){const c=document.createElement('canvas');c.width=900;c.he
 
 // =================== SCREEN ===================
 if(isScreen){document.body.classList.add('screen');
- const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false;
- async function fetchWork(){for(let k=0;k<6;k++){try{const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`);const j=await r.json();const o=(j.objects||[])[0];
-   if(o&&o.fullImage)return{url:o.fullImage,title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);break}}
+ const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false,busy=false;const status=t=>$('status').textContent=t;
+ async function fetchWork(){for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),7000);const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`,{signal:ac.signal});clearTimeout(to);const j=await r.json();const o=(j.objects||[])[0];
+   if(o&&(o.fullImage||o.thumbnail))return{url:o.fullImage||o.thumbnail,title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);status('MoMA API did not answer from this browser ('+(e.name||'error')+'). Using a placeholder.');break}}
   return{url:placeholder(),title:'Placeholder picture',artist:'MoMA API could not be reached from this browser',date:'',medium:'',ph:true}}
- async function newRound(){if(!phones.length){$('scrSub').textContent='No phones yet. Open the phone link first.';return}
-  $('scrSub').textContent='Choosing a work from MoMA…';const w=await fetchWork();
-  img=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=w.url});if(!img){$('scrSub').textContent='Image failed to load. Try New round again.';return}
+ async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
+  busy=true;$('newRound').disabled=true;try{const w=await fetchWork();status('Loading the image…');
+  img=await new Promise(res=>{const i=new Image();const to=setTimeout(()=>res(null),10000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=w.url});
+  if(!img){status('The image did not load. Press New round to try another work.');return}
   const n=phones.length,g=grid(n,img.width/img.height),tiles={};phones.forEach((id,k)=>tiles[id]=[k%g.c,Math.floor(k/g.c)]);
   holder=phones[Math.random()*n|0];vol=1;masks={};revealed=false;$('cap').innerHTML='';
-  rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now()};send('round',rd)}
+  rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now()};send('round',rd);status(w.ph?'Round started with a placeholder picture (MoMA API unreachable).':'Round started. The drop is with one of the phones.')}finally{busy=false;$('newRound').disabled=false}}
  function reveal(){if(!rd)return;revealed=true;send('reveal',{});
   $('cap').innerHTML=`${esc(rd.title)}${rd.date?', '+esc(rd.date):''}<small>${esc(rd.artist)}${rd.medium?' · '+esc(rd.medium):''}${rd.ph?'':' · The Museum of Modern Art'}</small>`}
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
