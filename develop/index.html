@@ -89,6 +89,9 @@ function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t
 const b64=a=>btoa(String.fromCharCode.apply(null,a)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // grid that keeps tiles roughly portrait (phone-shaped)
 function grid(n,aspect){let best=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c);const ta=(aspect*r)/c,score=Math.abs(Math.log(ta/0.62))+(c*r-n)*0.15;if(!best||score<best.s)best={c,r,s:score}}return best}
+function loadImg(url,ms){return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const to=setTimeout(()=>{i.src='';res(null)},ms||12000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=url})}
+const viaProxy=u=>'https://images.weserv.nl/?url='+encodeURIComponent(u.replace(/^https?:\/\//,''))+'&w=1400&output=jpg';
+async function loadFirst(urls,onTry){for(let k=0;k<urls.length;k++){onTry&&onTry(k);const i=await loadImg(urls[k]);if(i)return{img:i,url:urls[k]}}return null}
 function placeholder(){const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,1100);g.addColorStop(0,'#2b3d7a');g.addColorStop(.6,'#c9774f');g.addColorStop(1,'#f2d39b');x.fillStyle=g;x.fillRect(0,0,900,1100);
  x.fillStyle='#1a1430';x.beginPath();x.arc(450,520,230,0,7);x.fill();x.fillStyle='#f6efe8';x.beginPath();x.arc(380,470,40,0,7);x.arc(520,470,40,0,7);x.fill();x.fillStyle='#e8a24a';for(let i=0;i<12;i++){x.fillRect(60+i*70,900+(i%3)*30,40,160)}return c.toDataURL('image/jpeg',.8)}
 
@@ -96,12 +99,14 @@ function placeholder(){const c=document.createElement('canvas');c.width=900;c.he
 if(isScreen){document.body.classList.add('screen');
  const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false,busy=false;const status=t=>$('status').textContent=t;
  async function fetchWork(){for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),7000);const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`,{signal:ac.signal});clearTimeout(to);const j=await r.json();const o=(j.objects||[])[0];
-   if(o&&(o.fullImage||o.thumbnail))return{url:o.fullImage||o.thumbnail,title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);status('MoMA API did not answer from this browser ('+(e.name||'error')+'). Using a placeholder.');break}}
-  return{url:placeholder(),title:'Placeholder picture',artist:'MoMA API could not be reached from this browser',date:'',medium:'',ph:true}}
+   if(o&&(o.fullImage||o.thumbnail))return{urls:[o.fullImage,o.thumbnail,o.fullImage&&viaProxy(o.fullImage),o.thumbnail&&viaProxy(o.thumbnail)].filter(Boolean),title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);status('MoMA API did not answer from this browser ('+(e.name||'error')+'). Using a placeholder.');break}}
+  return{urls:[placeholder()],title:'Placeholder picture',artist:'MoMA API could not be reached from this browser',date:'',medium:'',ph:true}}
  async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
   busy=true;$('newRound').disabled=true;try{const w=await fetchWork();status('Loading the image…');
-  img=await new Promise(res=>{const i=new Image();const to=setTimeout(()=>res(null),10000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=w.url});
-  if(!img){status('The image did not load. Press New round to try another work.');return}
+  const routes=['MoMA directly','a smaller version','an image proxy','a small version through the proxy'];
+  const got=await loadFirst(w.urls,k=>status(`Loading the image via ${routes[k]||'another route'}…`));
+  if(!got){status('The image did not load by any route. Press New round to try another work.');return}
+  img=got.img;w.url=got.url;delete w.urls;
   const n=phones.length,g=grid(n,img.width/img.height),tiles={};phones.forEach((id,k)=>tiles[id]=[k%g.c,Math.floor(k/g.c)]);
   holder=phones[Math.random()*n|0];vol=1;masks={};revealed=false;$('cap').innerHTML='';
   rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now()};send('round',rd);status(w.ph?'Round started with a placeholder picture (MoMA API unreachable).':'Round started. The drop is with one of the phones.')}finally{busy=false;$('newRound').disabled=false}}
@@ -139,7 +144,7 @@ const grain=document.createElement('canvas');grain.width=grain.height=128;{const
 function tileRect(){if(!img||!tile)return null;const sw=img.width/rd.cols,sh=img.height/rd.rows,s=Math.min(W/sw,(H-150)/sh)*.96,w=sw*s,h=sh*s;return{sx:tile[0]*sw,sy:tile[1]*sh,sw,sh,x:(W-w)/2,y:Math.max(70,(H-150-h)/2+50),w,h}}
 function onRound(p){rd=p;revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;vol=p.vol;
  if(!tile){say('This round started before you joined. Wait for the next one.');return}
- const i=new Image();i.onload=()=>{img=i;if(p.holder===me.id){drop=makeDrop(null);say('You have the developer. Tilt to roll it over your picture, then pass it on.')}else say('Your picture is still undeveloped. Wait for the drop to reach you.');sendMask()};i.src=p.url;updVol()}
+ loadImg(p.url,20000).then(i=>{if(!i){say('Your piece of the picture did not load. Check your internet.');return}img=i;if(p.holder===me.id){drop=makeDrop(null);say('You have the developer. Tilt to roll it over your picture, then pass it on.')}else say('Your picture is still undeveloped. Wait for the drop to reach you.');sendMask()});updVol()}
 function makeDrop(from){const r=tileRect()||{x:0,y:0,w:W,h:H};const d={x:r.x+r.w/2,y:r.y+r.h/2,vx:0,vy:0,leaving:null};if(from){d.x=from==='L'?-40:W+40;d.y=r.y+r.h/2;d.vx=from==='L'?16:-16}return d}
 function dropR(){return Math.max(10,Math.min(W,H)*.12*Math.sqrt(Math.max(.05,vol)))}
 function updVol(){$('volI').style.width=Math.round(Math.max(0,vol)*100)+'%'}
