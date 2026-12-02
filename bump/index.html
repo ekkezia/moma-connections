@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070d24">
+<title>Bump to connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#070d24;--panel:rgba(7,13,36,.8);--ink:#eef1ff;--mute:#a3abd0;--line:rgba(160,175,230,.28);--green:#5ee08a;--flesh:#eeb39a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:var(--ink)}
+video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;background:#000}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 14px;background:linear-gradient(#000b,transparent);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3}
+.top b{font-size:20px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,#000c);display:flex;flex-direction:column;gap:10px;z-index:3}
+#mine{width:100%;height:96px;border-radius:12px;border:1px solid var(--line);background:rgba(5,7,15,.85);display:block}
+.row{display:flex;gap:8px}
+.btn{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+#hint{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);width:min(320px,86vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;z-index:3}
+#meter{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 64px);height:6px;border-radius:3px;background:rgba(255,255,255,.12);z-index:3;overflow:hidden}
+#meter i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--flesh)}
+#meter u{position:absolute;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.6)}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;box-shadow:inset 0 0 0 0 var(--green);transition:opacity .5s}
+#flash.on{opacity:1;box-shadow:inset 0 0 80px 30px rgba(94,224,138,.8);transition:none}
+#merge{position:fixed;inset:0;z-index:5;background:rgba(3,6,18,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+#merge canvas{width:100%;max-width:520px;border-radius:12px}
+#merge p{margin:0;color:var(--mute);text-align:center}
+#sheet{position:fixed;inset:0;background:rgba(3,6,18,.96);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:30px;line-height:1.1}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--green);color:#0b2a17;font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#121c48;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sens{width:150px}
+#err{color:var(--flesh)!important;font-size:14px!important}
+/* screen view */
+body.screen{background:var(--bg)}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:22px;gap:14px}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:28px}#scr .sub{color:var(--mute);font-size:16px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#scr .bar .btn{flex:none;padding:0 18px;min-height:44px}
+#long{flex:1;width:100%;min-height:0;border-radius:14px;border:1px solid var(--line);background:#05070f}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="phone">
+ <div class="top"><div><b>Bump to connect</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="meter" aria-hidden="true"><i id="mx"></i><u id="mtL"></u><u id="mtR"></u></div>
+ <div id="hint">Hold your phone up like you're taking a photo. Bump its side against a neighbour's phone.</div>
+ <div class="bottom">
+  <canvas id="mine" aria-label="Your piece of the long image"></canvas>
+  <div class="row"><button class="btn" id="tapL">◀ Bump left</button><button class="btn" id="tapR">Bump right ▶</button></div>
+ </div>
+</div>
+<div id="flash"></div>
+<div id="merge"><canvas id="mergeC"></canvas><p id="mergeT"></p></div>
+<div id="sheet">
+ <h1>Bump to connect</h1>
+ <p>Everyone opens this page. Hold your phone up like a camera. When you bump the side of your phone against a neighbour's, both phones take a picture, and the two pictures merge into one shape.</p>
+ <p>Keep bumping down the line, and a big screen (this link with <b>?screen</b> at the end) builds one long image of everyone.</p>
+ <label>Room <input type="text" id="room" value="studio" autocapitalize="off" autocomplete="off"></label>
+ <label>Bump sensitivity <input type="range" id="sens" min="4" max="25" step="1" value="11"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1>The long image</h1><div class="sub" id="scrSub">Waiting for bumps…</div></div><button class="btn" id="clear">Clear</button><button class="btn" id="exp">Export long image</button></div>
+ <canvas id="long"></canvas>
+</div>
+<script>
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+const COLS=['#e85d4a','#3d6fd8','#f2c14e','#3fa66b','#8e5fd1','#e47fb0','#2bb3c0','#f08a3c'];
+const me={id:Math.random().toString(36).slice(2,8),col:COLS[Math.random()*COLS.length|0]};
+let ch=null,room='studio';
+const WIN=900; // ms window to pair two bumps
+
+// ---------- photos -> small pixel buffers ----------
+const PWX=96,PHX=128;
+function toPix(dataURL){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=PWX;c.height=PHX;const x=c.getContext('2d');
+ const s=Math.max(PWX/im.width,PHX/im.height),w=im.width*s,h=im.height*s;x.drawImage(im,(PWX-w)/2,(PHX-h)/2,w,h);res(x.getImageData(0,0,PWX,PHX).data)};im.onerror=()=>res(null);im.src=dataURL})}
+// blobs: [{pix, x, dy, sz}] in units; renders the merged shape with each photo filling its own blob
+function renderBlobs(cv,blobs,U){if(!blobs.length){cv.width=10;cv.height=10;return}
+ const minX=Math.min(...blobs.map(b=>b.x))-1.2,maxX=Math.max(...blobs.map(b=>b.x))+1.2,W=Math.ceil((maxX-minX)*U),H=Math.ceil(2.2*U);cv.width=W;cv.height=H;
+ const x=cv.getContext('2d'),im=x.createImageData(W,H),d=im.data;
+ for(let py=0;py<H;py++){const y=py/U-1.1;for(let px=0;px<W;px++){const X=px/U+minX;let F=0,R=0,G=0,B=0;
+  for(const b of blobs){const dx=X-b.x;if(dx>1.7||dx<-1.7)continue;const dy=(y-b.dy)*1.2;const w=b.sz*b.sz/(dx*dx+dy*dy+1e-4);F+=w;
+   let u=Math.round((.5+dx/1.5)*(PWX-1)),v=Math.round((.5+dy/2.2)*(PHX-1));u=u<0?0:u>=PWX?PWX-1:u;v=v<0?0:v>=PHX?PHX-1:v;const o=(v*PWX+u)*4;
+   if(b.pix){R+=w*b.pix[o];G+=w*b.pix[o+1];B+=w*b.pix[o+2]}else{R+=w*120;G+=w*120;B+=w*140}}
+  const o=(py*W+px)*4;if(F<1){d[o+3]=0;continue}const rim=Math.min(1,(F-1)/.35),sh=.6+.4*rim;d[o]=R/F*sh+(1-rim)*40;d[o+1]=G/F*sh+(1-rim)*70;d[o+2]=B/F*sh+(1-rim)*55;d[o+3]=255}}
+ x.putImageData(im,0,0)}
+function fit(dst,src){const x=dst.getContext('2d'),d=Math.min(2,devicePixelRatio||1);dst.width=dst.clientWidth*d;dst.height=dst.clientHeight*d;x.clearRect(0,0,dst.width,dst.height);if(src.width<20)return;
+ const s=Math.min(dst.width/src.width,dst.height/src.height),w=src.width*s,h=src.height*s;x.imageSmoothingQuality='high';x.drawImage(src,(dst.width-w)/2,(dst.height-h)/2,w,h)}
+
+// ---------- realtime ----------
+function join(r,onBump,onCount){room=r;if(!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('bump-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ ch.on('broadcast',{event:'bump'},({payload})=>onBump(payload));
+ ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState();let ph=0;for(const k in st)if(!st[k][0].screen)ph++;onCount(ph)});
+ ch.on('broadcast',{event:'clear'},()=>{if(isScreen)return;nb.L=nb.R=null;drawMine()});
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+function say(t){$('hint').textContent=t;$('hint').style.display='block'}
+
+// =================== SCREEN VIEW ===================
+if(isScreen){document.body.classList.add('screen');$('phone').style.display='none';$('sheet').style.display='none';$('cam').style.display='none';
+ const nodes={},right={},left={},pend=[],longC=document.createElement('canvas');
+ $('scrSub').textContent=`Room "${$('room').value}" · open ${location.origin+location.pathname}?room=${$('room').value} on your phones`;
+ async function onBump(p){const now=performance.now();if(p.photo){nodes[p.id]=nodes[p.id]||{};nodes[p.id].pix=await toPix(p.photo);nodes[p.id].photo=p.photo}
+  // pair with the closest pending bump from someone else
+  for(let i=pend.length-1;i>=0;i--)if(now-pend[i].t>WIN)pend.splice(i,1);
+  let best=-1,bd=1e9;pend.forEach((q,i)=>{if(q.id!==p.id&&Math.abs(now-q.t)<bd){bd=Math.abs(now-q.t);best=i}});
+  if(best>=0){const q=pend.splice(best,1)[0];let L,R;if(p.role!==q.role){L=p.role==='L'?p.id:q.id;R=L===p.id?q.id:p.id}else{L=q.id;R=p.id}
+   if(right[L]&&left[right[L]]===L)delete left[right[L]];if(left[R]&&right[left[R]]===R)delete right[left[R]];right[L]=R;left[R]=L;redraw()}
+  else pend.push({id:p.id,role:p.role,t:now});redraw()}
+ function chains(){const ids=Object.keys(nodes),seen=new Set(),out=[];
+  ids.filter(id=>!left[id]).concat(ids).forEach(st=>{if(seen.has(st))return;const c=[];let cur=st;while(cur&&!seen.has(cur)){seen.add(cur);c.push(cur);cur=right[cur]}out.push(c)});return out}
+ function layout(){const bl=[];let x=0;chains().forEach((c,ci)=>{if(ci)x+=2.6;c.forEach((id,k)=>{if(k)x+=1.05;const h=parseInt(id,36);bl.push({pix:nodes[id].pix,x,dy:((h%7)/7-.5)*.5,sz:.6+(h%5)*.03})})});return bl}
+ function redraw(){renderBlobs(longC,layout(),70);fit($('long'),longC);const n=Object.keys(nodes).length,l=Object.keys(right).length;$('scrSub').textContent=`Room "${room}" · ${n} phone${n===1?'':'s'} · ${l} link${l===1?'':'s'} · ${n&&n-l===1?'everyone is one shape':'keep bumping'}`}
+ addEventListener('resize',()=>fit($('long'),longC));
+ $('clear').onclick=()=>{for(const k in nodes)delete nodes[k];for(const k in right)delete right[k];for(const k in left)delete left[k];redraw();ch&&ch.send({type:'broadcast',event:'clear',payload:{}})};
+ $('exp').onclick=()=>{const c=document.createElement('canvas');renderBlobs(c,layout(),200);c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`long-image-${room}.png`;a.click()})};
+ join($('room').value,onBump,n=>{});return}
+
+// =================== PHONE VIEW ===================
+const cam=$('cam'),snapC=document.createElement('canvas');let started=false,TH=11,lastBump=0,myLast=null,myPix=null,myPhoto=null;
+const nb={L:null,R:null};const remote=[];
+function snap(){if(!cam.videoWidth)return null;snapC.width=240;snapC.height=320;const x=snapC.getContext('2d'),s=Math.max(240/cam.videoWidth,320/cam.videoHeight),w=cam.videoWidth*s,h=cam.videoHeight*s;x.drawImage(cam,(240-w)/2,(320-h)/2,w,h);return snapC.toDataURL('image/jpeg',.6)}
+$('sens').oninput=()=>{TH=+$('sens').value;placeTh()};function placeTh(){const p=Math.min(1,TH/30)*50;$('mtL').style.left=(50-p)+'%';$('mtR').style.left=(50+p)+'%'}placeTh();
+$('start').onclick=async()=>{$('err').textContent='';TH=+$('sens').value;
+ try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined, so only the bump buttons will work.'}}catch(e){$('err').textContent='Motion access is not available in this view. Open the page directly in Safari or Chrome.'}
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:720}},audio:false});cam.srcObject=s;await cam.play()}catch(e){$('err').textContent='Camera access was declined. Bumps will still link, but without pictures.'}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
+ join($('room').value,onRemote,n=>{$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ $('who').textContent=`room "${$('room').value}" · you are ${me.id}`;
+ if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+// side bump detection on the phone's x axis (left/right edge)
+let hp=0,prevG=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
+ const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
+ const v=Math.max(-30,Math.min(30,ax));$('mx').style.left=(v<0?50+v/30*50:50)+'%';$('mx').style.width=Math.abs(v)/30*50+'%';
+ const now=performance.now();if(Math.abs(ax)>TH&&Math.abs(ax)>ay*1.2&&Math.abs(ax)>az*1.2&&now-lastBump>900){lastBump=now;doBump(ax<0?'L':'R')}}
+// a knock on my RIGHT edge pushes me left (negative x): I am the LEFT one of the pair
+$('tapL').onclick=()=>doBump('R');$('tapR').onclick=()=>doBump('L');
+async function doBump(role){if(!started)return;const photo=snap();if(photo){myPhoto=photo;myPix=await toPix(photo)}
+ myLast={t:performance.now(),role};if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+ ch&&ch.send({type:'broadcast',event:'bump',payload:{id:me.id,role,photo,col:me.col}});
+ const now=performance.now();for(let i=remote.length-1;i>=0;i--)if(now-remote[i].t>WIN)remote.splice(i,1);
+ let best=null,bd=1e9;remote.forEach(r=>{const d=Math.abs(now-r.t);if(d<bd){bd=d;best=r}});
+ if(best){remote.splice(remote.indexOf(best),1);await link(best.p,role)}else{say('Bump sent… waiting for your neighbour\'s phone.');setTimeout(()=>{if(myLast&&performance.now()-myLast.t>WIN)say('No partner felt it. Bump again, a little harder, at the same time.')},WIN+200)}}
+async function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id){const role=myLast.role;myLast=null;await link(p,role)}else remote.push({p,t:now})}
+async function link(p,myRole){myLast=null;const pix=p.photo?await toPix(p.photo):null;let side;if(p.role!==myRole)side=myRole==='L'?'R':'L';else side=p.id<me.id?'L':'R';
+ nb[side]={id:p.id,pix};$('flash').classList.add('on');setTimeout(()=>$('flash').classList.remove('on'),60);
+ const bl=[];if(nb.L)bl.push({pix:nb.L.pix,x:-1.05,dy:.15,sz:.6});bl.push({pix:myPix,x:0,dy:-.1,sz:.66});if(nb.R)bl.push({pix:nb.R.pix,x:1.05,dy:.12,sz:.6});
+ const c=document.createElement('canvas');renderBlobs(c,[{pix:side==='L'?pix:myPix,x:-.55,dy:.1,sz:.62},{pix:side==='L'?myPix:pix,x:.55,dy:-.1,sz:.62}],120);
+ const mc=$('mergeC');mc.style.height=Math.min(innerWidth,520)*c.height/c.width+'px';fit(mc,c);$('mergeT').textContent=`Connected with ${p.id}, who is on your ${side==='L'?'left':'right'}.`;$('merge').style.display='flex';setTimeout(()=>$('merge').style.display='none',2600);
+ $('hint').style.display='none';drawMine()}
+function drawMine(){const bl=[];if(nb.L)bl.push({pix:nb.L.pix,x:-1.05,dy:.15,sz:.6});bl.push({pix:myPix,x:0,dy:-.1,sz:.66});if(nb.R)bl.push({pix:nb.R.pix,x:1.05,dy:.12,sz:.6});const c=document.createElement('canvas');renderBlobs(c,bl,60);fit($('mine'),c)}
+addEventListener('resize',drawMine);
+})();
+</script>
+</body>
+</html>
