@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#efe6d2">
+<title>Pass the brush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#efe6d2;--panel:rgba(247,241,228,.93);--ink:#141210;--mute:#6f665c;--line:rgba(20,18,16,.2);--red:#d0281c;--blue:#1d4aa6;--yellow:#f3c21f;--green:#2e8b4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:var(--ink)}
+#tela{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:19px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;z-index:3}
+.btn{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:17px}
+.btn.main{background:var(--ink);color:var(--bg);border:0}
+#card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.35;display:none}
+#card .rule{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+#card canvas{width:44px;height:44px;flex:none}
+#card .read{color:var(--mute);font-style:italic;margin-top:4px}
+#timer{height:6px;border-radius:3px;background:rgba(20,18,16,.1);overflow:hidden;display:none}#timer i{display:block;height:100%;width:100%;background:var(--ink)}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);width:min(340px,90vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#sheet{position:fixed;inset:0;background:rgba(239,230,210,.98);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:36px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#f7f1e4;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sheet input[type=range]{width:150px;accent-color:var(--ink)}
+#err{color:#a3341f!important;font-size:14px!important}
+body.screen #phone,body.screen #sheet,body.screen #tela{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:18px 22px;gap:10px;z-index:2}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:15px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scr .bar .btn{padding:0 18px;min-height:44px;font-size:16px}
+#scr input{background:#f7f1e4;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:230px}
+#big{flex:1;width:100%;min-height:0}
+#cap{min-height:56px;font-size:20px;text-align:center;line-height:1.3}#cap small{display:block;color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="The shared painting"></canvas>
+<div id="phone">
+ <div class="top"><div><b>Pass the brush</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint">Hold your phone flat.</div>
+ <div class="bottom">
+  <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
+  <div id="timer"><i id="timerI"></i></div>
+  <button class="btn main" id="pass" style="display:none">Pass the brush ▶</button>
+  <button class="btn main" id="take">I start the painting</button>
+ </div>
+</div>
+<div id="sheet">
+ <h1>Pass the brush</h1>
+ <p>One brush for the whole room, and no fingers. Hold your phone flat.</p>
+ <p>When the brush reaches you, <b>tilt</b> to drag a line across the painting. <b>Shake</b> to drop a shape. <b>Spin</b> the phone flat to draw a spiral. Claude watches as the brush passes, chooses the next colour and shape, and reads what you drew.</p>
+ <p>Sit in a circle in the order your phones show. The painting is finished when the brush has gone around once.</p>
+ <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
+ <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1>Pass the brush</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
+  <button class="btn" id="newP">New painting</button></div>
+ <canvas id="big"></canvas>
+ <div id="cap"></div>
+</div>
+<script>
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+const me={id:Math.random().toString(36).slice(2,8),t:Date.now()};
+const WW=1200,WH=900,TURN=25000,CENTER=[WW/2,WH/2];
+const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
+const SHAPES=['circle','triangle','star','crescent','eye','spiral','dots','comet'];
+const SIZES={small:26,medium:48,large:80};
+let ch=null,room='miro';
+
+// ---------- realtime ----------
+async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- the painting (same on every device) ----------
+const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;const pg=paint.getContext('2d');
+function clearPaint(){pg.fillStyle='#efe6d2';pg.fillRect(0,0,WW,WH);
+ // a little paper grain
+ for(let i=0;i<1400;i++){pg.fillStyle=`rgba(120,95,60,${Math.random()*.05})`;pg.fillRect(Math.random()*WW,Math.random()*WH,2,2)}}
+clearPaint();
+const lastPt={};
+function drawPts(sid,pts,w){if(!pts.length)return;pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
+ const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
+function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=4;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
+ const seed=o.rot||1;
+ switch(o.shape){
+  case 'circle':g.beginPath();g.arc(0,0,r,0,7);g.fill();break;
+  case 'triangle':g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
+  case 'star':g.strokeStyle=c;g.lineWidth=Math.max(4,r*.09);for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
+  case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
+  case 'eye':g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
+   g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
+  case 'spiral':g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
+   g.beginPath();g.arc(0,0,Math.max(5,r*.16),0,7);g.fill();break;
+  case 'dots':for(let i=0;i<9;i++){const a=seed*7+i*2.4,d=r*(.25+((i*37)%10)/13);g.fillStyle=i===4?c:PAL.black;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,i===4?r*.22:Math.max(3,r*.08),0,7);g.fill()}break;
+  case 'comet':g.beginPath();g.arc(0,0,r*.45,0,7);g.fill();g.lineWidth=3;[-.25,0,.25].forEach(k=>{g.beginPath();g.moveTo(-r*.5,r*k*.6);g.lineTo(-r*2,r*k*1.6);g.stroke()});break;
+ }
+ g.restore()}
+function onOp(o){if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp')stamp(pg,o);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y}
+let cursor={x:CENTER[0],y:CENTER[1]};
+function fit(cw,ch2,pad){const s=Math.min((cw-pad*2)/WW,(ch2-pad*2)/WH);return{s,ox:(cw-WW*s)/2,oy:(ch2-WH*s)/2}}
+function drawView(x,cw,chh,pad,showCursor){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const f=fit(cw,chh,pad);
+ x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14;x.drawImage(paint,f.ox,f.oy,WW*f.s,WH*f.s);x.restore();
+ if(showCursor){const px=f.ox+cursor.x*f.s,py=f.oy+cursor.y*f.s;x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(px,py,10+Math.sin(performance.now()/200)*2,0,7);x.stroke()}
+ return f}
+function ruleText(r){return r?`Shake → a ${r.size} ${r.color} ${r.shape}`:''}
+function swatch(cv,r){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);if(!r)return;stamp(g,{shape:r.shape,color:r.color,r:r.shape==='comet'?20:30,x:r.shape==='comet'?58:44,y:44,rot:0})}
+function localRule(){const p=Object.keys(PAL);return{shape:SHAPES[Math.random()*SHAPES.length|0],color:p[Math.random()*p.length|0],size:['small','medium','large'][Math.random()*3|0],reading:''}}
+function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.shape:'circle',color:PAL[r.color]?r.color:'red',size:SIZES[r.size]?r.size:'medium',reading:String(r.reading||'').slice(0,160)}}
+
+// =================== SCREEN VIEW ===================
+if(isScreen){document.body.classList.add('screen');
+ const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0;
+ try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
+ const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
+ function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
+  drawView(x,cv.clientWidth,cv.clientHeight,6,!!holder);
+  const h=ring.find(o=>o.id===holder);
+  $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
+  requestAnimationFrame(draw)}
+ function snapshot(){const c=document.createElement('canvas');c.width=600;c.height=450;c.getContext('2d').drawImage(paint,0,0,600,450);return c.toDataURL('image/jpeg',.75).split(',')[1]}
+ async function ask(text){const key=keyOk();if(!key)return null;
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:300,system:'You are a painter working with a circle of people who paint with their bodies, in the spirit of Joan Miró: a cream ground, thin black lines, flat red, blue, yellow, green and black shapes, stars, moons, eyes, birds, ladders. Never copy a specific artwork. Answer only with one JSON object, no other text.',
+   messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:snapshot()}},{type:'text',text}]}]})});
+   const j=await r.json();if(!r.ok){state='Claude: '+(j.error&&j.error.message||r.status);return null}
+   const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){state='Claude could not answer ('+(e.message||e)+')';return null}}
+ async function onTurn(p){holder=p.to;turns=p.n;if(!p.from)return;
+  const who=ring.find(o=>o.id===p.from),nxt=ring.find(o=>o.id===p.to),s=p.summary||{};
+  state=`Claude is reading #${who?who.n:'?'}'s turn…`;$('cap').innerHTML='<small>Claude is looking…</small>';
+  const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. Their brush travelled from (${s.from||'?'}) to (${s.to||'?'}) on a 1200×900 canvas. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
+  if(r&&holder===p.to){send('rule',{for:p.to,...r});state=`#${nxt?nxt.n:'?'} has ${ruleText(r)}`;$('cap').innerHTML=`“${esc(r.reading)}”<small>Claude, on #${who?who.n:'?'}'s marks · next: ${esc(ruleText(r))}</small>`}
+  else if(!r){$('cap').innerHTML='';state=state.startsWith('Claude')&&!state.startsWith('Claude is')?state:''}}
+ async function onDone(){holder=null;state='the brush went all the way around';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
+  const r=await ask('The brush has gone around the whole circle and the painting is finished. Give it a title in the spirit of Miró\'s long poetic titles (max 14 words), and one sentence (max 20 words) on what the group made together. JSON keys: title, line.');
+  const title=r&&r.title?String(r.title).slice(0,140):'Painting for many hands',line=r&&r.line?String(r.line).slice(0,200):'';
+  send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'}</small>`;state='finished'}
+ const h={pts:onOp,stamp:onOp,turn:onTurn,done:onDone,clear:()=>{clearPaint();$('cap').innerHTML=''}};
+ $('newP').onclick=()=>{if(!ring.length){state='no phones yet';return}clearPaint();send('clear',{});$('cap').innerHTML='';const p={from:null,to:ring[0].id,n:0,cursor:CENTER};send('turn',p);onTurn(p);state='a new painting'};
+ join($('room').value,h,st=>{ring=ringOrder(st)});draw();return}
+
+// =================== PHONE VIEW ===================
+const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+let ring=[],nb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,TH=16,lastShake=0,lastSpin=0,spinCount=0;
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
+// keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
+const keys={};addEventListener('keydown',e=>{keys[e.key]=1;if(e.key===' ')shake();if(e.key==='s')spin()});addEventListener('keyup',e=>{keys[e.key]=0});
+function onMotion(e){const now=performance.now();let a=e.acceleration,m;
+ if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);else{const g=e.accelerationIncludingGravity||{x:0,y:0,z:0};m=Math.abs(Math.hypot(g.x||0,g.y||0,g.z||0)-9.81)}
+ if(m>TH&&now-lastShake>850){lastShake=now;muteTilt=now+350;shake()}
+ const rr=e.rotationRate;if(rr&&rr.alpha!=null&&Math.abs(rr.alpha)>220){spinCount++;if(spinCount>4&&now-lastSpin>1300){lastSpin=now;spinCount=0;spin()}}else spinCount=Math.max(0,spinCount-1)}
+function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
+function shake(){if(!holding)return;const r=rule||localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
+ emit({k:'stamp',shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2});summary.shapes++;if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
+function spin(){if(!holding)return;emit({k:'stamp',shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
+function move(){if(!holding)return;const now=performance.now();
+ let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
+ if(now<muteTilt){tx=0;ty=0}
+ const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
+ vel.x=(vel.x+tx*.55)*.9;vel.y=(vel.y+ty*.55)*.9;const sp=Math.hypot(vel.x,vel.y),max=5;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
+ const nx=Math.max(8,Math.min(WW-8,cursor.x+vel.x)),ny=Math.max(8,Math.min(WH-8,cursor.y+vel.y));
+ if(sp>.35){if(!sid){sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
+  cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];drawPts(sid,[p],4);buf.push(p);still=0}
+ else if(sid&&++still>20){flush(true);sid=null}
+ flush(false)}
+function step(){move();drawView(x,W,H,10,true);
+ if(holding){const left=Math.max(0,1-(performance.now()-turnStart)/TURN);$('timerI').style.width=(left*100)+'%';if(left<=0)pass()}
+ requestAnimationFrame(step)}
+
+function showRule(){$('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
+function updateButtons(){$('pass').style.display=holding?'block':'none';$('timer').style.display=holding?'block':'none';$('take').style.display=!roundOn?'block':'none';showRule()}
+function onTurn(p){roundOn=true;if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
+  if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
+  say(p.from?'The brush is yours. Tilt to draw a line, shake for a shape, spin for a spiral.':'You start. Tilt to draw a line, shake for a shape, spin for a spiral.')}
+ else{holding=false;const h=ring.find(o=>o.id===p.to);say(h?`#${h.n} has the brush.`:'Someone else has the brush.')}
+ updateButtons()}
+function pass(){if(!holding)return;flush(true);sid=null;holding=false;const n=turnN+1;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
+ if(!nb||n>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
+ else{const p={from:me.id,to:nb.id,n,cursor:[cursor.x,cursor.y],summary};send('turn',p);onTurn(p)}
+ updateButtons()}
+function onEnd(p,local){holding=false;roundOn=false;updateButtons();
+ say(p.title?`“${p.title}”`+(p.line?' — '+p.line:''):(local?'The brush went all the way around. Look at the big screen.':'The painting is finished.'))}
+$('pass').onclick=pass;
+$('take').onclick=()=>{clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:CENTER};send('turn',p);onTurn(p)};
+$('sens').oninput=()=>{TH=24-(+$('sens').value)*1.6};
+function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+ $('here').textContent=`${n} phone${n===1?'':'s'} in the circle`;
+ $('who').innerHTML=`you are <b>#${myN}</b>`+(n>1?` · pass to #${nb.n}`:'');
+ if(!roundOn)say(n>1?`You are #${myN}. Sit between #${prev.n} and #${nb.n}.`:'Waiting for other phones to join the circle…')}
+$('start').onclick=async()=>{$('err').textContent='';TH=24-(+$('sens').value)*1.6;
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';updateButtons();
+ join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,rule:p=>{if(p.for===me.id&&holding){rule=cleanRule(p);showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
+  done:()=>{holding=false;say('The brush went all the way around. Claude is naming the painting…')},end:p=>onEnd(p),clear:()=>clearPaint()},onRing);
+ if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
