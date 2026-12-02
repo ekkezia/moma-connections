@@ -7,7 +7,6 @@
 <title>Bump to connect</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#070d24;--panel:rgba(7,13,36,.8);--ink:#eef1ff;--mute:#a3abd0;--line:rgba(160,175,230,.28);--green:#5ee08a;--flesh:#eeb39a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -74,6 +73,10 @@ body.screen #scr{display:flex}
  <canvas id="long"></canvas>
 </div>
 <script>
+window.addEventListener('error',e=>{const el=document.getElementById('err');if(el)el.textContent='Error: '+(e.message||e);const h=document.getElementById('hint');if(h&&document.getElementById('sheet').style.display==='none'){h.style.display='block';h.textContent='Error: '+(e.message||e)}});
+// load the live-connection library without blocking the page
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
 (()=>{
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
@@ -101,7 +104,7 @@ function fit(dst,src){const x=dst.getContext('2d'),d=Math.min(2,devicePixelRatio
  const s=Math.min(dst.width/src.width,dst.height/src.height),w=src.width*s,h=src.height*s;x.imageSmoothingQuality='high';x.drawImage(src,(dst.width-w)/2,(dst.height-h)/2,w,h)}
 
 // ---------- realtime ----------
-function join(r,onBump,onCount){room=r;if(!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}const sb=supabase.createClient(SB_URL,SB_KEY);
+async function join(r,onBump,onCount){room=r;onCount&&onCount(-1);const ok=window.supabase||await window.sbReady;if(!ok||!window.supabase){say('Could not load the live connection. Check your internet (school wifi can block it — try mobile data) and reload.');return}const sb=supabase.createClient(SB_URL,SB_KEY);
  ch=sb.channel('bump-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
  ch.on('broadcast',{event:'bump'},({payload})=>onBump(payload));
  ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState();let ph=0;for(const k in st)if(!st[k][0].screen)ph++;onCount(ph)});
@@ -130,15 +133,15 @@ if(isScreen){document.body.classList.add('screen');$('phone').style.display='non
  join($('room').value,onBump,n=>{});return}
 
 // =================== PHONE VIEW ===================
-const cam=$('cam'),snapC=document.createElement('canvas');let started=false,TH=11,lastBump=0,myLast=null,myPix=null,myPhoto=null;
+const cam=$('cam'),snapC=document.createElement('canvas');let camErr='',started=false,TH=11,lastBump=0,myLast=null,myPix=null,myPhoto=null;
 const nb={L:null,R:null};const remote=[];
 function snap(){if(!cam.videoWidth)return null;snapC.width=240;snapC.height=320;const x=snapC.getContext('2d'),s=Math.max(240/cam.videoWidth,320/cam.videoHeight),w=cam.videoWidth*s,h=cam.videoHeight*s;x.drawImage(cam,(240-w)/2,(320-h)/2,w,h);return snapC.toDataURL('image/jpeg',.6)}
 $('sens').oninput=()=>{TH=+$('sens').value;placeTh()};function placeTh(){const p=Math.min(1,TH/30)*50;$('mtL').style.left=(50-p)+'%';$('mtR').style.left=(50+p)+'%'}placeTh();
 $('start').onclick=async()=>{$('err').textContent='';TH=+$('sens').value;
  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined, so only the bump buttons will work.'}}catch(e){$('err').textContent='Motion access is not available in this view. Open the page directly in Safari or Chrome.'}
- try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:720}},audio:false});cam.srcObject=s;await cam.play()}catch(e){$('err').textContent='Camera access was declined. Bumps will still link, but without pictures.'}
- addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
- join($('room').value,onRemote,n=>{$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:720}},audio:false});cam.setAttribute('playsinline','');cam.muted=true;cam.srcObject=s;try{await cam.play()}catch(e){}}catch(e){camErr='Camera did not start ('+(e.name||e)+'). Bumps will still link, but without pictures.'}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;if(camErr)say(camErr);
+ join($('room').value,onRemote,n=>{$('here').textContent=n<0?'connecting…':`${n} phone${n===1?'':'s'} here`});
  $('who').textContent=`room "${$('room').value}" · you are ${me.id}`;
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 // side bump detection on the phone's x axis (left/right edge)
