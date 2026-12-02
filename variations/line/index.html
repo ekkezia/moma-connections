@@ -44,12 +44,13 @@ body.screen #scr{display:flex}
 <div id="phone">
  <div class="top"><div><b>One Line</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
  <div id="hint">Waiting for the big screen to start a drawing…</div>
- <div class="bottom"><button class="btn" id="kL">◀ Knock left</button><button class="btn" id="kR">Knock right ▶</button></div>
+ <div class="bottom"><button class="btn" id="kL">◀ Knock left</button><button class="btn" id="gnd" style="flex:.6" aria-label="Take the paper colour again from the camera">Colour</button><button class="btn" id="kR">Knock right ▶</button></div>
 </div>
 <div id="rv"><div id="rvT"></div><div id="rvA"></div></div>
 <div id="sheet">
  <h1>One Line</h1>
  <p>Together we make one drawing. Your phone is one strip of the paper. A single pen travels between us: <b>tilt to draw</b>, and roll it off the edge of your screen to hand it to the next person.</p>
+ <p>When you start, your camera takes one quick look around you. Only its colours are kept, as a soft wash for your piece of paper; no picture is saved or sent.</p>
  <p><b>Knock the side of your phone against a neighbour's</b> to mark the meeting: a shape appears on the seam between your two screens, half on each.</p>
  <label>Room <input type="text" id="room" value="line" autocapitalize="off" autocomplete="off"></label>
  <button class="go" id="start">Start</button>
@@ -102,6 +103,27 @@ const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
+// ---------- the ground: a colour wash sampled from the camera (colours only, never the picture) ----------
+function toHSL([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h*360,s,l]}
+const hsla=(t,a)=>`hsla(${Math.round(t[0])},${Math.round(t[1]*100)}%,${Math.round(t[2]*100)}%,${a==null?1:a})`;
+// tame a camera colour into a quiet painted ground: low saturation, light
+const toneGround=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.32,s*.8+.04),Math.max(.68,Math.min(.9,.64+l*.28))]};
+const toneBlot=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.6,s+.15),Math.max(.5,Math.min(.72,.45+l*.3))]};
+const GRAIN=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),d=g.createImageData(96,96);for(let i=0;i<d.data.length;i+=4){const v=150+Math.random()*105;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);return c})();
+function paintGround(c,X,Y,w,h,g){c.save();c.beginPath();c.rect(X,Y,w,h);c.clip();
+ if(!g){c.fillStyle='#fffdf6';c.fillRect(X,Y,w,h);c.restore();return}
+ const gr=c.createLinearGradient(0,Y,0,Y+h);g.stops.forEach((t,i)=>gr.addColorStop(i/(g.stops.length-1),hsla(t)));c.fillStyle=gr;c.fillRect(X,Y,w,h);
+ const R=rng(g.seed);for(let k=0;k<3;k++){const cx=X+R()*w,cy=Y+(.1+R()*.8)*h,rad=w*(.35+R()*.55),rg=c.createRadialGradient(cx,cy,0,cx,cy,rad);rg.addColorStop(0,hsla(g.blot,.22));rg.addColorStop(1,hsla(g.blot,0));c.fillStyle=rg;c.fillRect(X,Y,w,h)}
+ c.globalCompositeOperation='multiply';c.globalAlpha=.35;c.fillStyle=c.createPattern(GRAIN,'repeat');c.fillRect(X,Y,w,h);c.restore()}
+// look through the camera for a moment, keep 3 bands of colour + the most vivid spot
+async function sampleGround(){let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:320},height:{ideal:240}},audio:false});
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,700)); // let exposure settle
+  const k=document.createElement('canvas');k.width=4;k.height=9;const kx=k.getContext('2d',{willReadFrequently:true});kx.drawImage(v,0,0,4,9);const d=kx.getImageData(0,0,4,9).data;
+  const band=(r0,r1)=>{let a=[0,0,0],n=0;for(let y=r0;y<r1;y++)for(let x=0;x<4;x++){const i=(y*4+x)*4;a[0]+=d[i];a[1]+=d[i+1];a[2]+=d[i+2];n++}return a.map(v=>v/n)};
+  let best=null,bs=-1;for(let i=0;i<d.length;i+=4){const c=[d[i],d[i+1],d[i+2]],[,sat,l]=toHSL(c),sc=sat*(1-Math.abs(l-.5));if(sc>bs){bs=sc;best=c}}
+  return{stops:[band(0,3),band(3,6),band(6,9)].map(toneGround),blot:toneBlot(best),seed:Math.random()*1e9|0}}
+ catch(e){return null}finally{if(stream)stream.getTracks().forEach(t=>t.stop())}}
+
 // ---------- sound + haptics ----------
 const HAP=(()=>{let lab=null;function ios(){try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}}
  return p=>{try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(e){}const n=Array.isArray(p)?Math.ceil(p.length/2):1;for(let k=0;k<n;k++)setTimeout(ios,k*110)}})();
@@ -147,7 +169,7 @@ function shape(x,kind,cx,cy,r,seed,brush){const R=rng(seed),pal=PAL[brush]||PAL.
 
 // =================== SCREEN ===================
 if(isScreen){document.body.classList.add('screen');
- const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,lines={},stamps=[],holder=null,first=null,visited=new Set(),ended=false,busy=false;const status=t=>$('status').textContent=t;
+ const cv=$('print'),x=cv.getContext('2d');let grounds={},phones=[],rd=null,lines={},stamps=[],holder=null,first=null,visited=new Set(),ended=false,busy=false;const status=t=>$('status').textContent=t;
  try{const b=localStorage.getItem('line-brush');if(b)$('brush').value=b}catch(e){}if(qs.get('brush'))$('brush').value=qs.get('brush');
  $('brush').onchange=()=>{try{localStorage.setItem('line-brush',$('brush').value)}catch(e){}};
  function newRound(){SFX.unlock();if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link and tap Start.`);return}
@@ -155,7 +177,7 @@ if(isScreen){document.body.classList.add('screen');
   rd={order:phones.slice(),brush,holder,round:Date.now(),seed:Math.random()*1e9|0};send('round',rd);status(`New drawing with ${phones.length} people. The pen starts with #1.`)}
  function layout(){if(!rd)return null;const n=rd.order.length,pad=18*(devicePixelRatio>1?2:1),H=cv.height-pad*2,colW=Math.min((cv.width-pad*2)/n,H*ASPECT),W=colW*n;return{n,colW,H:colW/ASPECT>H?H:colW/ASPECT,ox:(cv.width-W)/2,oy:pad}}
  function render(target,L){const c=target.getContext('2d');c.fillStyle='#fbf8ef';c.fillRect(0,0,target.width,target.height);if(!rd||!L)return;const{n,colW,H,ox,oy}=L;
-  c.fillStyle='#fffdf6';c.fillRect(ox,oy,colW*n,H);
+  rd.order.forEach((id,i)=>paintGround(c,ox+i*colW,oy,colW,H,grounds[id]));
   if(!ended){c.strokeStyle='rgba(20,18,16,.1)';c.lineWidth=1;for(let i=1;i<n;i++){c.beginPath();c.moveTo(ox+i*colW,oy);c.lineTo(ox+i*colW,oy+H);c.stroke()}}
   // line
   const B=BRUSH[rd.brush]||BRUSH.miro;rd.order.forEach((id,i)=>{(lines[id]||[]).forEach(seg=>{if(seg.length<2)return;c.beginPath();for(let k=0;k<seg.length;k++){const p=seg[k],X=ox+(i+p[0])*colW,Y=oy+p[1]*H;k?c.lineTo(X,Y):c.moveTo(X,Y)}c.lineWidth=B.line(c,Math.max(1.5,colW*.012*(seg[0][2]||1)))*(colW/300);c.stroke()})});
@@ -178,6 +200,7 @@ if(isScreen){document.body.classList.add('screen');
  document.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
  join($('room').value,{
   pts:p=>{if(!rd||ended)return;const L=(lines[p.id]=lines[p.id]||[]);if(p.newSeg||!L.length)L.push([]);L[L.length-1].push(...p.pts)},
+  ground:p=>{grounds[p.id]=p.g},
   stamp:p=>{if(!rd||ended)return;stamps.push(p);SFX.knock(stamps.length)},
   pass:p=>{holder=p.to;SFX.pass();setTimeout(()=>SFX.arrive(),350);if(!rd||ended)return;visited.add(p.to);if(p.to===first&&visited.size>=rd.order.length){status('The pen came back to where it started.');setTimeout(finish,1200)}}},
   st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if(!rd)send('order',{order:phones})});
@@ -187,14 +210,14 @@ if(isScreen){document.body.classList.add('screen');
 const cv=$('view'),x=cv.getContext('2d');let W=0,H=0,dpr=1;
 const paper=document.createElement('canvas'),px=paper.getContext('2d');
 function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);redrawPaper()}
-let started=false,grav={x:0,y:0},rd=null,order=null,pen=null,ended=false,segs=[],myStamps=[],outbox=[],newSeg=true;
+let myGround=null,started=false,grav={x:0,y:0},rd=null,order=null,pen=null,ended=false,segs=[],myStamps=[],outbox=[],newSeg=true;
 const myIdx=()=>{const o=(rd&&rd.order)||order;return o?o.indexOf(me.id):-1};
 function showOrder(){const i=myIdx(),o=(rd&&rd.order)||order;$('who').innerHTML=i<0||!o?`room "${esc($('room').value)}"`:`room "${esc($('room').value)}" · <b style="color:var(--acc);font-size:18px">#${i+1}</b> of ${o.length} (stand in this order, left to right)`}
 // strip geometry: the strip (1:2) fills the screen (cover)
 function strip(){const sw=Math.max(W,H*ASPECT),sh=sw/ASPECT;return{x:(W-sw)/2,y:(H-sh)/2,w:sw,h:sh}}
 function toN(px_,py_){const s=strip();return[(px_-s.x)/s.w,(py_-s.y)/s.h]}
 function fromN(nx,ny){const s=strip();return[s.x+nx*s.w,s.y+ny*s.h]}
-function redrawPaper(){paper.width=W*dpr;paper.height=H*dpr;px.setTransform(dpr,0,0,dpr,0,0);px.fillStyle='#fffdf6';px.fillRect(0,0,W,H);if(!rd)return;const B=BRUSH[rd.brush]||BRUSH.miro,s=strip();
+function redrawPaper(){paper.width=W*dpr;paper.height=H*dpr;px.setTransform(dpr,0,0,dpr,0,0);px.fillStyle='#fffdf6';px.fillRect(0,0,W,H);{const g=strip();paintGround(px,g.x,g.y,g.w,g.h,myGround)}if(!rd)return;const B=BRUSH[rd.brush]||BRUSH.miro,s=strip();
  segs.forEach(seg=>{if(seg.length<2)return;px.beginPath();seg.forEach((p,k)=>{const[X,Y]=fromN(p[0],p[1]);k?px.lineTo(X,Y):px.moveTo(X,Y)});px.lineWidth=B.line(px,Math.max(1.5,s.w*.012*(seg[0][2]||1)));px.stroke()});
  myStamps.forEach(drawStamp)}
 function drawStamp(st){const s=strip(),i=myIdx();const cx=st.left===me.id?s.x+s.w:s.x;shape(px,st.kind,cx,s.y+st.y*s.h,s.w*.16,st.seed,rd.brush)}
@@ -206,7 +229,10 @@ let fT=0;function flush(force){const now=performance.now();if(!outbox.length||(!
 function makePen(from){const s=strip();const p={x:W/2,y:H*.45,vx:0,vy:0,leaving:null,entering:null};if(from){p.x=from==='L'?-20:W+20;p.y=H*(.35+Math.random()*.3);p.vx=from==='L'?12:-12;p.entering=from}newSeg=true;return p}
 function neighbour(dir){const o=rd&&rd.order;if(!o)return null;const i=o.indexOf(me.id);return i<0?null:(o[i+dir]||null)}
 function passTo(dir){if(!pen||pen.leaving||ended)return false;const to=neighbour(dir);if(!to)return false;flush(true);pen.leaving=dir>0?'R':'L';pen.vx=dir>0?8:-8;send('pass',{from:me.id,to,side:pen.leaving});SFX.pass();HAP(40);return true}
-function onRound(p){$('phone').querySelector('.bottom').style.display='';rd=p;ended=false;segs=[];myStamps=[];outbox=[];$('rv').style.display='none';showOrder();redrawPaper();pen=p.holder===me.id?makePen(null):null;
+const sendGround=()=>{if(myGround)send('ground',{id:me.id,g:myGround})};
+async function newGround(){SFX.unlock();say('Looking around for colour…');const g=await sampleGround();if(g){myGround=g;redrawPaper();sendGround();say('')}else{say('No camera, so your paper stays plain.');setTimeout(()=>say(''),2200)}}
+$('gnd').onclick=newGround;
+function onRound(p){sendGround();$('phone').querySelector('.bottom').style.display='';rd=p;ended=false;segs=[];myStamps=[];outbox=[];$('rv').style.display='none';showOrder();redrawPaper();pen=p.holder===me.id?makePen(null):null;
  say(pen?'You have the pen. Tilt to draw, then roll it off the right edge to pass it on. Knock phones with a neighbour to leave a shape between you.':`You are #${myIdx()+1}. Knock phones with your neighbours to mark the meeting; the pen will come to you.`);setTimeout(()=>say(''),4500)}
 function onPass(p){if(p.to!==me.id||!rd||ended)return;pen=makePen(p.side==='R'?'L':'R');SFX.arrive();HAP([30,40,60]);say('The pen reached you.');setTimeout(()=>say(''),1500)}
 // knock = stamp a shape on the seam between me and that neighbour
@@ -239,7 +265,7 @@ $('start').onclick=async()=>{SFX.unlock();$('err').textContent='';
  join($('room').value,{round:onRound,pass:onPass,stamp:onStamp,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},
   end:()=>{ended=true;pen=null;SFX.end();HAP([60,60,60,60,120]);say('')},title:p=>{$('rvT').textContent=p.title;$('rvA').textContent=p.label;$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'}},
   st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
- showOrder();if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+ showOrder();await newGround();if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 requestAnimationFrame(frame);
 })();
 </script>
