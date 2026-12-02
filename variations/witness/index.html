@@ -59,6 +59,15 @@ body.screen #scr{display:flex}
  <p id="err"></p>
 </div>
 <div id="scr">
+ <nav style="display:flex;align-items:center;gap:8px;font-size:14px;opacity:.85"><label for="vsel">Version</label><select id="vsel" style="font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:4px 8px;min-height:34px" onchange="location.href=this.value+'&v='+Date.now()">
+<option value="/moma-connections/develop/?screen&demo">Develop (darkroom)</option>
+<option value="/moma-connections/ink/?screen&demo">Ink</option>
+<option value="/moma-connections/rgb/?screen">RGB (three balls)</option>
+<option value="/moma-connections/variations/corpse/?screen">Exquisite Corpse</option>
+<option value="/moma-connections/variations/cyanotype/?screen">Sun print</option>
+<option value="/moma-connections/variations/witness/?screen">Machine Witness</option>
+</select><a href="/moma-connections/variations/" style="color:inherit">about the versions</a><span style="opacity:.7">· phones open the matching link</span></nav>
+<script>(()=>{const s=document.getElementById('vsel');if(!s)return;const p=location.pathname;for(const o of s.options)if(p.startsWith(o.value.split('?')[0]))s.value=o.value})()</script>
  <div class="bar"><div style="flex:1"><h1>Machine Witness</h1><div class="sub" style="font-size:13px"><a href="../" style="color:inherit">← all variations</a> · Claude sees only what you revealed, and guesses</div><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <label style="display:flex;align-items:center;gap:6px;font-size:15px;color:var(--mute)"><input type="checkbox" id="demo" style="width:20px;height:20px"> Demo mode (no bump)</label><button class="btn" id="fPrev" hidden>◀ Previous</button><button class="btn" id="fNext" hidden>Next ▶</button><button class="btn" id="newRound">New round</button><button class="btn" id="doReveal">Reveal</button></div>
  <canvas id="print"></canvas>

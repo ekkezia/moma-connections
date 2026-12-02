@@ -58,6 +58,15 @@ body.screen #scr{display:flex}
  <p id="err"></p>
 </div>
 <div id="scr">
+ <nav style="display:flex;align-items:center;gap:8px;font-size:14px;opacity:.85"><label for="vsel">Version</label><select id="vsel" style="font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:4px 8px;min-height:34px" onchange="location.href=this.value+'&v='+Date.now()">
+<option value="/moma-connections/develop/?screen&demo">Develop (darkroom)</option>
+<option value="/moma-connections/ink/?screen&demo">Ink</option>
+<option value="/moma-connections/rgb/?screen">RGB (three balls)</option>
+<option value="/moma-connections/variations/corpse/?screen">Exquisite Corpse</option>
+<option value="/moma-connections/variations/cyanotype/?screen">Sun print</option>
+<option value="/moma-connections/variations/witness/?screen">Machine Witness</option>
+</select><a href="/moma-connections/variations/" style="color:inherit">about the versions</a><span style="opacity:.7">· phones open the matching link</span></nav>
+<script>(()=>{const s=document.getElementById('vsel');if(!s)return;const p=location.pathname;for(const o of s.options)if(p.startsWith(o.value.split('?')[0]))s.value=o.value})()</script>
  <div class="bar"><div style="flex:1;min-width:220px"><h1><span>R</span><span>G</span><span>B</span></h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <select id="cat" aria-label="Which artworks">
    <option value="any">Any work on view</option>
