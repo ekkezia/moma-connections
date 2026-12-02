@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#120c0a">
+<title>Develop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120c0a;--panel:rgba(18,12,10,.84);--ink:#f6efe8;--mute:#b9a99c;--line:rgba(230,200,180,.25);--amber:#e8a24a;--safe:#b8322a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:var(--ink)}
+#tray{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 14px;background:linear-gradient(#000b,transparent);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:20px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px;z-index:3;flex-direction:column}
+.row{display:flex;gap:8px}
+.btn{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+#vol{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}#vol i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
+#hint{position:fixed;left:50%;top:20%;transform:translateX(-50%);width:min(320px,86vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#sheet{position:fixed;inset:0;background:rgba(18,12,10,.97);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:36px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--amber);color:#2a1606;font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#2a1e19;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sens{width:150px}
+#err{color:#ffb39a!important;font-size:14px!important}
+/* screen */
+body.screen #phone,body.screen #sheet,body.screen #tray{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:22px;gap:12px}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:16px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scr .bar .btn{flex:none;padding:0 18px;min-height:44px}
+#print{flex:1;width:100%;min-height:0}
+#cap{min-height:48px;font-size:18px;text-align:center}#cap small{display:block;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="tray" aria-label="Your piece of a hidden picture. The developer drop reveals it where it rolls."></canvas>
+<div id="phone">
+ <div class="top"><div><b>Develop</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint">Waiting for the big screen to start a round…</div>
+ <div class="bottom">
+  <div id="vol" aria-label="Developer left"><i id="volI"></i></div>
+  <div class="row"><button class="btn" id="tapL">◀ Pass left</button><button class="btn" id="tapR">Pass right ▶</button></div>
+ </div>
+</div>
+<div id="sheet">
+ <h1>Develop</h1>
+ <p>Everyone's phone holds a piece of one hidden picture, still undeveloped. There is only one drop of developer in the room.</p>
+ <p>When the drop reaches you, tilt your phone to roll it over your screen: the picture appears wherever it touches. Then pass it on by touching the side of your phone to a neighbour's. The drop shrinks as it works, so share it well.</p>
+ <label>Room <input type="text" id="room" value="darkroom" autocapitalize="off" autocomplete="off"></label>
+ <label>Touch sensitivity <input type="range" id="sens" min="1" max="15" step="1" value="10"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1>Develop</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <button class="btn" id="newRound">New round</button><button class="btn" id="doReveal">Reveal</button></div>
+ <canvas id="print"></canvas>
+ <div id="cap"></div>
+</div>
+<script>
+window.addEventListener('error',e=>{const el=document.getElementById('err');if(el)el.textContent='Error: '+(e.message||e)});
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const MOMA_TOKEN='202d9d02-ede9-49a8-9ebb-4aa5bd3f2502';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+const me={id:Math.random().toString(36).slice(2,8)};
+const WIN=1300,MW=36,MH=48; // mask resolution per tile
+let ch=null,room='darkroom';
+
+async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet (school wifi can block it — try mobile data) and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('develop-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:Date.now()});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+const b64=a=>btoa(String.fromCharCode.apply(null,a)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// grid that keeps tiles roughly portrait (phone-shaped)
+function grid(n,aspect){let best=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c);const ta=(aspect*r)/c,score=Math.abs(Math.log(ta/0.62))+(c*r-n)*0.15;if(!best||score<best.s)best={c,r,s:score}}return best}
+function placeholder(){const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,1100);g.addColorStop(0,'#2b3d7a');g.addColorStop(.6,'#c9774f');g.addColorStop(1,'#f2d39b');x.fillStyle=g;x.fillRect(0,0,900,1100);
+ x.fillStyle='#1a1430';x.beginPath();x.arc(450,520,230,0,7);x.fill();x.fillStyle='#f6efe8';x.beginPath();x.arc(380,470,40,0,7);x.arc(520,470,40,0,7);x.fill();x.fillStyle='#e8a24a';for(let i=0;i<12;i++){x.fillRect(60+i*70,900+(i%3)*30,40,160)}return c.toDataURL('image/jpeg',.8)}
+
+// =================== SCREEN ===================
+if(isScreen){document.body.classList.add('screen');
+ const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false;
+ async function fetchWork(){for(let k=0;k<6;k++){try{const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`);const j=await r.json();const o=(j.objects||[])[0];
+   if(o&&o.fullImage)return{url:o.fullImage,title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);break}}
+  return{url:placeholder(),title:'Placeholder picture',artist:'MoMA API could not be reached from this browser',date:'',medium:'',ph:true}}
+ async function newRound(){if(!phones.length){$('scrSub').textContent='No phones yet. Open the phone link first.';return}
+  $('scrSub').textContent='Choosing a work from MoMA…';const w=await fetchWork();
+  img=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=w.url});if(!img){$('scrSub').textContent='Image failed to load. Try New round again.';return}
+  const n=phones.length,g=grid(n,img.width/img.height),tiles={};phones.forEach((id,k)=>tiles[id]=[k%g.c,Math.floor(k/g.c)]);
+  holder=phones[Math.random()*n|0];vol=1;masks={};revealed=false;$('cap').innerHTML='';
+  rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now()};send('round',rd)}
+ function reveal(){if(!rd)return;revealed=true;send('reveal',{});
+  $('cap').innerHTML=`${esc(rd.title)}${rd.date?', '+esc(rd.date):''}<small>${esc(rd.artist)}${rd.medium?' · '+esc(rd.medium):''}${rd.ph?'':' · The Museum of Modern Art'}</small>`}
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mx=mc.getContext('2d');const tc=document.createElement('canvas'),tx=tc.getContext('2d');
+ function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+  if(rd&&img){const s=Math.min(cv.width/img.width,cv.height/img.height),W=img.width*s,H=img.height*s,ox=(cv.width-W)/2,oy=(cv.height-H)/2,tw=W/rd.cols,th=H/rd.rows,sw=img.width/rd.cols,sh=img.height/rd.rows;
+   let devTotal=0,cnt=0;
+   for(const id in rd.tiles){const[c,r]=rd.tiles[id],dx=ox+c*tw,dy=oy+r*th;
+    x.fillStyle='#2a2320';x.fillRect(dx,dy,tw,th);
+    if(revealed){x.drawImage(img,c*sw,r*sh,sw,sh,dx,dy,tw,th)}
+    else if(masks[id]){const m=masks[id];const im=mx.createImageData(MW,MH);for(let i=0;i<MW*MH;i++){im.data[i*4]=255;im.data[i*4+1]=255;im.data[i*4+2]=255;im.data[i*4+3]=m[i]}mx.putImageData(im,0,0);
+     tc.width=Math.ceil(tw);tc.height=Math.ceil(th);tx.globalCompositeOperation='source-over';tx.drawImage(img,c*sw,r*sh,sw,sh,0,0,tc.width,tc.height);tx.globalCompositeOperation='destination-in';tx.imageSmoothingEnabled=true;tx.drawImage(mc,0,0,tc.width,tc.height);
+     x.drawImage(tc,dx,dy);let s2=0;for(let i=0;i<m.length;i++)s2+=m[i];devTotal+=s2/(m.length*255)}
+    cnt++;
+    x.strokeStyle=id===holder&&!revealed?'#e8a24a':'rgba(0,0,0,.5)';x.lineWidth=id===holder&&!revealed?4*d:1*d;x.strokeRect(dx+1,dy+1,tw-2,th-2)}
+   if(!revealed)$('scrSub').textContent=`Room "${room}" · ${phones.length} phone${phones.length===1?'':'s'} · ${Math.round(devTotal/Math.max(1,cnt)*100)}% developed · developer left ${Math.round(vol*100)}%`;
+   if(!revealed&&(vol<=0.01||devTotal/Math.max(1,cnt)>.9)&&rd)setTimeout(()=>{if(!revealed)reveal()},2500)}
+  else $('scrSub').textContent=`Room "${room}" · ${phones.length} phone${phones.length===1?'':'s'} · open ${location.origin+location.pathname}?room=${room} on the phones, then press New round`;
+  requestAnimationFrame(draw)}
+ $('newRound').onclick=newRound;$('doReveal').onclick=reveal;
+ join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t)});
+ draw();return}
+
+// =================== PHONE ===================
+const cv=$('tray'),x=cv.getContext('2d');let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let started=false,TH=6,lastBump=0,myLast=null,grav={x:0,y:0},rd=null,img=null,tile=null,drop=null,vol=0,revealed=false;const remote=[];
+const mask=document.createElement('canvas');mask.width=MW;mask.height=MH;const mk=mask.getContext('2d');
+const tcan=document.createElement('canvas'),tctx=tcan.getContext('2d');
+// grain for the undeveloped paper
+const grain=document.createElement('canvas');grain.width=grain.height=128;{const g=grain.getContext('2d'),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const v=30+Math.random()*22;im.data[i*4]=v+6;im.data[i*4+1]=v;im.data[i*4+2]=v-4;im.data[i*4+3]=255}g.putImageData(im,0,0)}
+function tileRect(){if(!img||!tile)return null;const sw=img.width/rd.cols,sh=img.height/rd.rows,s=Math.min(W/sw,(H-150)/sh)*.96,w=sw*s,h=sh*s;return{sx:tile[0]*sw,sy:tile[1]*sh,sw,sh,x:(W-w)/2,y:Math.max(70,(H-150-h)/2+50),w,h}}
+function onRound(p){rd=p;revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;vol=p.vol;
+ if(!tile){say('This round started before you joined. Wait for the next one.');return}
+ const i=new Image();i.onload=()=>{img=i;if(p.holder===me.id){drop=makeDrop(null);say('You have the developer. Tilt to roll it over your picture, then pass it on.')}else say('Your picture is still undeveloped. Wait for the drop to reach you.');sendMask()};i.src=p.url;updVol()}
+function makeDrop(from){const r=tileRect()||{x:0,y:0,w:W,h:H};const d={x:r.x+r.w/2,y:r.y+r.h/2,vx:0,vy:0,leaving:null};if(from){d.x=from==='L'?-40:W+40;d.y=r.y+r.h/2;d.vx=from==='L'?16:-16}return d}
+function dropR(){return Math.max(10,Math.min(W,H)*.12*Math.sqrt(Math.max(.05,vol)))}
+function updVol(){$('volI').style.width=Math.round(Math.max(0,vol)*100)+'%'}
+let maskT=0;function sendMask(force){const now=performance.now();if(!force&&now-maskT<700)return;maskT=now;if(!tile)return;const d=mk.getImageData(0,0,MW,MH).data,a=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)a[i]=d[i*4+3];send('mask',{id:me.id,m:b64(a),holder:!!drop&&!drop.leaving,vol})}
+// tilt rolls the drop; on a laptop, drag it with the mouse
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;grav.x=Math.max(-1,Math.min(1,e.gamma/35));grav.y=Math.max(-1,Math.min(1,(e.beta-15)/35))});
+let dragging=false;cv.addEventListener('pointerdown',e=>{if(drop&&!drop.leaving&&Math.hypot(e.clientX-drop.x,e.clientY-drop.y)<dropR()*2)dragging=true});
+addEventListener('pointermove',e=>{if(dragging&&drop){drop.vx=(e.clientX-drop.x)*.3;drop.vy=(e.clientY-drop.y)*.3}});addEventListener('pointerup',()=>dragging=false);
+function develop(d){const r=tileRect();if(!r||vol<=0)return;const mxp=(d.x-r.x)/r.w*MW,myp=(d.y-r.y)/r.h*MH,rr=dropR()/r.w*MW;if(mxp<-rr||myp<-rr||mxp>MW+rr||myp>MH+rr)return;
+ const before=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sb=0;for(let i=3;i<before.length;i+=4)sb+=before[i];
+ const g=mk.createRadialGradient(mxp,myp,0,mxp,myp,rr);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');mk.fillStyle=g;mk.beginPath();mk.arc(mxp,myp,rr,0,7);mk.fill();
+ const after=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sa=0;for(let i=3;i<after.length;i+=4)sa+=after[i];
+ const n=Math.max(1,rd?Object.keys(rd.tiles).length:1);vol-=(sa-sb)/255/(MW*MH)/(n*.85);if(vol<=0){vol=0;say('The developer is used up. Look at the big screen.')}updVol()}
+function frame(){requestAnimationFrame(frame);const now=performance.now();x.fillStyle='#120c0a';x.fillRect(0,0,W,H);
+ // safelight glow
+ const sg=x.createRadialGradient(W/2,0,0,W/2,0,H);sg.addColorStop(0,'rgba(184,50,42,.18)');sg.addColorStop(1,'rgba(184,50,42,0)');x.fillStyle=sg;x.fillRect(0,0,W,H);
+ const r=tileRect();
+ if(r){x.save();x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.drawImage(grain,r.x,r.y,r.w,r.h);x.restore();
+  tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter=revealed?'none':'sepia(.35) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
+  if(!revealed){tctx.globalCompositeOperation='destination-in';tctx.imageSmoothingEnabled=true;tctx.drawImage(mask,0,0,tcan.width,tcan.height)}
+  x.drawImage(tcan,r.x,r.y);x.strokeStyle='rgba(230,200,180,.25)';x.lineWidth=1;x.strokeRect(r.x,r.y,r.w,r.h)}
+ if(drop){const d=drop,R=dropR();
+  if(d.leaving){d.vx+=d.leaving==='R'?2.4:-2.4;d.x+=d.vx;if(d.x<-R*3||d.x>W+R*3)drop=null}
+  else{if(!dragging){d.vx=(d.vx+grav.x*1.2)*.93;d.vy=(d.vy+grav.y*1.2)*.93}d.x+=d.vx;d.y+=d.vy;const b=r||{x:0,y:0,w:W,h:H};
+   if(d.x<b.x){d.x=b.x;d.vx*=-.4}if(d.x>b.x+b.w){d.x=b.x+b.w;d.vx*=-.4}if(d.y<b.y){d.y=b.y;d.vy*=-.4}if(d.y>b.y+b.h){d.y=b.y+b.h;d.vy*=-.4}
+   if(!revealed&&vol>0&&Math.hypot(d.vx,d.vy)>.15)develop(d);sendMask()}
+  if(drop){const sp=Math.hypot(d.vx,d.vy),ang=Math.atan2(d.vy,d.vx),st=Math.min(.4,sp*.03);x.save();x.translate(d.x,d.y);x.rotate(ang);x.beginPath();
+   for(let i=0;i<=48;i++){const t=i/48*Math.PI*2,wob=Math.sin(t*3+now/260)*.05+Math.sin(t*5-now/400)*.03,rr=R*(1+wob)*(1+st*Math.cos(t)*Math.cos(t));i?x.lineTo(Math.cos(t)*rr,Math.sin(t)*rr*(1-st*.5)):x.moveTo(rr,0)}x.closePath();
+   const g=x.createRadialGradient(-R*.3,-R*.35,R*.1,0,0,R*1.1);g.addColorStop(0,'rgba(255,236,200,.9)');g.addColorStop(.5,'rgba(232,162,74,.55)');g.addColorStop(1,'rgba(150,80,30,.75)');x.fillStyle=g;x.fill();
+   x.fillStyle='rgba(255,255,255,.75)';x.beginPath();x.ellipse(-R*.35,-R*.4,R*.16,R*.09,-.6,0,7);x.fill();x.restore()}}}
+const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
+$('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: tilting and touching will not work, use the buttons and drag the drop.'}catch(e){}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
+ join($('room').value,{round:onRound,pass:onPass,bump:onRemote,reveal:()=>{revealed=true;say('Developed. Look at the big screen.')}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ $('who').textContent=`room "${$('room').value}"`;if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+// side touch (same detection as the bump app)
+let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
+ const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
+ const jerk=ax-prevAx;prevAx=ax;const now=performance.now();const side=Math.abs(ax)>=Math.max(ay,az)*.7;
+ if((Math.abs(ax)>TH||Math.abs(jerk)>TH*1.6)&&side&&now-lastBump>700){lastBump=now;const dir=Math.abs(ax)>TH?ax:jerk;doBump(dir<0?'L':'R')}}
+$('tapL').onclick=()=>doBump('R');$('tapR').onclick=()=>doBump('L');
+function doBump(role){if(!started)return;const has=!!drop&&!drop.leaving;myLast={t:performance.now(),role,has};if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+ send('bump',{id:me.id,role,has});const now=performance.now();for(let i=remote.length-1;i>=0;i--)if(now-remote[i].t>WIN)remote.splice(i,1);
+ const best=remote.sort((a,b)=>Math.abs(now-a.t)-Math.abs(now-b.t))[0];if(best){remote.splice(remote.indexOf(best),1);link(best.p,myLast)}}
+function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id)link(p,myLast);else remote.push({p,t:now})}
+function link(p,mine){myLast=null;let side;if(p.role!==mine.role)side=mine.role==='L'?'R':'L';else side=p.id<me.id?'L':'R';
+ if(mine.has&&drop&&vol>0){drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to:p.id,vol,side});say('Passed. Watch your picture; the rest is up to everyone else.')}}
+function onPass(p){if(p.to!==me.id)return;vol=p.vol;updVol();if(!tile||!img)return;drop=makeDrop(p.side==='R'?'L':'R');if(navigator.vibrate)try{navigator.vibrate([20,40,20])}catch(e){}say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
