@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ece5d8">
+<title>Ink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ece5d8;--panel:rgba(244,239,229,.9);--ink:#1d1a17;--mute:#6f665c;--line:rgba(40,30,20,.22);--amber:#1f2a6b;--safe:#1f2a6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:var(--ink)}
+#tray{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 26px;background:linear-gradient(rgba(236,229,216,.95),rgba(236,229,216,0));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:20px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:26px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px;z-index:3;flex-direction:column;background:linear-gradient(rgba(236,229,216,0),rgba(236,229,216,.95))}
+.row{display:flex;gap:8px}
+.btn{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+#vol{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}#vol i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
+#hint{position:fixed;left:50%;top:20%;transform:translateX(-50%);width:min(320px,86vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#sheet{position:fixed;inset:0;background:rgba(236,229,216,.98);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:36px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--amber);color:#f4efe5;font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#f7f3ea;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sens{width:150px}
+#err{color:#a3341f!important;font-size:14px!important}
+/* screen */
+body.screen #phone,body.screen #sheet,body.screen #tray{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:22px;gap:12px}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:16px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scr .bar .btn{flex:none;padding:0 18px;min-height:44px}
+#print{flex:1;width:100%;min-height:0}
+#cap{min-height:48px;font-size:18px;text-align:center}#cap small{display:block;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="tray" aria-label="Your piece of a hidden picture. The ink reveals it where it spreads."></canvas>
+<div id="phone">
+ <div class="top"><div><b>Ink</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint">Waiting for the big screen to start a round…</div>
+ <div class="bottom">
+  <div id="vol" aria-label="Ink left"><i id="volI"></i></div>
+  <div class="row"><button class="btn" id="tapL">◀ Pass left</button><button class="btn" id="tapR">Pass right ▶</button></div>
+ </div>
+</div>
+<div id="rv" style="position:fixed;left:0;right:0;bottom:0;z-index:4;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(rgba(236,229,216,0),rgba(236,229,216,.97) 40%);text-align:center;display:none"><div id="rvT" style="font-size:22px;font-weight:700"></div><div id="rvA" style="color:#6f665c;font-size:15px;margin-top:4px"></div></div>
+<div id="sheet">
+ <h1>Ink</h1>
+ <p>Everyone's phone holds a blank sheet hiding a piece of one picture. There is only one drop of ink in the room.</p>
+ <p>When it reaches you, tilt your phone to move the ink across your sheet: the picture blooms wherever the ink soaks in. Then pass it on. The drop runs dry as it spreads, so share it well.</p>
+ <label>Room <input type="text" id="room" value="inkroom" autocapitalize="off" autocomplete="off"></label>
+ <label>Touch sensitivity <input type="range" id="sens" min="1" max="15" step="1" value="10"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1>Ink</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <label style="display:flex;align-items:center;gap:6px;font-size:15px;color:var(--mute)"><input type="checkbox" id="demo" style="width:20px;height:20px"> Demo mode (no bump)</label><button class="btn" id="fPrev" hidden>◀ Previous</button><button class="btn" id="fNext" hidden>Next ▶</button><button class="btn" id="newRound">New round</button><button class="btn" id="doReveal">Reveal</button></div>
+ <canvas id="print"></canvas>
+ <div id="status" style="text-align:center;color:#1f2a6b;font-size:15px;min-height:20px"></div>
+ <div id="cap"></div>
+</div>
+<script>
+window.addEventListener('error',e=>{const el=document.getElementById('err');if(el)el.textContent='Error: '+(e.message||e)});
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmemdrZXp2dXRrb3ZianRiZ3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzODgwOTgsImV4cCI6MjEwODk2NDA5OH0.9EoUdT0vDuZ9P3VnF0W27GKINxgOFdHZHnkzRMqy0UI',PROXY=SB_URL+'/functions/v1/moma-proxy',AUTH={Authorization:'Bearer '+ANON,apikey:ANON};
+const MOMA_TOKEN='202d9d02-ede9-49a8-9ebb-4aa5bd3f2502';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+const me={id:Math.random().toString(36).slice(2,8)};
+const WIN=1300,MW=72,MH=144; // mask resolution per tile
+let ch=null,room='inkroom';
+
+async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet (school wifi can block it — try mobile data) and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('develop-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:Date.now()});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+const b64=a=>btoa(String.fromCharCode.apply(null,a)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// grid that keeps tiles roughly portrait (phone-shaped)
+function grid(n,aspect){let best=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c);const ta=(aspect*r)/c,score=Math.abs(Math.log(ta/0.62))+(c*r-n)*0.15;if(!best||score<best.s)best={c,r,s:score}}return best}
+async function loadImg(url,ms){if(url.startsWith(PROXY)){try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||15000);const r=await fetch(url,{headers:AUTH,signal:ac.signal});clearTimeout(to);if(!r.ok)return null;url=URL.createObjectURL(await r.blob())}catch(e){return null}}
+ return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const to=setTimeout(()=>{i.src='';res(null)},ms||12000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=url})}
+const viaProxy=u=>'https://images.weserv.nl/?url='+encodeURIComponent(u.replace(/^https?:\/\//,''))+'&w=1400&output=jpg';
+async function loadFirst(urls,onTry){for(let k=0;k<urls.length;k++){onTry&&onTry(k);const i=await loadImg(urls[k]);if(i)return{img:i,url:urls[k]}}return null}
+const rimA=document.createElement('canvas'),rimB=document.createElement('canvas');
+function inkRim(ctx,m,dx,dy,dw,dh){try{rimA.width=rimB.width=m.width;rimA.height=rimB.height=m.height;const a=rimA.getContext('2d'),b=rimB.getContext('2d');
+ a.clearRect(0,0,m.width,m.height);a.drawImage(m,0,0);b.clearRect(0,0,m.width,m.height);b.filter='blur(1.5px)';b.drawImage(m,0,0);b.filter='none';
+ a.globalCompositeOperation='destination-out';a.globalAlpha=.85;a.drawImage(rimB,0,0);a.globalAlpha=1;a.globalCompositeOperation='source-in';a.fillStyle='#16183a';a.fillRect(0,0,m.width,m.height);a.globalCompositeOperation='source-over';
+ ctx.save();ctx.globalAlpha=.55;ctx.imageSmoothingEnabled=true;ctx.drawImage(rimA,dx,dy,dw,dh);ctx.restore()}catch(e){}}
+function placeholder(){const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,1100);g.addColorStop(0,'#2b3d7a');g.addColorStop(.6,'#c9774f');g.addColorStop(1,'#f2d39b');x.fillStyle=g;x.fillRect(0,0,900,1100);
+ x.fillStyle='#1a1430';x.beginPath();x.arc(450,520,230,0,7);x.fill();x.fillStyle='#f6efe8';x.beginPath();x.arc(380,470,40,0,7);x.arc(520,470,40,0,7);x.fill();x.fillStyle='#e8a24a';for(let i=0;i<12;i++){x.fillRect(60+i*70,900+(i%3)*30,40,160)}return c.toDataURL('image/jpeg',.8)}
+
+// =================== SCREEN ===================
+if(isScreen){document.body.classList.add('screen');
+ const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false,busy=false,first=null,visited=new Set();const status=t=>$('status').textContent=t;
+ async function fetchWork(){
+  const sizes=t=>{const out=[];for(const z of ['Size3','Size2'])if(/\/Size\d\//.test(t))out.push(t.replace(/\/Size\d\//,'/'+z+'/'));out.push(t);return out};
+  for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+   const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`,{signal:ac.signal});clearTimeout(to);const j=await r.json();const o=(j.objects||[])[0];
+   if(o&&o.thumbnail)return{urls:sizes(o.thumbnail),title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);break}}
+  try{status('Asking MoMA for a work (through our proxy)…');const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);const r=await fetch(PROXY+'?random=1',{headers:AUTH,signal:ac.signal});clearTimeout(to);
+   if(r.ok){const o=await r.json();if(o.image)return{urls:[o.image],title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
+   else{let m='';try{m=(await r.json()).error||''}catch(e){}status('Proxy answered '+r.status+(m?' ('+m+')':'')+'. Using a placeholder.');return{urls:[placeholder()],title:'Placeholder picture',artist:'The MoMA proxy could not find a work',date:'',medium:'',ph:true}}}catch(e){status('Proxy unreachable ('+(e.name||'error')+'). Using a placeholder.');return{urls:[placeholder()],title:'Placeholder picture',artist:'The MoMA proxy could not be reached',date:'',medium:'',ph:true}}
+for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),7000);const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`,{signal:ac.signal});clearTimeout(to);const j=await r.json();const o=(j.objects||[])[0];
+   if(o&&(o.fullImage||o.thumbnail))return{urls:[o.fullImage,o.thumbnail,o.fullImage&&viaProxy(o.fullImage),o.thumbnail&&viaProxy(o.thumbnail)].filter(Boolean),title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);status('MoMA API did not answer from this browser ('+(e.name||'error')+'). Using a placeholder.');break}}
+  return{urls:[placeholder()],title:'Placeholder picture',artist:'MoMA API could not be reached from this browser',date:'',medium:'',ph:true}}
+ async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
+  busy=true;$('newRound').disabled=true;try{const w=await fetchWork();status('Loading the image…');
+  const routes=w.urls.length>1?['MoMA (large)','MoMA (medium)','MoMA (thumbnail)']:['Wikimedia Commons'];
+  const got=await loadFirst(w.urls,k=>status(`Loading the image via ${routes[k]||'another route'}…`));
+  if(!got){status('The image did not load by any route. Press New round to try another work.');return}
+  img=got.img;w.url=got.url;delete w.urls;
+  const n=phones.length,tiles={},demo=$('demo').checked;if(demo){phones.forEach((id,k)=>tiles[id]=[k,0]);holder=phones[0]}else{holder=phones[Math.random()*n|0];tiles[holder]=[Math.floor((n-1)/2),0]}const g={c:n,r:1};vol=1;masks={};revealed=false;$('cap').innerHTML='';
+  const T=0.5*g.c,ia=img.width/img.height;let crop;if(ia>T){const cw=img.height*T;crop={sx:(img.width-cw)/2,sy:0,sw:cw,sh:img.height}}else{const chh=img.width/T;crop={sx:0,sy:(img.height-chh)/2,sw:img.width,sh:chh}}
+  first=holder;visited=new Set([holder]);
+  rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now(),demo,order:demo?phones.slice():null,crop};send('round',rd);status(w.ph?'Round started with a placeholder picture (MoMA API unreachable).':'Round started. The drop is with one of the phones.')}finally{busy=false;$('newRound').disabled=false}}
+ function reveal(){if(!rd)return;revealed=true;send('reveal',{title:rd.title,artist:rd.artist,date:rd.date,ph:!!rd.ph});
+  $('cap').innerHTML=`${esc(rd.title)}${rd.date?', '+esc(rd.date):''}<small>${esc(rd.artist)}${rd.medium?' · '+esc(rd.medium):''}${rd.ph?'':' · The Museum of Modern Art'}</small>`}
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mx=mc.getContext('2d');const tc=document.createElement('canvas'),tx=tc.getContext('2d');
+ function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+  if(rd&&img){const C=rd.crop||{sx:0,sy:0,sw:img.width,sh:img.height},s=Math.min(cv.width/C.sw,cv.height/C.sh),W=C.sw*s,H=C.sh*s,ox=(cv.width-W)/2,oy=(cv.height-H)/2,tw=W/rd.cols,th=H/rd.rows,sw=C.sw/rd.cols,sh=C.sh/rd.rows;
+   let devTotal=0,cnt=0;const taken=new Set(Object.values(rd.tiles).map(t=>t[0]));
+   for(let c=0;c<rd.cols;c++)if(!taken.has(c)){x.fillStyle='#e6dfd2';x.fillRect(ox+c*tw,oy,tw,th);x.strokeStyle='rgba(40,30,20,.15)';x.strokeRect(ox+c*tw+1,oy+1,tw-2,th-2);x.fillStyle='rgba(40,30,20,.3)';x.font=`600 ${Math.min(tw,th)*.25}px "Fira Sans Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',ox+c*tw+tw/2,oy+th/2)}
+   for(const id in rd.tiles){const[c,r]=rd.tiles[id],dx=ox+c*tw,dy=oy+r*th;
+    x.fillStyle='#f1ebdf';x.fillRect(dx,dy,tw,th);
+    if(masks[id]){const m=masks[id];const im=mx.createImageData(MW,MH);for(let i=0;i<MW*MH;i++){im.data[i*4]=255;im.data[i*4+1]=255;im.data[i*4+2]=255;im.data[i*4+3]=m[i]}mx.putImageData(im,0,0);
+     tc.width=Math.ceil(tw);tc.height=Math.ceil(th);tx.globalCompositeOperation='source-over';tx.drawImage(img,C.sx+c*sw,C.sy+r*sh,sw,sh,0,0,tc.width,tc.height);tx.globalCompositeOperation='destination-in';tx.imageSmoothingEnabled=true;tx.filter='blur(1px)';tx.drawImage(mc,0,0,tc.width,tc.height);tx.filter='none';
+     x.drawImage(tc,dx,dy);inkRim(x,mc,dx,dy,tw,th);let s2=0;for(let i=0;i<m.length;i++)s2+=m[i];devTotal+=s2/(m.length*255)}
+    cnt++;
+    x.strokeStyle=id===holder&&!revealed?'#1f2a6b':'rgba(40,30,20,.25)';x.lineWidth=id===holder&&!revealed?4*d:1*d;x.strokeRect(dx+1,dy+1,tw-2,th-2)}
+   if(!revealed)$('scrSub').textContent=`Room "${room}" · ${phones.length} phone${phones.length===1?'':'s'} · ${Math.round(devTotal/Math.max(1,cnt)*100)}% revealed · ink left ${Math.round(vol*100)}%`;
+   if(!revealed&&(vol<=0.01||devTotal/Math.max(1,cnt)>.9)&&rd)setTimeout(()=>{if(!revealed)reveal()},2500)}
+  else $('scrSub').textContent=`Room "${room}" · ${phones.length} phone${phones.length===1?'':'s'} · open ${location.origin+location.pathname}?room=${room} on the phones, then press New round`;
+  requestAnimationFrame(draw)}
+ $('newRound').onclick=newRound;$('doReveal').onclick=reveal;
+ try{$('demo').checked=qs.has('demo')||localStorage.getItem('dev-demo')==='1'}catch(e){}
+ const syncDemo=()=>{const on=$('demo').checked;$('fPrev').hidden=$('fNext').hidden=!on;try{localStorage.setItem('dev-demo',on?'1':'0')}catch(e){}send('order',{order:on?phones:null})};
+ $('demo').onchange=syncDemo;setTimeout(()=>{$('fPrev').hidden=$('fNext').hidden=!$('demo').checked},0);
+ $('fPrev').onclick=()=>send('force',{dir:-1,to:holder});$('fNext').onclick=()=>send('force',{dir:1,to:holder});
+ if(false)grid();
+ function place(p){if(!rd||rd.tiles[p.to]||!rd.tiles[p.from])return;const used=new Set(Object.values(rd.tiles).map(t=>t[0])),c0=rd.tiles[p.from][0],dir=p.side==='R'?1:-1;let col=null;
+   for(let c=c0+dir;c>=0&&c<rd.cols;c+=dir)if(!used.has(c)){col=c;break}
+   if(col===null)for(let c=c0-dir;c>=0&&c<rd.cols;c-=dir)if(!used.has(c)){col=c;break}
+   if(col===null){rd.cols++;col=dir>0?rd.cols-1:0;if(dir<0)for(const k in rd.tiles)rd.tiles[k][0]++;send('regrid',{cols:rd.cols,tiles:rd.tiles})}
+   rd.tiles[p.to]=[col,0];send('tile',{id:p.to,col,cols:rd.cols})}
+ join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol;place(p);if(!rd||revealed)return;visited.add(p.to);const all=Object.keys(rd.tiles).length;
+   if(p.to===first&&visited.size>=all){status('The drop came back to where it started. This is what our ink revealed together.');setTimeout(()=>{if(!revealed)reveal()},1500)}}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if($('demo').checked&&!(rd&&rd.demo))send('order',{order:phones})});
+ draw();return}
+
+// =================== PHONE ===================
+const cv=$('tray'),x=cv.getContext('2d');let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let started=false,TH=6,lastBump=0,myLast=null,grav={x:0,y:0},rd=null,img=null,tile=null,drop=null,vol=0,revealed=false;const remote=[];
+const mask=document.createElement('canvas');mask.width=MW;mask.height=MH;const mk=mask.getContext('2d');
+const tcan=document.createElement('canvas'),tctx=tcan.getContext('2d');
+// grain for the undeveloped paper
+const grain=document.createElement('canvas');grain.width=grain.height=128;{const g=grain.getContext('2d'),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const v=226+Math.random()*16;im.data[i*4]=v+8;im.data[i*4+1]=v+3;im.data[i*4+2]=v-8;im.data[i*4+3]=255}g.putImageData(im,0,0);g.strokeStyle='rgba(120,100,80,.08)';g.lineWidth=.6;for(let k=0;k<40;k++){const a=Math.random()*128,b=Math.random()*128,t=Math.random()*6.3;g.beginPath();g.moveTo(a,b);g.lineTo(a+Math.cos(t)*14,b+Math.sin(t)*14);g.stroke()}}
+function tileRect(){if(!img||!rd)return null;const C=rd.crop||{sx:0,sy:0,sw:img.width,sh:img.height},csw=C.sw/rd.cols,csh=C.sh/(rd.rows||1),sc=Math.max(W/csw,H/csh),cw=csw*sc,chh=csh*sc;
+ if(!tile)return{blank:true,x:(W-cw)/2,y:(H-chh)/2,w:cw,h:chh};
+ return{sx:C.sx+tile[0]*csw,sy:C.sy+(tile[1]||0)*csh,sw:csw,sh:csh,x:(W-cw)/2,y:(H-chh)/2,w:cw,h:chh};}
+let pending=null,order=null,whole=false;
+const myIdx=()=>{const o=(rd&&rd.order)||order;return o?o.indexOf(me.id):-1};
+function neighbour(dir){const o=rd&&rd.order;if(!o)return null;const i=o.indexOf(me.id);return i<0?null:(o[i+dir]||null)}
+function passTo(dir){if(!drop||drop.leaving||vol<=0)return false;const to=neighbour(dir);if(!to)return false;const side=dir>0?'R':'L';drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to,vol,side});if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}say(dir>0?'Passed to the next phone.':'Passed back to the previous phone.');return true}
+function showOrder(){const i=myIdx(),o=(rd&&rd.order)||order;if(i<0||!o){$('who').textContent=`room "${$('room').value}"`;return}$('who').innerHTML=`room "${esc2($('room').value)}" · <b style="color:#e8a24a;font-size:18px">#${i+1}</b> of ${o.length} (stand in this order, left to right)`}
+const esc2=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function onRound(p){whole=false;$('rv').style.display='none';$('phone').querySelector('.bottom').style.display='';rd=p;setTimeout(showOrder,0);revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;pending=null;vol=p.vol;
+ loadImg(p.url,20000).then(i=>{if(!i){say('The picture did not load. Check your internet.');return}img=i;if(p.holder===me.id&&tile){drop=makeDrop(null);say(p.demo?'You have the ink. Tilt to roll it over your picture, then roll it off the right edge to pass it on.':'You have the ink. Tilt to roll it over your picture. Bump a neighbour to pass it on: your picture continues on their side.');sendMask(true)}
+  else say(p.demo?`Your piece is #${(p.order||[]).indexOf(me.id)+1}. Wait for the drop to roll in from your neighbour.`:'Your part of the picture isn\'t decided yet. It will continue from whoever passes you the drop.')});updVol()}
+function onTile(p){if(p.cols&&rd)rd.cols=p.cols;if(p.id!==me.id)return;tile=[p.col,0];mk.clearRect(0,0,MW,MH);if(pending){drop=makeDrop(pending);pending=null;say('The ink reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}sendMask(true)}
+function onRegrid(p){if(!rd)return;rd.cols=p.cols;rd.tiles=p.tiles;if(p.tiles[me.id])tile=p.tiles[me.id]}
+function makeDrop(from){const r=tileRect()||{x:0,y:0,w:W,h:H};const d={x:r.x+r.w/2,y:r.y+r.h/2,vx:0,vy:0,leaving:null};if(from){d.x=from==='L'?-40:W+40;d.y=r.y+r.h/2;d.vx=from==='L'?16:-16;d.entering=from}return d}
+function dropR(){const r=tileRect();const cap=r?r.w*.32:1e9;return Math.min(cap,Math.max(10,Math.min(W,H)*.12*Math.sqrt(Math.max(.05,vol))))}
+function updVol(){$('volI').style.width=Math.round(Math.max(0,vol)*100)+'%'}
+let maskT=0;function sendMask(force){const now=performance.now();if(!force&&now-maskT<700)return;maskT=now;if(!tile)return;const d=mk.getImageData(0,0,MW,MH).data,a=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)a[i]=d[i*4+3];send('mask',{id:me.id,m:b64(a),holder:!!drop&&!drop.leaving,vol})}
+// tilt rolls the drop; on a laptop, drag it with the mouse
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;grav.x=Math.max(-1,Math.min(1,e.gamma/35));grav.y=Math.max(-1,Math.min(1,(e.beta-15)/35))});
+let dragging=false;cv.addEventListener('pointerdown',e=>{if(drop&&!drop.leaving&&Math.hypot(e.clientX-drop.x,e.clientY-drop.y)<dropR()*2)dragging=true});
+addEventListener('pointermove',e=>{if(dragging&&drop){drop.vx=(e.clientX-drop.x)*.3;drop.vy=(e.clientY-drop.y)*.3}});addEventListener('pointerup',()=>dragging=false);
+function develop(d){const r=tileRect();if(!r||r.blank||vol<=0)return;const mxp=(d.x-r.x)/r.w*MW,myp=(d.y-r.y)/r.h*MH,rr=dropR()/r.w*MW;if(mxp<-rr||myp<-rr||mxp>MW+rr||myp>MH+rr)return;
+ const before=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sb=0;for(let i=3;i<before.length;i+=4)sb+=before[i];
+ for(let k=0;k<4;k++){const a=Math.random()*6.283,o=Math.random()*rr*.55,bx=mxp+Math.cos(a)*o,by=myp+Math.sin(a)*o,br=rr*(.35+Math.random()*.5);
+   const g=mk.createRadialGradient(bx,by,0,bx,by,br);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(.7,'rgba(255,255,255,.28)');g.addColorStop(1,'rgba(255,255,255,0)');mk.fillStyle=g;mk.beginPath();
+   for(let i=0;i<=10;i++){const t=i/10*6.283,q=br*(.75+Math.random()*.35);i?mk.lineTo(bx+Math.cos(t)*q,by+Math.sin(t)*q):mk.moveTo(bx+q,by)}mk.closePath();mk.fill()}
+ if(Math.random()<.18){const n=1+Math.random()*3|0;for(let k=0;k<n;k++){const a=Math.random()*6.283,o=rr*(1+Math.random()*1.4);mk.fillStyle='rgba(255,255,255,.75)';mk.beginPath();mk.arc(mxp+Math.cos(a)*o,myp+Math.sin(a)*o,Math.max(.4,rr*.08*Math.random()),0,7);mk.fill()}}
+ const after=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sa=0;for(let i=3;i<after.length;i+=4)sa+=after[i];
+ const n=Math.max(1,rd?Object.keys(rd.tiles).length:1);vol-=(sa-sb)/255/(MW*MH)/(n*.85);if(vol<=0){vol=0;say('The ink has run dry. Look at the big screen.')}updVol()}
+let bleedT=0;const bc=document.createElement('canvas');function bleed(now){if(now-bleedT<260||!tile||revealed)return;bleedT=now;try{bc.width=MW;bc.height=MH;const c=bc.getContext('2d');c.filter='blur(.7px)';c.drawImage(mask,0,0);mk.globalAlpha=.22;mk.drawImage(bc,0,0);mk.globalAlpha=1}catch(e){}}
+function frame(){requestAnimationFrame(frame);const now=performance.now();bleed(now);x.fillStyle='#ece5d8';x.fillRect(0,0,W,H);
+ const r=tileRect();
+ if(whole&&img&&rd){const C=rd.crop||{sx:0,sy:0,sw:img.width,sh:img.height},sc=Math.min(W/C.sw,(H-120)/C.sh),w=C.sw*sc,h=C.sh*sc;x.drawImage(img,C.sx,C.sy,C.sw,C.sh,(W-w)/2,Math.max(60,(H-120-h)/2),w,h);return}
+ if(r){x.save();x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.drawImage(grain,r.x,r.y,r.w,r.h);x.restore();
+  if(!r.blank){tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter='saturate(.85) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
+  {tctx.globalCompositeOperation='destination-in';tctx.imageSmoothingEnabled=true;tctx.filter='blur(1.5px)';tctx.drawImage(mask,0,0,tcan.width,tcan.height);tctx.filter='none'}
+  x.drawImage(tcan,r.x,r.y);inkRim(x,mask,r.x,r.y,r.w,r.h)}x.strokeStyle='rgba(40,30,20,.12)';x.lineWidth=1;x.strokeRect(r.x,r.y,r.w,r.h)}
+ if(drop){const d=drop,R=dropR();
+  if(d.leaving){d.vx+=d.leaving==='R'?2.4:-2.4;d.x+=d.vx;if(d.x<-R*3||d.x>W+R*3)drop=null}
+  else{if(!dragging){d.vx=(d.vx+grav.x*1.2)*.93;d.vy=(d.vy+grav.y*1.2)*.93}d.x+=d.vx;d.y+=d.vy;const b=r?{x:Math.max(r.x,0),y:Math.max(r.y,60),w:Math.min(r.x+r.w,W)-Math.max(r.x,0),h:Math.min(r.y+r.h,H-130)-Math.max(r.y,60)}:{x:0,y:0,w:W,h:H};
+   if(d.entering){const R2=dropR();if(d.x>b.x+R2&&d.x<b.x+b.w-R2)d.entering=null;else{d.vx=d.entering==='L'?Math.max(d.vx,9):Math.min(d.vx,-9)}}
+   else{if(d.x<b.x){if(rd&&rd.demo&&d.vx<-2.5&&passTo(-1)){}else{d.x=b.x;d.vx*=-.4}}if(d.x>b.x+b.w){if(rd&&rd.demo&&d.vx>2.5&&passTo(1)){}else{d.x=b.x+b.w;d.vx*=-.4}}}
+   if(d.y<b.y){d.y=b.y;d.vy*=-.4}if(d.y>b.y+b.h){d.y=b.y+b.h;d.vy*=-.4}
+   if(!revealed&&vol>0&&Math.hypot(d.vx,d.vy)>.15)develop(d);sendMask()}
+  if(drop){const sp=Math.hypot(d.vx,d.vy),ang=Math.atan2(d.vy,d.vx),st=Math.min(.55,sp*.04);x.save();x.translate(d.x,d.y);x.rotate(ang);
+   for(let k=1;k<=3;k++){const tr=R*(.18-.04*k);if(sp>1.2){x.fillStyle=`rgba(18,20,48,${.55-.12*k})`;x.beginPath();x.arc(-R*(.9+k*.45),Math.sin(now/200+k)*R*.15,Math.max(1.5,tr),0,7);x.fill()}}
+   x.beginPath();for(let i=0;i<=56;i++){const t=i/56*Math.PI*2,wob=Math.sin(t*4+now/180)*.07+Math.sin(t*7-now/260)*.04+Math.sin(t*11+now/90)*.02,rr=R*(1+wob)*(1+st*Math.cos(t)*Math.abs(Math.cos(t)));i?x.lineTo(Math.cos(t)*rr,Math.sin(t)*rr*(1-st*.45)):x.moveTo(rr,0)}x.closePath();
+   const g=x.createRadialGradient(-R*.25,-R*.3,R*.05,0,0,R*1.1);g.addColorStop(0,'rgba(60,70,140,.95)');g.addColorStop(.45,'rgba(22,26,66,.96)');g.addColorStop(1,'rgba(8,8,20,.98)');x.fillStyle=g;x.fill();
+   x.strokeStyle='rgba(8,8,24,.35)';x.lineWidth=Math.max(1,R*.06);x.stroke();
+   x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(-R*.32,-R*.38,R*.13,R*.06,-.6,0,7);x.fill();x.restore()}}}
+const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
+$('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: tilting and touching will not work, use the buttons and drag the drop.'}catch(e){}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
+ join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:p=>{revealed=true;if(drop)drop.leaving=drop.leaving||'R';say('');setTimeout(()=>{$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'},2200)}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ $('who').textContent=`room "${$('room').value}"`;if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+// side touch (same detection as the bump app)
+let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
+ const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
+ const jerk=ax-prevAx;prevAx=ax;const now=performance.now();const side=Math.abs(ax)>=Math.max(ay,az)*.7;
+ if((Math.abs(ax)>TH||Math.abs(jerk)>TH*1.6)&&side&&now-lastBump>700){lastBump=now;const dir=Math.abs(ax)>TH?ax:jerk;doBump(dir<0?'L':'R')}}
+$('tapL').onclick=()=>{if(rd&&rd.demo)passTo(-1);else doBump('R')};$('tapR').onclick=()=>{if(rd&&rd.demo)passTo(1);else doBump('L')};
+function doBump(role){if(!started||(rd&&rd.demo))return;const has=!!drop&&!drop.leaving;myLast={t:performance.now(),role,has};if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+ send('bump',{id:me.id,role,has});const now=performance.now();for(let i=remote.length-1;i>=0;i--)if(now-remote[i].t>WIN)remote.splice(i,1);
+ const best=remote.sort((a,b)=>Math.abs(now-a.t)-Math.abs(now-b.t))[0];if(best){remote.splice(remote.indexOf(best),1);link(best.p,myLast)}}
+function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id)link(p,myLast);else remote.push({p,t:now})}
+function link(p,mine){myLast=null;let side;if(p.role!==mine.role)side=mine.role==='L'?'R':'L';else side=p.id<me.id?'L':'R';
+ if(mine.has&&drop&&vol>0){drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to:p.id,vol,side});say('Passed. Watch your picture; the rest is up to everyone else.')}}
+function onPass(p){if(p.to!==me.id)return;vol=p.vol;updVol();const from=p.side==='R'?'L':'R';if(!tile||!img){pending=from;say('The drop is coming… finding your place in the picture.');return}drop=makeDrop(from);if(navigator.vibrate)try{navigator.vibrate([20,40,20])}catch(e){}say('The ink reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
