@@ -120,7 +120,9 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o
   case 'comet':g.beginPath();g.arc(0,0,r*.45,0,7);g.fill();g.lineWidth=3;[-.25,0,.25].forEach(k=>{g.beginPath();g.moveTo(-r*.5,r*k*.6);g.lineTo(-r*2,r*k*1.6);g.stroke()});break;
  }
  g.restore()}
-function onOp(o){if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp')stamp(pg,o);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y}
+let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
+function onOp(o){cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
+ if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);pg.restore()}}
 let cursor={x:TW/2,y:TH/2};
 // draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
 function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
@@ -135,11 +137,16 @@ function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.
 
 // =================== SCREEN VIEW ===================
 if(isScreen){document.body.classList.add('screen');
- const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0;
+ const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=false;
+ // during the round the big screen shows only empty panels and who holds the brush: nobody sees the painting until the phones come together
+ function hidden(x,cw,chh){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,ring.length),g=12,s=Math.min((cw-12-g*(n-1))/(TW*n),(chh-12)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
+  ring.forEach((o,i)=>{const px=ox+i*(TW*s+g),on=o.id===holder;x.fillStyle=on?'#efe6d2':'#ddd1b8';x.fillRect(px,oy,TW*s,TH*s);
+   x.fillStyle=on?PAL.black:'rgba(20,18,16,.35)';x.font=`700 ${Math.round(60*s*2)}px "Fira Sans Condensed"`;x.textAlign='center';x.textBaseline='middle';x.fillText('#'+o.n,px+TW*s/2,oy+TH*s/2);
+   if(on){x.font=`500 ${Math.round(28*s*2)}px "Fira Sans Condensed"`;x.fillText('painting…',px+TW*s/2,oy+TH*s/2+70*s*2)}})}
  try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
  const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
  function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
-  drawView(x,cv.clientWidth,cv.clientHeight,6,!!holder,0,Math.max(1,ring.length),12);
+  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,6,false,0,Math.max(1,ring.length),12);else hidden(x,cv.clientWidth,cv.clientHeight);
   const h=ring.find(o=>o.id===holder);
   $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
   requestAnimationFrame(draw)}
@@ -159,9 +166,10 @@ if(isScreen){document.body.classList.add('screen');
  async function onDone(){holder=null;state='the brush crossed every phone';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
   const r=await ask('The brush has crossed every phone and the painting, a strip of '+ring.length+' panels, is finished. Give it a title in the spirit of Miró\'s long poetic titles (max 14 words), and one sentence (max 20 words) on what the group made together. JSON keys: title, line.');
   const title=r&&r.title?String(r.title).slice(0,140):'Painting for many hands',line=r&&r.line?String(r.line).slice(0,200):'';
-  send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'}</small>`;state='finished'}
- const h={pts:onOp,stamp:onOp,turn:onTurn,done:onDone,clear:()=>{clearPaint();$('cap').innerHTML=''}};
- $('newP').onclick=()=>{if(!ring.length){state='no phones yet';return}clearPaint();send('clear',{});$('cap').innerHTML='';const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2]};send('turn',p);onTurn(p);state='a new painting'};
+  send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small> <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>`;state='finished';
+  $('showB').onclick=()=>{shown=true;$('showB').remove()}}
+ const h={pts:onOp,stamp:onOp,turn:onTurn,done:onDone,clear:()=>{clearPaint();shown=false;$('cap').innerHTML=''}};
+ $('newP').onclick=()=>{if(!ring.length){state='no phones yet';return}clearPaint();shown=false;send('clear',{});$('cap').innerHTML='';const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2]};send('turn',p);onTurn(p);state='a new painting'};
  join($('room').value,h,st=>{ring=ringOrder(st)});draw();return}
 
 // =================== PHONE VIEW ===================
@@ -177,9 +185,9 @@ function onMotion(e){const now=performance.now();let a=e.acceleration,m;
  const rr=e.rotationRate;if(rr&&rr.alpha!=null&&Math.abs(rr.alpha)>220){spinCount++;if(spinCount>4&&now-lastSpin>1300){lastSpin=now;spinCount=0;spin()}}else spinCount=Math.max(0,spinCount-1)}
 function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
 function shake(){if(!holding)return;const r=rule||localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
- emit({k:'stamp',shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2});summary.shapes++;if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
-function spin(){if(!holding)return;emit({k:'stamp',shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
-function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
+ emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2});summary.shapes++;if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
+function spin(){if(!holding)return;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
 function move(){if(!holding)return;const now=performance.now();
  let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
  if(now<muteTilt){tx=0;ty=0}
@@ -218,7 +226,7 @@ function onEnd(p,local){holding=false;roundOn=false;updateButtons();
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together in order, #1 to #'+ring.length+', to see it whole.')}
 $('take').onclick=()=>{clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2]};send('turn',p);onTurn(p)};
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;onlyPanel=i;nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
  if(!roundOn)say(n>1?`You are panel #${myN}. Sit in a row from #1 to #${n}, phones side by side.`:'Waiting for other phones to join…')}
