@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f3efe4">
+<title>One Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3efe4;--panel:rgba(246,243,234,.94);--ink:#141210;--mute:#6b645a;--line:rgba(20,18,16,.18);--acc:#d6332a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:var(--ink)}
+#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 22px;background:linear-gradient(rgba(243,239,228,.95),rgba(243,239,228,0));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:20px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+#hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(320px,86vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:22px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px;z-index:3;background:linear-gradient(rgba(243,239,228,0),rgba(243,239,228,.95))}
+.btn{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+#rv{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(rgba(243,239,228,0),rgba(243,239,228,.97) 35%);text-align:center;display:none}
+#rvT{font-size:22px;font-weight:700}#rvA{color:var(--mute);font-size:15px;margin-top:4px}
+#sheet{position:fixed;inset:0;background:rgba(243,239,228,.98);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:40px;line-height:1}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}#sheet p b{color:var(--ink)}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#fbf9f3;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#err{color:#a3341f!important;font-size:14px!important}
+body.screen #phone,body.screen #sheet,body.screen #view,body.screen #rv{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:20px;gap:10px}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:15px}
+#scr .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#scr .btn{flex:none;padding:0 14px;min-height:42px}
+#scr select{background:#fbf9f3;border:1px solid var(--line);border-radius:10px;padding:8px;min-height:42px}
+#print{flex:1;width:100%;min-height:0}
+#status{text-align:center;color:var(--ink);font-size:15px;min-height:20px}
+#cap{min-height:44px;font-size:20px;text-align:center;max-width:900px;margin:0 auto}#cap small{display:block;color:var(--mute);font-size:15px;margin-top:4px}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Your strip of a drawing made together. The pen draws as it moves; knocking phones with a neighbour stamps a shape on the seam between you."></canvas>
+<div id="phone">
+ <div class="top"><div><b>One Line</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint">Waiting for the big screen to start a drawing…</div>
+ <div class="bottom"><button class="btn" id="kL">◀ Knock left</button><button class="btn" id="kR">Knock right ▶</button></div>
+</div>
+<div id="rv"><div id="rvT"></div><div id="rvA"></div></div>
+<div id="sheet">
+ <h1>One Line</h1>
+ <p>Together we make one drawing. Your phone is one strip of the paper. A single pen travels between us: <b>tilt to draw</b>, and roll it off the edge of your screen to hand it to the next person.</p>
+ <p><b>Knock the side of your phone against a neighbour's</b> to mark the meeting: a shape appears on the seam between your two screens, half on each.</p>
+ <label>Room <input type="text" id="room" value="line" autocapitalize="off" autocomplete="off"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <nav style="display:flex;align-items:center;gap:8px;font-size:14px;opacity:.85"><label for="vsel">Version</label><select id="vsel" style="font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:4px 8px;min-height:34px" onchange="location.href=this.value+'&v='+Date.now()">
+<option value="/moma-connections/develop/?screen&demo">Develop (darkroom)</option>
+<option value="/moma-connections/ink/?screen&demo">Ink</option>
+<option value="/moma-connections/rgb/?screen">RGB (three balls)</option>
+<option value="/moma-connections/variations/corpse/?screen">Exquisite Corpse</option>
+<option value="/moma-connections/variations/cyanotype/?screen">Sun print</option>
+<option value="/moma-connections/variations/witness/?screen">Machine Witness</option>
+<option value="/moma-connections/variations/line/?screen">One Line (artist's brush)</option>
+</select><a href="/moma-connections/variations/" style="color:inherit">about the versions</a><span style="opacity:.7">· phones open the matching link</span></nav>
+ <div class="bar"><div style="flex:1;min-width:240px"><h1>One Line</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <label class="sub" for="brush">Brush</label><select id="brush">
+   <option value="miro">Stars and crescents (after Miró)</option>
+   <option value="kandinsky">Circles and angles (after Kandinsky)</option>
+   <option value="lewitt">Straight lines and arcs (after LeWitt)</option>
+  </select>
+  <button class="btn" id="fPrev">◀ Previous</button><button class="btn" id="fNext">Next ▶</button>
+  <button class="btn" id="newRound">New drawing</button><button class="btn" id="doEnd">Finish</button><button class="btn" id="save" hidden>Save image</button></div>
+ <canvas id="print"></canvas>
+ <div id="status"></div>
+ <div id="cap"></div>
+</div>
+<script>
+window.addEventListener('error',e=>{const el=document.getElementById('err');if(el)el.textContent='Error: '+(e.message||e)});
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmemdrZXp2dXRrb3ZianRiZ3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzODgwOTgsImV4cCI6MjEwODk2NDA5OH0.9EoUdT0vDuZ9P3VnF0W27GKINxgOFdHZHnkzRMqy0UI',PROXY=SB_URL+'/functions/v1/moma-proxy',AUTH={Authorization:'Bearer '+ANON,apikey:ANON};
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+(()=>{const s=$('vsel');const p=location.pathname;for(const o of s.options)if(p.startsWith(o.value.split('?')[0]))s.value=o.value})();
+const me={id:Math.random().toString(36).slice(2,8)};
+const ASPECT=0.5; // each strip is 1 wide : 2 tall
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ch=null,room='line';
+async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet (school wifi can block it — try mobile data) and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('line-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:Date.now()});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ---------- sound + haptics ----------
+const HAP=(()=>{let lab=null;function ios(){try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}}
+ return p=>{try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(e){}const n=Array.isArray(p)?Math.ceil(p.length/2):1;for(let k=0;k<n;k++)setTimeout(ios,k*110)}})();
+const SFX=(()=>{let A=null,M=null,sc=null,scG=null;
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=8;M=A.createGain();M.gain.value=1.6;M.connect(c);c.connect(A.destination)}catch(e){}}if(A&&A.state==='suspended')A.resume();return A}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+ function tone(type,f0,f1,dur,vol,delay){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(M);o.start(t);o.stop(t+dur+.02)}
+ function noise(dur,vol,f0,f1){const a=ctx();if(!a)return;const t=a.currentTime,buf=a.createBuffer(1,Math.ceil(a.sampleRate*dur),a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(M);s.start(t)}
+ const NOTES=[523,587,659,784,880,1047,1175,1319];
+ return{unlock,
+  knock(k){tone('sine',150,45,.35,1);noise(.08,1,3000,800);const f=NOTES[k%NOTES.length];tone('triangle',f,0,.9,.55,.05);tone('triangle',f*1.5,0,.9,.35,.12)},
+  pass(){noise(.45,.9,300,4000);tone('sawtooth',220,880,.35,.18)},
+  arrive(){tone('sine',880,0,.8,.6);tone('sine',1320,0,1,.4,.09)},
+  tick(v){if(v<1)return;tone('triangle',400+v*80,0,.06,Math.min(.6,.15+v*.05))},
+  scratch(level){const a=A;if(!a)return;if(!sc){try{const buf=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;sc=a.createBufferSource();sc.buffer=buf;sc.loop=true;const f=a.createBiquadFilter();f.type='highpass';f.frequency.value=2500;scG=a.createGain();scG.gain.value=0;sc.connect(f);f.connect(scG);scG.connect(M);sc.start()}catch(e){return}}scG.gain.setTargetAtTime(Math.min(.3,level*.3),a.currentTime,.04)},
+  end(){[392,494,587,784,988].forEach((f,i)=>tone('triangle',f,0,1.8,.45,i*.14));tone('sine',98,0,2.2,.6)}}})();
+
+// ---------- the brushes: a line style + the shapes stamped on the seams ----------
+const PAL={miro:['#d6332a','#f2c230','#1f4fa8','#141210','#2f8a4e'],kandinsky:['#e0452f','#f2b630','#2c4ea3','#141210','#7a3fa0','#1f9a8a'],lewitt:['#141210','#d6332a','#1f4fa8','#f2c230']};
+const BRUSH={
+ miro:{label:'stars, crescents and dots, after Joan Miró',line:(x,w)=>{x.strokeStyle='#141210';x.lineCap='round';x.lineJoin='round';return w},
+  shapes:['star','crescent','dot','eye','spiral','ring']},
+ kandinsky:{label:'circles, triangles and angled lines, after Wassily Kandinsky',line:(x,w)=>{x.strokeStyle='#141210';x.lineCap='butt';x.lineJoin='miter';return Math.max(1.2,w*.7)},
+  shapes:['circles','triangle','checker','arc','dot','ring']},
+ lewitt:{label:'straight lines and arcs, after the instructions of Sol LeWitt',line:(x,w)=>{x.strokeStyle='#141210';x.lineCap='square';x.lineJoin='miter';return 1.6},
+  shapes:['arcs','rays','bars','arcs','rays','bars']}};
+// draw a shape centred at (cx,cy), radius r, in ctx; seeded so both phones and the screen draw it identically
+function shape(x,kind,cx,cy,r,seed,brush){const R=rng(seed),pal=PAL[brush]||PAL.miro,col=()=>pal[Math.floor(R()*pal.length)];x.save();x.translate(cx,cy);x.rotate(R()*Math.PI*2);x.lineCap='round';
+ if(kind==='star'){x.strokeStyle='#141210';x.lineWidth=r*.09;const n=5+Math.floor(R()*4);for(let i=0;i<n;i++){const a=i/n*Math.PI;x.beginPath();x.moveTo(Math.cos(a)*r,Math.sin(a)*r);x.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);x.stroke()}}
+ else if(kind==='crescent'){x.fillStyle=col();x.beginPath();x.arc(0,0,r*.8,0,Math.PI*2);x.arc(r*.35,-r*.1,r*.7,0,Math.PI*2,true);x.fill('evenodd')}
+ else if(kind==='dot'){x.fillStyle=col();x.beginPath();x.arc(0,0,r*.55,0,7);x.fill();x.strokeStyle='#141210';x.lineWidth=r*.08;x.stroke()}
+ else if(kind==='eye'){x.strokeStyle='#141210';x.lineWidth=r*.08;x.beginPath();x.ellipse(0,0,r*.9,r*.45,0,0,7);x.stroke();x.fillStyle=col();x.beginPath();x.arc(0,0,r*.3,0,7);x.fill();x.fillStyle='#141210';x.beginPath();x.arc(0,0,r*.12,0,7);x.fill()}
+ else if(kind==='spiral'){x.strokeStyle='#141210';x.lineWidth=r*.07;x.beginPath();for(let t=0;t<18;t+=.2){const rr=r*t/18;x.lineTo(Math.cos(t)*rr,Math.sin(t)*rr)}x.stroke()}
+ else if(kind==='ring'){x.strokeStyle=col();x.lineWidth=r*.22;x.beginPath();x.arc(0,0,r*.6,0,7);x.stroke()}
+ else if(kind==='circles'){for(let i=3;i>=1;i--){x.fillStyle=col();x.globalAlpha=.9;x.beginPath();x.arc(0,0,r*i/3,0,7);x.fill()}x.globalAlpha=1;x.strokeStyle='#141210';x.lineWidth=r*.05;x.beginPath();x.arc(0,0,r,0,7);x.stroke()}
+ else if(kind==='triangle'){x.fillStyle=col();x.beginPath();x.moveTo(0,-r);x.lineTo(r*.9,r*.7);x.lineTo(-r*.9,r*.7);x.closePath();x.fill();x.strokeStyle='#141210';x.lineWidth=r*.05;x.stroke()}
+ else if(kind==='checker'){const s=r*.45;for(let i=-1;i<1;i++)for(let j=-1;j<1;j++){x.fillStyle=(i+j)&1?'#141210':col();x.fillRect(i*s,j*s,s,s)}}
+ else if(kind==='arc'){x.strokeStyle=col();x.lineWidth=r*.18;x.beginPath();x.arc(0,0,r*.8,0,Math.PI);x.stroke()}
+ else if(kind==='arcs'){x.rotate(-x.getTransform?0:0);x.strokeStyle='#141210';x.lineWidth=1.4;for(let i=1;i<=7;i++){x.beginPath();x.arc(0,0,r*i/7*1.6,0,Math.PI*2);x.stroke()}}
+ else if(kind==='rays'){x.strokeStyle=col();x.lineWidth=1.6;for(let i=0;i<14;i++){const a=i/14*Math.PI*2;x.beginPath();x.moveTo(0,0);x.lineTo(Math.cos(a)*r*1.8,Math.sin(a)*r*1.8);x.stroke()}}
+ else if(kind==='bars'){x.fillStyle=col();for(let i=-3;i<=3;i++)x.fillRect(i*r*.28-r*.06,-r*1.2,r*.12,r*2.4)}
+ x.restore()}
+
+// =================== SCREEN ===================
+if(isScreen){document.body.classList.add('screen');
+ const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,lines={},stamps=[],holder=null,first=null,visited=new Set(),ended=false,busy=false;const status=t=>$('status').textContent=t;
+ try{const b=localStorage.getItem('line-brush');if(b)$('brush').value=b}catch(e){}if(qs.get('brush'))$('brush').value=qs.get('brush');
+ $('brush').onchange=()=>{try{localStorage.setItem('line-brush',$('brush').value)}catch(e){}};
+ function newRound(){SFX.unlock();if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link and tap Start.`);return}
+  const brush=$('brush').value;holder=phones[0];first=holder;visited=new Set([holder]);lines={};stamps=[];ended=false;$('cap').innerHTML='';$('save').hidden=true;
+  rd={order:phones.slice(),brush,holder,round:Date.now(),seed:Math.random()*1e9|0};send('round',rd);status(`New drawing with ${phones.length} people. The pen starts with #1.`)}
+ function layout(){if(!rd)return null;const n=rd.order.length,pad=18*(devicePixelRatio>1?2:1),H=cv.height-pad*2,colW=Math.min((cv.width-pad*2)/n,H*ASPECT),W=colW*n;return{n,colW,H:colW/ASPECT>H?H:colW/ASPECT,ox:(cv.width-W)/2,oy:pad}}
+ function render(target,L){const c=target.getContext('2d');c.fillStyle='#fbf8ef';c.fillRect(0,0,target.width,target.height);if(!rd||!L)return;const{n,colW,H,ox,oy}=L;
+  c.fillStyle='#fffdf6';c.fillRect(ox,oy,colW*n,H);
+  if(!ended){c.strokeStyle='rgba(20,18,16,.1)';c.lineWidth=1;for(let i=1;i<n;i++){c.beginPath();c.moveTo(ox+i*colW,oy);c.lineTo(ox+i*colW,oy+H);c.stroke()}}
+  // line
+  const B=BRUSH[rd.brush]||BRUSH.miro;rd.order.forEach((id,i)=>{(lines[id]||[]).forEach(seg=>{if(seg.length<2)return;c.beginPath();for(let k=0;k<seg.length;k++){const p=seg[k],X=ox+(i+p[0])*colW,Y=oy+p[1]*H;k?c.lineTo(X,Y):c.moveTo(X,Y)}c.lineWidth=B.line(c,Math.max(1.5,colW*.012*(seg[0][2]||1)))*(colW/300);c.stroke()})});
+  // shapes on seams
+  stamps.forEach(s=>{const i=rd.order.indexOf(s.left);if(i<0)return;shape(c,s.kind,ox+(i+1)*colW,oy+s.y*H,colW*.16,s.seed,rd.brush)});
+  c.strokeStyle='rgba(20,18,16,.25)';c.lineWidth=1;c.strokeRect(ox,oy,colW*n,H)}
+ function draw(){requestAnimationFrame(draw);const d=Math.min(2,devicePixelRatio||1);if(cv.width!==cv.clientWidth*d||cv.height!==cv.clientHeight*d){cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d}render(cv,layout());
+  if(!rd)$('scrSub').textContent=`Room "${room}" · ${phones.length} phone${phones.length===1?'':'s'} · open ${location.origin+location.pathname}?room=${room} on the phones, then press New drawing`;
+  else if(!ended)$('scrSub').textContent=`Room "${room}" · ${rd.order.length} people · ${stamps.length} encounter${stamps.length===1?'':'s'} · pen with #${rd.order.indexOf(holder)+1}`}
+ async function finish(){if(!rd||ended||busy)return;busy=true;ended=true;SFX.end();send('end',{});status('Finished. Asking Claude to title what you made…');
+  let res=null;try{const c=document.createElement('canvas'),L0=layout(),k=Math.min(1,1100/cv.width);c.width=cv.width*k;c.height=cv.height*k;const L={...L0,colW:L0.colW*k,H:L0.H*k,ox:L0.ox*k,oy:L0.oy*k};render(c,L);
+   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);const r=await fetch(PROXY+'?title=1',{method:'POST',headers:{...AUTH,'Content-Type':'application/json'},body:JSON.stringify({image:c.toDataURL('image/jpeg',.85),n:rd.order.length,encounters:stamps.length,brush:(BRUSH[rd.brush]||BRUSH.miro).label}),signal:ac.signal});clearTimeout(to);res=await r.json()}catch(e){res={error:String(e.name||e)}}
+  const B=BRUSH[rd.brush]||BRUSH.miro,line2=`Drawn by ${rd.order.length} people, ${stamps.length} encounter${stamps.length===1?'':'s'} · ${B.label}`;
+  if(res&&res.title){$('cap').innerHTML=`<i>${esc(res.title)}</i><small>${esc(res.label||'')}</small><small>${esc(line2)}</small>`;send('title',{title:res.title,label:line2});status('')}
+  else{$('cap').innerHTML=`Untitled<small>${esc(line2)}</small>`;send('title',{title:'Untitled',label:line2});status(res&&res.error==='no-key'?'Claude is not connected (no ANTHROPIC_API_KEY secret), so it stays untitled.':'Claude could not title it this time ('+((res&&(res.message||res.error))||'unknown')+').')}
+  $('save').hidden=false;busy=false}
+ $('save').onclick=()=>{const c=document.createElement('canvas');c.width=2400;c.height=Math.round(2400*cv.height/cv.width);const L0=layout(),k=c.width/cv.width;render(c,{...L0,colW:L0.colW*k,H:L0.H*k,ox:L0.ox*k,oy:L0.oy*k});c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`one-line-${room}-${Date.now()}.png`;a.click()})};
+ $('newRound').onclick=newRound;$('doEnd').onclick=finish;
+ $('fPrev').onclick=()=>send('force',{dir:-1,to:holder});$('fNext').onclick=()=>send('force',{dir:1,to:holder});
+ document.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
+ join($('room').value,{
+  pts:p=>{if(!rd||ended)return;const L=(lines[p.id]=lines[p.id]||[]);if(p.newSeg||!L.length)L.push([]);L[L.length-1].push(...p.pts)},
+  stamp:p=>{if(!rd||ended)return;stamps.push(p);SFX.knock(stamps.length)},
+  pass:p=>{holder=p.to;SFX.pass();setTimeout(()=>SFX.arrive(),350);if(!rd||ended)return;visited.add(p.to);if(p.to===first&&visited.size>=rd.order.length){status('The pen came back to where it started.');setTimeout(finish,1200)}}},
+  st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if(!rd)send('order',{order:phones})});
+ draw();return}
+
+// =================== PHONE ===================
+const cv=$('view'),x=cv.getContext('2d');let W=0,H=0,dpr=1;
+const paper=document.createElement('canvas'),px=paper.getContext('2d');
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);redrawPaper()}
+let started=false,grav={x:0,y:0},rd=null,order=null,pen=null,ended=false,segs=[],myStamps=[],outbox=[],newSeg=true;
+const myIdx=()=>{const o=(rd&&rd.order)||order;return o?o.indexOf(me.id):-1};
+function showOrder(){const i=myIdx(),o=(rd&&rd.order)||order;$('who').innerHTML=i<0||!o?`room "${esc($('room').value)}"`:`room "${esc($('room').value)}" · <b style="color:var(--acc);font-size:18px">#${i+1}</b> of ${o.length} (stand in this order, left to right)`}
+// strip geometry: the strip (1:2) fills the screen (cover)
+function strip(){const sw=Math.max(W,H*ASPECT),sh=sw/ASPECT;return{x:(W-sw)/2,y:(H-sh)/2,w:sw,h:sh}}
+function toN(px_,py_){const s=strip();return[(px_-s.x)/s.w,(py_-s.y)/s.h]}
+function fromN(nx,ny){const s=strip();return[s.x+nx*s.w,s.y+ny*s.h]}
+function redrawPaper(){paper.width=W*dpr;paper.height=H*dpr;px.setTransform(dpr,0,0,dpr,0,0);px.fillStyle='#fffdf6';px.fillRect(0,0,W,H);if(!rd)return;const B=BRUSH[rd.brush]||BRUSH.miro,s=strip();
+ segs.forEach(seg=>{if(seg.length<2)return;px.beginPath();seg.forEach((p,k)=>{const[X,Y]=fromN(p[0],p[1]);k?px.lineTo(X,Y):px.moveTo(X,Y)});px.lineWidth=B.line(px,Math.max(1.5,s.w*.012*(seg[0][2]||1)));px.stroke()});
+ myStamps.forEach(drawStamp)}
+function drawStamp(st){const s=strip(),i=myIdx();const cx=st.left===me.id?s.x+s.w:s.x;shape(px,st.kind,cx,s.y+st.y*s.h,s.w*.16,st.seed,rd.brush)}
+addEventListener('resize',resize);resize();
+function addPoint(nx,ny,w){if(!segs.length||newSeg){segs.push([]);}const seg=segs[segs.length-1];const last=seg[seg.length-1];if(last&&Math.hypot(last[0]-nx,(last[1]-ny)*2)<.004)return;const pt=[+nx.toFixed(4),+ny.toFixed(4),+w.toFixed(2)];seg.push(pt);
+ if(seg.length>=2){const B=BRUSH[rd.brush]||BRUSH.miro,s=strip(),a=seg[seg.length-2],[X0,Y0]=fromN(a[0],a[1]),[X1,Y1]=fromN(nx,ny);px.beginPath();px.moveTo(X0,Y0);px.lineTo(X1,Y1);px.lineWidth=B.line(px,Math.max(1.5,s.w*.012*w));px.stroke()}
+ outbox.push(pt);if(newSeg){flush(true);newSeg=false}}
+let fT=0;function flush(force){const now=performance.now();if(!outbox.length||(!force&&now-fT<150))return;fT=now;send('pts',{id:me.id,pts:outbox.splice(0),newSeg:force&&segs[segs.length-1].length<=1})}
+function makePen(from){const s=strip();const p={x:W/2,y:H*.45,vx:0,vy:0,leaving:null,entering:null};if(from){p.x=from==='L'?-20:W+20;p.y=H*(.35+Math.random()*.3);p.vx=from==='L'?12:-12;p.entering=from}newSeg=true;return p}
+function neighbour(dir){const o=rd&&rd.order;if(!o)return null;const i=o.indexOf(me.id);return i<0?null:(o[i+dir]||null)}
+function passTo(dir){if(!pen||pen.leaving||ended)return false;const to=neighbour(dir);if(!to)return false;flush(true);pen.leaving=dir>0?'R':'L';pen.vx=dir>0?8:-8;send('pass',{from:me.id,to,side:pen.leaving});SFX.pass();HAP(40);return true}
+function onRound(p){$('phone').querySelector('.bottom').style.display='';rd=p;ended=false;segs=[];myStamps=[];outbox=[];$('rv').style.display='none';showOrder();redrawPaper();pen=p.holder===me.id?makePen(null):null;
+ say(pen?'You have the pen. Tilt to draw, then roll it off the right edge to pass it on. Knock phones with a neighbour to leave a shape between you.':`You are #${myIdx()+1}. Knock phones with your neighbours to mark the meeting; the pen will come to you.`);setTimeout(()=>say(''),4500)}
+function onPass(p){if(p.to!==me.id||!rd||ended)return;pen=makePen(p.side==='R'?'L':'R');SFX.arrive();HAP([30,40,60]);say('The pen reached you.');setTimeout(()=>say(''),1500)}
+// knock = stamp a shape on the seam between me and that neighbour
+let lastKnock=0;function knock(side){if(!rd||ended)return;const now=performance.now();if(now-lastKnock<700)return;lastKnock=now;const other=neighbour(side==='R'?1:-1);if(!other){say('Nobody on that side.');setTimeout(()=>say(''),1200);return}
+ const left=side==='R'?me.id:other,right=side==='R'?other:me.id,B=BRUSH[rd.brush]||BRUSH.miro,seed=Math.random()*1e9|0,st={left,right,y:+(.15+Math.random()*.7).toFixed(3),kind:B.shapes[seed%B.shapes.length],seed};
+ send('stamp',st);onStamp(st)}
+function onStamp(st){if(!rd||ended)return;if(st.left!==me.id&&st.right!==me.id)return;myStamps.push(st);drawStamp(st);SFX.knock(myStamps.length);HAP([40,30,40])}
+$('kL').onclick=()=>knock('L');$('kR').onclick=()=>knock('R');
+let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
+ const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0,jerk=ax-prevAx;prevAx=ax;
+ if((Math.abs(ax)>6||Math.abs(jerk)>10)&&Math.abs(ax)>=Math.max(ay,az)*.7){const d=Math.abs(ax)>6?ax:jerk;knock(d<0?'R':'L')}}
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;grav.x=Math.max(-1,Math.min(1,e.gamma/35));grav.y=Math.max(-1,Math.min(1,(e.beta-15)/35))});
+let drag=false;cv.addEventListener('pointerdown',e=>{SFX.unlock();if(pen&&!pen.leaving&&Math.hypot(e.clientX-pen.x,e.clientY-pen.y)<60)drag=true});
+addEventListener('pointermove',e=>{if(drag&&pen){pen.vx=(e.clientX-pen.x)*.3;pen.vy=(e.clientY-pen.y)*.3}});addEventListener('pointerup',()=>drag=false);
+function frame(){requestAnimationFrame(frame);x.drawImage(paper,0,0,W,H);
+ if(pen&&rd&&!ended){const p=pen,sp=Math.hypot(p.vx,p.vy);
+  if(p.leaving){p.vx+=p.leaving==='R'?2:-2;p.x+=p.vx;if(p.x<-40||p.x>W+40)pen=null}
+  else{if(!drag){p.vx=(p.vx+grav.x*1.3)*.94;p.vy=(p.vy+grav.y*1.3)*.94}p.x+=p.vx;p.y+=p.vy;const top=70,bot=H-90;
+   if(p.entering){if(p.x>14&&p.x<W-14)p.entering=null;else p.vx=p.entering==='L'?Math.max(p.vx,8):Math.min(p.vx,-8)}
+   else{if(p.x<8){if(p.vx<-2.5&&passTo(-1)){}else{p.x=8;p.vx*=-.4;SFX.tick(Math.abs(p.vx))}}if(p.x>W-8){if(p.vx>2.5&&passTo(1)){}else{p.x=W-8;p.vx*=-.4;SFX.tick(Math.abs(p.vx))}}}
+   if(p.y<top){p.y=top;p.vy*=-.4;SFX.tick(Math.abs(p.vy))}if(p.y>bot){p.y=bot;p.vy*=-.4;SFX.tick(Math.abs(p.vy))}
+   if(!p.leaving&&!p.entering&&sp>.25){const[nx,ny]=toN(p.x,p.y);addPoint(nx,ny,Math.max(.5,Math.min(2.4,1.8-sp*.08)))}flush()}
+  SFX.scratch(pen&&!pen.leaving?Math.min(1,sp/6):0);
+  if(pen){x.fillStyle='#141210';x.beginPath();x.arc(pen.x,pen.y,7,0,7);x.fill();x.strokeStyle='rgba(214,51,42,.8)';x.lineWidth=2;x.beginPath();x.arc(pen.x,pen.y,13,0,7);x.stroke()}}
+ else SFX.scratch(0)}
+$('start').onclick=async()=>{SFX.unlock();$('err').textContent='';
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: drag the pen with your finger and use the Knock buttons.'}catch(e){}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
+ join($('room').value,{round:onRound,pass:onPass,stamp:onStamp,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},
+  end:()=>{ended=true;pen=null;SFX.end();HAP([60,60,60,60,120]);say('')},title:p=>{$('rvT').textContent=p.title;$('rvA').textContent=p.label;$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'}},
+  st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ showOrder();if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
