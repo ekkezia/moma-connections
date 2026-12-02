@@ -64,7 +64,7 @@ body.screen #scr{display:flex}
  <p>Everyone opens this page. Hold your phone up like a camera. When you bump the side of your phone against a neighbour's, both phones take a picture, and the two pictures merge into one shape.</p>
  <p>Keep bumping down the line, and a big screen (this link with <b>?screen</b> at the end) builds one long image of everyone.</p>
  <label>Room <input type="text" id="room" value="studio" autocapitalize="off" autocomplete="off"></label>
- <label>Bump sensitivity <input type="range" id="sens" min="4" max="25" step="1" value="11"></label>
+ <label>Bump sensitivity <input type="range" id="sens" min="1" max="15" step="1" value="10"></label>
  <button class="go" id="start">Start</button>
  <p id="err"></p>
 </div>
@@ -84,7 +84,7 @@ const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room')
 const COLS=['#e85d4a','#3d6fd8','#f2c14e','#3fa66b','#8e5fd1','#e47fb0','#2bb3c0','#f08a3c'];
 const me={id:Math.random().toString(36).slice(2,8),col:COLS[Math.random()*COLS.length|0]};
 let ch=null,room='studio';
-const WIN=900; // ms window to pair two bumps
+const WIN=1300; // ms window to pair two bumps
 
 // ---------- photos -> small pixel buffers ----------
 const PWX=96,PHX=128;
@@ -133,11 +133,11 @@ if(isScreen){document.body.classList.add('screen');$('phone').style.display='non
  join($('room').value,onBump,n=>{});return}
 
 // =================== PHONE VIEW ===================
-const cam=$('cam'),snapC=document.createElement('canvas');let camErr='',started=false,TH=11,lastBump=0,myLast=null,myPix=null,myPhoto=null;
+const cam=$('cam'),snapC=document.createElement('canvas');let camErr='',started=false,TH=6,lastBump=0,myLast=null,myPix=null,myPhoto=null;
 const nb={L:null,R:null};const remote=[];
 function snap(){if(!cam.videoWidth)return null;snapC.width=240;snapC.height=320;const x=snapC.getContext('2d'),s=Math.max(240/cam.videoWidth,320/cam.videoHeight),w=cam.videoWidth*s,h=cam.videoHeight*s;x.drawImage(cam,(240-w)/2,(320-h)/2,w,h);return snapC.toDataURL('image/jpeg',.6)}
-$('sens').oninput=()=>{TH=+$('sens').value;placeTh()};function placeTh(){const p=Math.min(1,TH/30)*50;$('mtL').style.left=(50-p)+'%';$('mtR').style.left=(50+p)+'%'}placeTh();
-$('start').onclick=async()=>{$('err').textContent='';TH=+$('sens').value;
+const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value);placeTh()};function placeTh(){const p=Math.min(1,TH/20)*50;$('mtL').style.left=(50-p)+'%';$('mtR').style.left=(50+p)+'%'}placeTh();
+$('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined, so only the bump buttons will work.'}}catch(e){$('err').textContent='Motion access is not available in this view. Open the page directly in Safari or Chrome.'}
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:720}},audio:false});cam.setAttribute('playsinline','');cam.muted=true;cam.srcObject=s;try{await cam.play()}catch(e){}}catch(e){camErr='Camera did not start ('+(e.name||e)+'). Bumps will still link, but without pictures.'}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;if(camErr)say(camErr);
@@ -145,10 +145,15 @@ $('start').onclick=async()=>{$('err').textContent='';TH=+$('sens').value;
  $('who').textContent=`room "${$('room').value}" · you are ${me.id}`;
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 // side bump detection on the phone's x axis (left/right edge)
-let hp=0,prevG=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
+let hp=0,prevG=0,prevAx=0,peak=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
  const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
- const v=Math.max(-30,Math.min(30,ax));$('mx').style.left=(v<0?50+v/30*50:50)+'%';$('mx').style.width=Math.abs(v)/30*50+'%';
- const now=performance.now();if(Math.abs(ax)>TH&&Math.abs(ax)>ay*1.2&&Math.abs(ax)>az*1.2&&now-lastBump>900){lastBump=now;doBump(ax<0?'L':'R')}}
+ const jerk=ax-prevAx;prevAx=ax;
+ const v=Math.max(-20,Math.min(20,ax));$('mx').style.left=(v<0?50+v/20*50:50)+'%';$('mx').style.width=Math.abs(v)/20*50+'%';
+ const now=performance.now();
+ // fire on either a strong side push OR a sharp side snap (sudden change), as long as sideways dominates a little
+ const side=Math.abs(ax)>=Math.max(ay,az)*.7;
+ const hit=(Math.abs(ax)>TH||Math.abs(jerk)>TH*1.6)&&side;
+ if(hit&&now-lastBump>700){lastBump=now;const dir=Math.abs(ax)>TH?ax:jerk;doBump(dir<0?'L':'R')}}
 // a knock on my RIGHT edge pushes me left (negative x): I am the LEFT one of the pair
 $('tapL').onclick=()=>doBump('R');$('tapR').onclick=()=>doBump('L');
 async function doBump(role){if(!started)return;const photo=snap();if(photo){myPhoto=photo;myPix=await toPix(photo)}
