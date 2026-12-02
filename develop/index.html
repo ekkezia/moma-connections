@@ -48,6 +48,7 @@ body.screen #scr{display:flex}
   <div class="row"><button class="btn" id="tapL">◀ Pass left</button><button class="btn" id="tapR">Pass right ▶</button></div>
  </div>
 </div>
+<div id="rv" style="position:fixed;left:0;right:0;bottom:0;z-index:4;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(#0000,#000e 40%);text-align:center;display:none"><div id="rvT" style="font-size:22px;font-weight:700"></div><div id="rvA" style="color:#b9a99c;font-size:15px;margin-top:4px"></div></div>
 <div id="sheet">
  <h1>Develop</h1>
  <p>Everyone's phone holds a piece of one hidden picture, still undeveloped. There is only one drop of developer in the room.</p>
@@ -99,7 +100,7 @@ function placeholder(){const c=document.createElement('canvas');c.width=900;c.he
 
 // =================== SCREEN ===================
 if(isScreen){document.body.classList.add('screen');
- const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false,busy=false;const status=t=>$('status').textContent=t;
+ const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false,busy=false,first=null,visited=new Set();const status=t=>$('status').textContent=t;
  async function fetchWork(){
   const sizes=t=>{const out=[];for(const z of ['Size3','Size2'])if(/\/Size\d\//.test(t))out.push(t.replace(/\/Size\d\//,'/'+z+'/'));out.push(t);return out};
   for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
@@ -119,8 +120,9 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
   img=got.img;w.url=got.url;delete w.urls;
   const n=phones.length,tiles={},demo=$('demo').checked;if(demo){phones.forEach((id,k)=>tiles[id]=[k,0]);holder=phones[0]}else{holder=phones[Math.random()*n|0];tiles[holder]=[Math.floor((n-1)/2),0]}const g={c:n,r:1};vol=1;masks={};revealed=false;$('cap').innerHTML='';
   const T=0.5*g.c,ia=img.width/img.height;let crop;if(ia>T){const cw=img.height*T;crop={sx:(img.width-cw)/2,sy:0,sw:cw,sh:img.height}}else{const chh=img.width/T;crop={sx:0,sy:(img.height-chh)/2,sw:img.width,sh:chh}}
+  first=holder;visited=new Set([holder]);
   rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now(),demo,order:demo?phones.slice():null,crop};send('round',rd);status(w.ph?'Round started with a placeholder picture (MoMA API unreachable).':'Round started. The drop is with one of the phones.')}finally{busy=false;$('newRound').disabled=false}}
- function reveal(){if(!rd)return;revealed=true;send('reveal',{});
+ function reveal(){if(!rd)return;revealed=true;send('reveal',{title:rd.title,artist:rd.artist,date:rd.date,ph:!!rd.ph});
   $('cap').innerHTML=`${esc(rd.title)}${rd.date?', '+esc(rd.date):''}<small>${esc(rd.artist)}${rd.medium?' · '+esc(rd.medium):''}${rd.ph?'':' · The Museum of Modern Art'}</small>`}
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mx=mc.getContext('2d');const tc=document.createElement('canvas'),tx=tc.getContext('2d');
@@ -151,7 +153,8 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
    if(col===null)for(let c=c0-dir;c>=0&&c<rd.cols;c-=dir)if(!used.has(c)){col=c;break}
    if(col===null){rd.cols++;col=dir>0?rd.cols-1:0;if(dir<0)for(const k in rd.tiles)rd.tiles[k][0]++;send('regrid',{cols:rd.cols,tiles:rd.tiles})}
    rd.tiles[p.to]=[col,0];send('tile',{id:p.to,col,cols:rd.cols})}
- join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol;place(p)}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if($('demo').checked&&!(rd&&rd.demo))send('order',{order:phones})});
+ join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol;place(p);if(!rd||revealed)return;visited.add(p.to);const all=Object.keys(rd.tiles).length;
+   if(p.to===first&&visited.size>=all){status('The drop came back to where it started. Revealing…');setTimeout(()=>{if(!revealed)reveal()},1500)}}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if($('demo').checked&&!(rd&&rd.demo))send('order',{order:phones})});
  draw();return}
 
 // =================== PHONE ===================
@@ -165,13 +168,13 @@ const grain=document.createElement('canvas');grain.width=grain.height=128;{const
 function tileRect(){if(!img||!rd)return null;const C=rd.crop||{sx:0,sy:0,sw:img.width,sh:img.height},csw=C.sw/rd.cols,csh=C.sh/(rd.rows||1),sc=Math.max(W/csw,H/csh),cw=csw*sc,chh=csh*sc;
  if(!tile)return{blank:true,x:(W-cw)/2,y:(H-chh)/2,w:cw,h:chh};
  return{sx:C.sx+tile[0]*csw,sy:C.sy+(tile[1]||0)*csh,sw:csw,sh:csh,x:(W-cw)/2,y:(H-chh)/2,w:cw,h:chh};}
-let pending=null,order=null;
+let pending=null,order=null,whole=false;
 const myIdx=()=>{const o=(rd&&rd.order)||order;return o?o.indexOf(me.id):-1};
 function neighbour(dir){const o=rd&&rd.order;if(!o)return null;const i=o.indexOf(me.id);return i<0?null:(o[i+dir]||null)}
 function passTo(dir){if(!drop||drop.leaving||vol<=0)return false;const to=neighbour(dir);if(!to)return false;const side=dir>0?'R':'L';drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to,vol,side});if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}say(dir>0?'Passed to the next phone.':'Passed back to the previous phone.');return true}
 function showOrder(){const i=myIdx(),o=(rd&&rd.order)||order;if(i<0||!o){$('who').textContent=`room "${$('room').value}"`;return}$('who').innerHTML=`room "${esc2($('room').value)}" · <b style="color:#e8a24a;font-size:18px">#${i+1}</b> of ${o.length} (stand in this order, left to right)`}
 const esc2=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function onRound(p){rd=p;setTimeout(showOrder,0);revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;pending=null;vol=p.vol;
+function onRound(p){whole=false;$('rv').style.display='none';$('phone').querySelector('.bottom').style.display='';rd=p;setTimeout(showOrder,0);revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;pending=null;vol=p.vol;
  loadImg(p.url,20000).then(i=>{if(!i){say('The picture did not load. Check your internet.');return}img=i;if(p.holder===me.id&&tile){drop=makeDrop(null);say(p.demo?'You have the developer. Tilt to roll it over your picture, then roll it off the right edge to pass it on.':'You have the developer. Tilt to roll it over your picture. Bump a neighbour to pass it on: your picture continues on their side.');sendMask(true)}
   else say(p.demo?`Your piece is #${(p.order||[]).indexOf(me.id)+1}. Wait for the drop to roll in from your neighbour.`:'Your part of the picture isn\'t decided yet. It will continue from whoever passes you the drop.')});updVol()}
 function onTile(p){if(p.cols&&rd)rd.cols=p.cols;if(p.id!==me.id)return;tile=[p.col,0];mk.clearRect(0,0,MW,MH);if(pending){drop=makeDrop(pending);pending=null;say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}sendMask(true)}
@@ -193,6 +196,7 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();x.fill
  // safelight glow
  const sg=x.createRadialGradient(W/2,0,0,W/2,0,H);sg.addColorStop(0,'rgba(184,50,42,.18)');sg.addColorStop(1,'rgba(184,50,42,0)');x.fillStyle=sg;x.fillRect(0,0,W,H);
  const r=tileRect();
+ if(whole&&img&&rd){const C=rd.crop||{sx:0,sy:0,sw:img.width,sh:img.height},sc=Math.min(W/C.sw,(H-120)/C.sh),w=C.sw*sc,h=C.sh*sc;x.drawImage(img,C.sx,C.sy,C.sw,C.sh,(W-w)/2,Math.max(60,(H-120-h)/2),w,h);return}
  if(r){x.save();x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.drawImage(grain,r.x,r.y,r.w,r.h);x.restore();
   if(!r.blank){tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter=revealed?'none':'sepia(.35) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
   if(!revealed){tctx.globalCompositeOperation='destination-in';tctx.imageSmoothingEnabled=true;tctx.drawImage(mask,0,0,tcan.width,tcan.height)}
@@ -214,7 +218,7 @@ $('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').valu
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: tilting and touching will not work, use the buttons and drag the drop.'}catch(e){}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
- join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:()=>{revealed=true;say('Developed. Look at the big screen.')}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:p=>{revealed=true;if(drop)drop.leaving=drop.leaving||'R';say('');setTimeout(()=>{whole=true;$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'},2200)}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  $('who').textContent=`room "${$('room').value}"`;if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 // side touch (same detection as the bump app)
 let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
