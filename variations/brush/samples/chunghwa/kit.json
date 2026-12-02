@@ -1,0 +1,138 @@
+{
+ "hits": [
+  {
+   "name": "hit-low-0",
+   "kind": "low",
+   "t": 88.47
+  },
+  {
+   "name": "hit-low-1",
+   "kind": "low",
+   "t": 72.98
+  },
+  {
+   "name": "hit-low-2",
+   "kind": "low",
+   "t": 49.52
+  },
+  {
+   "name": "hit-low-3",
+   "kind": "low",
+   "t": 44.03
+  },
+  {
+   "name": "hit-mid-0",
+   "kind": "mid",
+   "t": 59.26
+  },
+  {
+   "name": "hit-mid-1",
+   "kind": "mid",
+   "t": 48.48
+  },
+  {
+   "name": "hit-mid-2",
+   "kind": "mid",
+   "t": 56.03
+  },
+  {
+   "name": "hit-mid-3",
+   "kind": "mid",
+   "t": 97.65
+  },
+  {
+   "name": "hit-high-0",
+   "kind": "high",
+   "t": 50.5
+  },
+  {
+   "name": "hit-high-1",
+   "kind": "high",
+   "t": 44.52
+  },
+  {
+   "name": "hit-high-2",
+   "kind": "high",
+   "t": 52.52
+  },
+  {
+   "name": "hit-high-3",
+   "kind": "high",
+   "t": 58.53
+  }
+ ],
+ "tones": [
+  {
+   "name": "tone-0",
+   "midi": 40.5,
+   "dur": 1.0,
+   "t": 62.55
+  },
+  {
+   "name": "tone-1",
+   "midi": 40.3,
+   "dur": 0.95,
+   "t": 15.48
+  },
+  {
+   "name": "tone-2",
+   "midi": 42.4,
+   "dur": 0.7,
+   "t": 42.76
+  },
+  {
+   "name": "tone-3",
+   "midi": 47.1,
+   "dur": 0.8,
+   "t": 53.57
+  },
+  {
+   "name": "tone-4",
+   "midi": 52.3,
+   "dur": 0.75,
+   "t": 45.72
+  },
+  {
+   "name": "tone-5",
+   "midi": 50.0,
+   "dur": 0.55,
+   "t": 35.36
+  },
+  {
+   "name": "tone-6",
+   "midi": 57.0,
+   "dur": 1.0,
+   "t": 33.72
+  },
+  {
+   "name": "tone-7",
+   "midi": 59.0,
+   "dur": 0.55,
+   "t": 57.74
+  },
+  {
+   "name": "tone-8",
+   "midi": 62.0,
+   "dur": 0.7,
+   "t": 26.02
+  },
+  {
+   "name": "tone-9",
+   "midi": 71.0,
+   "dur": 0.38,
+   "t": 65.82
+  }
+ ],
+ "beds": [
+  {
+   "name": "bed-0",
+   "dur": 5.0,
+   "t": 8.0
+  },
+  {
+   "name": "bed-1",
+   "dur": 5.0,
+   "t": 22.0
+  }
+ ]
+}
