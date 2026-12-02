@@ -22,7 +22,7 @@ button,input{font:inherit;color:var(--ink)}
 #take{background:var(--water);color:#04203a;border:0}
 .speed{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 12px}
 .speed input{flex:1;accent-color:var(--water);height:34px}
-#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);width:min(330px,88vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 84px);transform:translateX(-50%);width:min(330px,88vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
 #sheet{position:fixed;inset:0;background:rgba(4,16,31,.97);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
 #sheet h1{margin:0;font-size:34px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
 #sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--water);color:#04203a;font-weight:700;font-size:20px;cursor:pointer}
@@ -46,16 +46,14 @@ body.screen #scr{display:flex}
  <div class="bottom">
   <button class="btn" id="take">I start with the drop</button>
   <div class="speed"><span>speed</span><input type="range" id="speed" min="0.3" max="2" step="0.1" value="1"><span id="speedV">1.0×</span></div>
-  <div class="row"><button class="btn" id="tapL">◀ Touch left</button><button class="btn" id="tapR">Touch right ▶</button></div>
  </div>
 </div>
 <div id="sheet">
  <h1>Corre la gota</h1>
  <p>A drop of water passed from hand to hand. Hold your phone flat. Tilt it gently to move the drop.</p>
- <p>To pass it, touch the side of your phone to a neighbour's. For a few seconds the two edges join into one pool, and the drop can slide across. It takes the colour of every hand it passes through. Bring it back to whoever started it to close the circle. Tilt too hard toward a closed edge and it spills.</p>
+ <p>Sit in a circle, in the order your phones tell you, with the phones side by side. Your left and right edges open onto your neighbours, so the drop can slide across. It takes the colour of every hand it passes through. Bring it back to whoever started it to close the circle. Tilt too hard toward a closed edge and it spills.</p>
  <p>The big screen is this link with <b>?screen</b>: it shows the crossings and the circle.</p>
  <label>Room <input type="text" id="room" value="circle" autocapitalize="off" autocomplete="off"></label>
- <label>Touch sensitivity <input type="range" id="sens" min="1" max="15" step="1" value="10"></label>
  <button class="go" id="start">Start</button>
  <p id="err"></p>
 </div>
@@ -72,7 +70,10 @@ const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_2
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
 const COLS=['#e85d4a','#3d6fd8','#f2c14e','#3fa66b','#8e5fd1','#e47fb0','#2bb3c0','#f08a3c'];
-const me={id:Math.random().toString(36).slice(2,8),col:COLS[Math.random()*COLS.length|0]};
+const me={id:Math.random().toString(36).slice(2,8),col:COLS[0],t:Date.now()};
+// the ring: phones in the order they joined; colour = place in the ring
+function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map(k=>({id:k,col:null}))
+ .map((o,i)=>(o.col=COLS[i%COLS.length],o.n=i+1,o))}
 const WIN=1300,OPEN=8000;let ch=null,room='circle';
 
 // ---------- realtime ----------
@@ -82,7 +83,7 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  ch=sb.channel('drop2-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
  Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
- ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,col:me.col});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
 
@@ -96,7 +97,7 @@ if(isScreen){document.body.classList.add('screen');
   events.forEach(e=>{const k=(now-e.t)/6000;if(e.type==='cross'&&pos[e.a]&&pos[e.b]){x.strokeStyle=e.col;x.globalAlpha=1-k;x.lineWidth=5;x.beginPath();x.moveTo(...pos[e.a]);x.lineTo(...pos[e.b]);x.stroke();x.globalAlpha=1}
    if(e.type==='home'&&pos[e.a]){[0,.25,.5].forEach(o=>{const kk=k-o;if(kk<0)return;x.strokeStyle=`rgba(150,215,250,${1-kk})`;x.lineWidth=3;x.beginPath();x.arc(...pos[e.a],34+kk*160,0,7);x.stroke()})}
    if(e.type==='spill'&&pos[e.a]){[0,.2,.4].forEach(o=>{const kk=k-o;if(kk<0)return;x.strokeStyle=`rgba(255,140,110,${1-kk})`;x.lineWidth=2;x.beginPath();x.arc(...pos[e.a],34+kk*120,0,7);x.stroke()})}});
-  ids.forEach(id=>{const[px,py]=pos[id];x.fillStyle=phones[id].col;x.beginPath();x.arc(px,py,26,0,7);x.fill();
+  ids.forEach(id=>{const[px,py]=pos[id];x.fillStyle=phones[id].col;x.beginPath();x.arc(px,py,26,0,7);x.fill();x.fillStyle='#04101f';x.font='700 20px "Fira Sans Condensed"';x.textAlign='center';x.textBaseline='middle';x.fillText(phones[id].n,px,py);
    if(id===holder){x.strokeStyle='#bfe6ff';x.lineWidth=4;x.beginPath();x.arc(px,py,38+Math.sin(now/220)*4,0,7);x.stroke()}});
   $('scrSub').textContent=`Room "${room}" · ${ids.length} phone${ids.length===1?'':'s'} · open ${location.origin+location.pathname}?room=${room} on the phones`+(state?' · '+state:'');
   requestAnimationFrame(draw)}
@@ -106,7 +107,7 @@ if(isScreen){document.body.classList.add('screen');
   home:p=>{holder=p.id;events.push({type:'home',a:p.id,t:performance.now()});state='the drop came home · the circle is closed'},
   spill:p=>{events.push({type:'spill',a:p.from,t:performance.now()});holder=null;state='the drop spilled · the circle is broken'}};
  $('newRound').onclick=()=>{const ids=Object.keys(phones);if(!ids.length)return;holder=ids[Math.random()*ids.length|0];state='a new drop';send('start',{id:holder})};
-  join($('room').value,h,st=>{const n={};for(const k in st)if(!st[k][0].screen)n[k]={col:st[k][0].col};phones=n});
+  join($('room').value,h,st=>{const n={};ringOrder(st).forEach(o=>n[o.id]={col:o.col,n:o.n});phones=n});
  draw();return}
 
 // =================== PHONE VIEW ===================
@@ -114,9 +115,9 @@ const cv=$('pond'),x=cv.getContext('2d');let W=0,H=0,dpr=1,wet=null,wg=null;
 function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
  wet=document.createElement('canvas');wet.width=W*dpr;wet.height=H*dpr;wg=wet.getContext('2d');wg.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
-let started=false,TH=6,lastBump=0,myLast=null,speed=1,tilt={x:0,y:0},drop=null,splash=[];
-const open={L:null,R:null}; // {id, until}
-const remote=[],ripples=[];
+let started=false,speed=1,tilt={x:0,y:0},drop=null,splash=[];
+const nb={L:null,R:null}; // neighbours in the ring: {id,col}
+const ripples=[];
 const SPILL=0.85;
 $('speed').oninput=e=>{speed=+e.target.value;$('speedV').textContent=speed.toFixed(1)+'×'};
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
@@ -135,15 +136,15 @@ function physics(){const d=drop;if(!d)return;
  d.tail[0].x=d.x;d.tail[0].y=d.y;d.tail.forEach((b,i)=>{if(!i)return;const a=d.tail[i-1];b.x+=(a.x-b.x)*0.18;b.y+=(a.y-b.y)*0.18});
  const m=d.R*0.8,now=Date.now(),sp2=SPILL*speed;
  [['L',d.x<m,-d.vx],['R',d.x>W-m,d.vx]].forEach(([side,hit,v])=>{if(!hit||!drop||d.lost)return;
-  const o=open[side];
-  if(o&&o.until>now){if((side==='L'&&d.x<0)||(side==='R'&&d.x>W)){cross(side,o.id)}}
+  const o=nb[side];
+  if(o){if((side==='L'&&d.x<0)||(side==='R'&&d.x>W)){cross(side,o.id)}}
   else if(v>sp2)spill(side==='L'?-1:1,0);else{d.x=side==='L'?m:W-m;d.vx*=-0.2}});
  if(!drop||d.lost)return;
  if(d.y<m+40){if(-d.vy>sp2)spill(0,-1);else{d.y=m+40;d.vy*=-0.2}}
  const bot=H-(document.querySelector('.bottom').offsetHeight||0)-m*0.3;if(d.y>bot){if(d.vy>sp2)spill(0,1);else{d.y=bot;d.vy*=-0.2}}
  // wet trail
  if(Math.hypot(d.vx,d.vy)>0.03){const gr=wg.createRadialGradient(d.x,d.y,0,d.x,d.y,d.R*0.85);gr.addColorStop(0,'rgba(95,175,235,0.06)');gr.addColorStop(1,'rgba(95,175,235,0)');wg.fillStyle=gr;wg.beginPath();wg.arc(d.x,d.y,d.R*0.85,0,7);wg.fill()}}
-function cross(side,toId){const d=drop;send('cross',{from:me.id,to:toId,y:d.y/H,v:Math.hypot(d.vx,d.vy),cols:d.cols,origin:d.origin});drop=null;ripple(side==='L'?0:W,d.y);say('The drop slid into your neighbour\'s hands.');updateButtons()}
+function cross(side,toId){const d=drop;send('cross',{from:me.id,to:toId,exit:side,y:d.y/H,v:Math.hypot(d.vx,d.vy),cols:d.cols,origin:d.origin});drop=null;ripple(side==='L'?0:W,d.y);say('The drop slid into your neighbour\'s hands.');updateButtons()}
 function spill(dx,dy){const d=drop;d.lost=true;d.vx=dx*1.6;d.vy=dy*1.6;
  splash=Array.from({length:18},()=>({x:d.x,y:d.y,vx:dx*2+(Math.random()-.5)*3,vy:dy*2+(Math.random()-.5)*3,r:2+Math.random()*5,t:performance.now()}));
  send('spill',{from:me.id});say('You spilled the drop. The circle is broken.');if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}
@@ -156,8 +157,9 @@ function step(){const now=performance.now();physics();
  x.drawImage(wet,0,0,W,H);
  x.strokeStyle='rgba(95,184,232,.07)';x.lineWidth=1;for(let i=0;i<14;i++){const y=(i+.5)/14*H;x.beginPath();x.moveTo(0,y+Math.sin(now/1100+i)*3);x.lineTo(W,y+Math.sin(now/1000+i+1)*3);x.stroke()}
  // open edges glow
- ['L','R'].forEach(s=>{const o=open[s];if(!o)return;const left=o.until-Date.now();if(left<=0){open[s]=null;return}const a=Math.min(1,left/1500)*.8,xx=s==='L'?0:W;
-  const gr=x.createLinearGradient(xx,0,s==='L'?36:W-36,0);gr.addColorStop(0,`rgba(95,184,232,${a})`);gr.addColorStop(1,'rgba(95,184,232,0)');x.fillStyle=gr;x.fillRect(s==='L'?0:W-36,0,36,H)});
+ ['L','R'].forEach(s=>{const o=nb[s];if(!o)return;const xx=s==='L'?0:W,a=.35+Math.sin(now/700)*.1;
+  const gr=x.createLinearGradient(xx,0,s==='L'?30:W-30,0);gr.addColorStop(0,o.col);gr.addColorStop(1,'rgba(4,16,31,0)');x.globalAlpha=a;x.fillStyle=gr;x.fillRect(s==='L'?0:W-30,0,30,H);x.globalAlpha=1;
+  x.save();x.translate(s==='L'?14:W-14,H*0.42);x.rotate(s==='L'?-Math.PI/2:Math.PI/2);x.fillStyle=o.col;x.font='600 13px "Fira Sans Condensed"';x.textAlign='center';x.fillText((s==='L'?'◀ ':'')+'#'+o.n+(s==='R'?' ▶':''),0,4);x.restore()});
  for(let i=ripples.length-1;i>=0;i--){const r=ripples[i],k=(now-r.t)/2400;if(k>1){ripples.splice(i,1);continue}[0,.2,.4].forEach(o=>{const kk=k-o;if(kk<0)return;x.strokeStyle=`rgba(150,210,245,${(1-kk)*.5})`;x.lineWidth=2;x.beginPath();x.arc(r.x,r.y,kk*Math.max(W,H)*.8,0,7);x.stroke()})}
  if(drop)drawDrop(drop,now);
  splash.forEach(p=>{const k=(now-p.t)/1400;if(k>1)return;p.x+=p.vx;p.y+=p.vy;p.vx*=.95;p.vy*=.95;x.fillStyle=`rgba(110,190,235,${.8*(1-k)})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});
@@ -175,7 +177,7 @@ function drawDrop(d,now){const t=d.tail;x.lineCap='round';x.lineJoin='round';
 
 function updateButtons(){$('take').style.display=(!drop||drop.home)&&!roundOn?'block':'none'}
 let roundOn=false;
-function takeDrop(){drop=newDrop([],[me.col],null,0,0,me.id);roundOn=true;send('hold',{id:me.id,cols:drop.cols});updateButtons();say('You have the drop. Tilt gently, touch a neighbour\'s side and pass it on.')}
+function takeDrop(){drop=newDrop([],[me.col],null,0,0,me.id);roundOn=true;send('hold',{id:me.id,cols:drop.cols});updateButtons();say('You have the drop. Tilt it gently toward a neighbour to pass it on.')}
 $('take').onclick=takeDrop;
 
 // ---------- the end: the drop comes home ----------
@@ -187,36 +189,24 @@ function comeHome(p,side){const n=(p.cols||[]).length;drop=newDrop([],p.cols||[]
 function onHome(p){roundOn=false;if(p.id!==me.id){drop=null;updateButtons();say('The drop came home. The circle is closed.')}}
 
 // ---------- start ----------
-const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
-$('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
- try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
-  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
-  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: the drop will not move and only the touch buttons will work.'}catch(e){}
- addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;updateButtons();
+$('start').onclick=async()=>{$('err').textContent='';
+ try{const asks=[];if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: the drop will not move. Reload and allow it.'}catch(e){}
+ $('sheet').style.display='none';started=true;updateButtons();
  say('Hold your phone flat. Wait for the drop, or tap "I start with the drop".');
- join($('room').value,{bump:onRemote,cross:onCross,start:p=>{roundOn=true;if(p.id===me.id)takeDrop();else{drop=null;updateButtons()}},hold:()=>{roundOn=true;updateButtons()},spill:()=>{roundOn=false;updateButtons()},home:onHome},
-  st=>{let n=0;screenHere=false;for(const k in st){if(st[k][0].screen)screenHere=true;else n++}$('here').textContent=`${n} phone${n===1?'':'s'} here`});
- $('who').innerHTML=`room "${$('room').value}" · your colour <span style="color:${me.col}">●</span>`;
+ join($('room').value,{cross:onCross,start:p=>{roundOn=true;if(p.id===me.id)takeDrop();else{drop=null;updateButtons()}},hold:()=>{roundOn=true;updateButtons()},spill:()=>{roundOn=false;updateButtons()},home:onHome},
+  onRing);
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
-function onCross(p){if(p.to!==me.id)return;const side=open.L&&open.L.id===p.from?'L':'R';
+function onRing(st){screenHere=Object.keys(st).some(k=>st[k][0].screen);const ring=ringOrder(st),n=ring.length,i=ring.findIndex(o=>o.id===me.id);
+ if(i<0)return;me.col=ring[i].col;nb.L=n>1?ring[(i-1+n)%n]:null;nb.R=n>1?ring[(i+1)%n]:null;
+ $('here').textContent=`${n} phone${n===1?'':'s'} in the circle`;
+ $('who').innerHTML=`room "${room}" · you are <b style="color:${me.col}">#${i+1}</b>`+(n>1?` · left #${nb.L.n} · right #${nb.R.n}`:' · waiting for others');
+ if(!roundOn&&!drop)say(n>1?`You are #${i+1}. Sit with #${nb.L.n} on your left and #${nb.R.n} on your right.`:'Waiting for other phones to join the circle…')}
+function onCross(p){if(p.to!==me.id)return;const side=p.exit==='R'?'L':'R';
  if(p.origin===me.id){comeHome(p,side);return}
  const cols=(p.cols||[]).slice();if(!cols.includes(me.col))cols.push(me.col);drop=newDrop([],cols,side,p.y,p.v,p.origin);roundOn=true;ripple(side==='L'?0:W,p.y*H);updateButtons();if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
  say('The drop slid into your hands. It carries your colour now. Pass it on.');send('hold',{id:me.id,cols:drop.cols})}
 
-// ---------- side touch detection (from Kezia's bump app) ----------
-let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
- const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
- const jerk=ax-prevAx;prevAx=ax;const now=performance.now();const side=Math.abs(ax)>=Math.max(ay,az)*.7;
- if((Math.abs(ax)>TH||Math.abs(jerk)>TH*1.6)&&side&&now-lastBump>700){lastBump=now;const dir=Math.abs(ax)>TH?ax:jerk;doBump(dir<0?'L':'R')}}
-// a knock on my RIGHT edge pushes me left: I am the LEFT one of the pair
-$('tapL').onclick=()=>doBump('R');$('tapR').onclick=()=>doBump('L');
-function doBump(role){if(!started)return;myLast={t:performance.now(),role};if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
- send('bump',{id:me.id,role});const now=performance.now();for(let i=remote.length-1;i>=0;i--)if(now-remote[i].t>WIN)remote.splice(i,1);
- const best=remote.sort((a,b)=>Math.abs(now-a.t)-Math.abs(now-b.t))[0];
- if(best){remote.splice(remote.indexOf(best),1);link(best.p,myLast.role)}}
-function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id){link(p,myLast.role)}else remote.push({p,t:now})}
-function link(p,myRole){myLast=null;let side;if(p.role!==myRole)side=myRole==='L'?'R':'L';else side=p.id<me.id?'L':'R';
- open[side]={id:p.id,until:Date.now()+OPEN};ripple(side==='L'?0:W,H/2);say(`Your ${side==='L'?'left':'right'} edge is joined to a neighbour for a few seconds.`)}
 
 requestAnimationFrame(step);
 })();
