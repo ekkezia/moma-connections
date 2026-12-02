@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#efe6d2">
+<title>Pass the brush · grounds and sound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#efe6d2;--panel:rgba(247,241,228,.93);--ink:#141210;--mute:#6f665c;--line:rgba(20,18,16,.2);--red:#d0281c;--blue:#1d4aa6;--yellow:#f3c21f;--green:#2e8b4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:var(--ink)}
+#tela{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:19px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;z-index:3}
+.btn{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:17px}
+.btn.main{background:var(--ink);color:var(--bg);border:0}
+#card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.35;display:none}
+#card .rule{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+#card canvas{width:44px;height:44px;flex:none}
+#card .read{color:var(--mute);font-style:italic;margin-top:4px}
+#timer{height:6px;border-radius:3px;background:rgba(20,18,16,.1);overflow:hidden;display:none}#timer i{display:block;height:100%;width:100%;background:var(--ink)}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);width:min(340px,90vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#sheet{position:fixed;inset:0;background:rgba(239,230,210,.98);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:36px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#f7f1e4;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sheet input[type=range]{width:150px;accent-color:var(--ink)}
+#err{color:#a3341f!important;font-size:14px!important}
+#gpick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#gpick button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:600;cursor:pointer}
+#gpick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+body.screen #phone,body.screen #sheet,body.screen #tela{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:18px 22px;gap:10px;z-index:2}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:15px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scr .bar .btn{padding:0 18px;min-height:44px;font-size:16px}
+#scr input{background:#f7f1e4;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:230px}
+#big{flex:1;width:100%;min-height:0}
+#cap{min-height:56px;font-size:20px;text-align:center;line-height:1.3}#cap small{display:block;color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="The shared painting"></canvas>
+<div id="phone">
+ <div class="top"><div><b>Pass the brush</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint">Hold your phone flat.</div>
+ <div class="bottom">
+  <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
+  <div id="gpick" role="group" aria-label="Ground for your panel"><button data-tex="paper">Paper</button><button data-tex="canvas">Canvas</button><button data-tex="burlap">Burlap</button><button data-tex="wash">Wash</button><button data-col="camera">Camera colour</button><button data-col="cream">Cream</button></div>
+  <button class="btn main" id="take">I start the painting</button>
+ </div>
+</div>
+<div id="sheet">
+ <h1>Pass the brush</h1>
+ <p>One brush for the whole room, and no fingers. Hold your phone flat.</p>
+ <p>The painting is spread across all the phones, side by side: each phone is one panel. When the brush reaches you, <b>tilt</b> to drag a line across your panel, and carry it over the edge into your neighbour's. <b>Shake</b> to drop a shape. <b>Spin</b> the phone flat to draw a spiral. Every time the brush crosses into the next phone, Claude reads what you drew and chooses the next person's colour and shape.</p>
+ <p>Before you start, choose the ground for your panel: paper, canvas, burlap or a wash. <b>Camera colour</b> takes one quick look around you and keeps only the colours (no picture is saved or sent).</p>
+ <p>Sit in a circle in the order your phones show. The painting is finished when the brush leaves the last phone. Then put the phones together to see it whole.</p>
+ <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
+ <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1>Pass the brush</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
+  <button class="btn" id="newP">New painting</button></div>
+ <canvas id="big"></canvas>
+ <div id="cap"></div>
+</div>
+<script>
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+const me={id:Math.random().toString(36).slice(2,8),t:Date.now()};
+const TW=600,TH=900,MAXN=8,WW=TW*MAXN,WH=TH;
+const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
+const SHAPES=['circle','triangle','star','crescent','eye','spiral','dots','comet'];
+const SIZES={small:26,medium:48,large:80};
+let ch=null,room='miro';
+
+// ---------- realtime ----------
+async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- grounds: each panel has its own texture and colour, drawn the same on every device ----------
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function toHSL([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h*360,s,l]}
+const hsla=(t,a)=>`hsla(${Math.round(t[0])},${Math.round(t[1]*100)}%,${Math.round(t[2]*100)}%,${a==null?1:a})`;
+const toneGround=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.32,s*.8+.04),Math.max(.68,Math.min(.9,.64+l*.28))]};
+const toneBlot=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.55,s+.12),Math.max(.5,Math.min(.72,.45+l*.3))]};
+const CREAM={stops:[[40,.42,.88],[38,.4,.86],[36,.38,.84]],blot:[30,.35,.7]};
+function defaultGround(){return{tex:'paper',...CREAM,seed:Math.random()*1e9|0,col:'cream'}}
+// paint one panel's ground into g at (X,0) size TW×TH
+function paintGround(g,X,gr){const R=rng(gr.seed);g.save();g.beginPath();g.rect(X,0,TW,TH);g.clip();
+ const L=g.createLinearGradient(0,0,0,TH);gr.stops.forEach((t,i)=>L.addColorStop(i/(gr.stops.length-1),hsla(t)));g.fillStyle=L;g.fillRect(X,0,TW,TH);
+ const dark=a=>`rgba(70,50,30,${a})`,lite=a=>`rgba(255,250,240,${a})`;
+ if(gr.tex==='paper'){for(let i=0;i<2600;i++){g.fillStyle=R()<.5?dark(R()*.07):lite(R()*.12);const sz=1+R()*2.2;g.fillRect(X+R()*TW,R()*TH,sz,sz)}
+  for(let i=0;i<40;i++){g.strokeStyle=dark(.035);g.lineWidth=.8;g.beginPath();const x0=X+R()*TW,y0=R()*TH;g.moveTo(x0,y0);g.quadraticCurveTo(x0+R()*30-15,y0+R()*30-15,x0+R()*50-25,y0+R()*50-25);g.stroke()}}
+ else if(gr.tex==='canvas'){for(let y=0;y<TH;y+=3){g.fillStyle=dark(.03+R()*.05);g.fillRect(X,y,TW,1.2)}for(let x=0;x<TW;x+=3){g.fillStyle=dark(.025+R()*.045);g.fillRect(X+x,0,1.2,TH)}
+  for(let i=0;i<900;i++){g.fillStyle=lite(R()*.18);g.fillRect(X+R()*TW,R()*TH,2,1)}}
+ else if(gr.tex==='burlap'){g.fillStyle='rgba(120,80,30,.10)';g.fillRect(X,0,TW,TH);
+  for(let y=0;y<TH;y+=8+R()*3){g.strokeStyle=dark(.08+R()*.1);g.lineWidth=2+R()*2.5;g.beginPath();g.moveTo(X,y);for(let x=0;x<=TW;x+=40)g.lineTo(X+x,y+R()*2.4-1.2);g.stroke()}
+  for(let x=0;x<TW;x+=8+R()*3){g.strokeStyle=dark(.06+R()*.09);g.lineWidth=2+R()*2;g.beginPath();g.moveTo(X+x,0);for(let y=0;y<=TH;y+=40)g.lineTo(X+x+R()*2.4-1.2,y);g.stroke()}
+  for(let i=0;i<700;i++){g.fillStyle=lite(.05+R()*.12);g.fillRect(X+R()*TW,R()*TH,3,3)}}
+ else if(gr.tex==='wash'){for(let k=0;k<7;k++){const cx=X+R()*TW,cy=R()*TH,rad=TW*(.25+R()*.6),G=g.createRadialGradient(cx,cy,0,cx,cy,rad);G.addColorStop(0,hsla(gr.blot,.16+R()*.1));G.addColorStop(1,hsla(gr.blot,0));g.fillStyle=G;g.fillRect(X,0,TW,TH)}
+  for(let k=0;k<9;k++){g.strokeStyle=hsla(gr.blot,.05+R()*.05);g.lineWidth=40+R()*80;g.lineCap='round';g.beginPath();const y=R()*TH;g.moveTo(X-40,y);g.bezierCurveTo(X+TW*.3,y+R()*120-60,X+TW*.7,y+R()*120-60,X+TW+40,y+R()*80-40);g.stroke()}
+  for(let i=0;i<1200;i++){g.fillStyle=dark(R()*.05);g.fillRect(X+R()*TW,R()*TH,1.5,1.5)}}
+ if(gr.tex!=='wash'){for(let k=0;k<2;k++){const cx=X+R()*TW,cy=R()*TH,rad=TW*(.4+R()*.5),G=g.createRadialGradient(cx,cy,0,cx,cy,rad);G.addColorStop(0,hsla(gr.blot,.12));G.addColorStop(1,hsla(gr.blot,0));g.fillStyle=G;g.fillRect(X,0,TW,TH)}}
+ // a soft darker edge, like paint thinning at the border
+ const V=g.createRadialGradient(X+TW/2,TH/2,TW*.45,X+TW/2,TH/2,TH*.75);V.addColorStop(0,'rgba(60,40,20,0)');V.addColorStop(1,'rgba(60,40,20,.13)');g.fillStyle=V;g.fillRect(X,0,TW,TH);g.restore()}
+const ground=document.createElement('canvas');ground.width=WW;ground.height=WH;const gg=ground.getContext('2d');const grounds={};
+function setGround(t,gr){grounds[t]=gr;paintGround(gg,t*TW,gr)}
+for(let t=0;t<MAXN;t++)setGround(t,{...defaultGround(),seed:1000+t});
+async function sampleCamera(){let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:320},height:{ideal:240}},audio:false});
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,700));
+  const k=document.createElement('canvas');k.width=4;k.height=9;const kx=k.getContext('2d',{willReadFrequently:true});kx.drawImage(v,0,0,4,9);const d=kx.getImageData(0,0,4,9).data;
+  const band=(r0,r1)=>{let a=[0,0,0],n=0;for(let y=r0;y<r1;y++)for(let x=0;x<4;x++){const i=(y*4+x)*4;a[0]+=d[i];a[1]+=d[i+1];a[2]+=d[i+2];n++}return a.map(v=>v/n)};
+  let best=null,bs=-1;for(let i=0;i<d.length;i+=4){const c=[d[i],d[i+1],d[i+2]],[,sat,l]=toHSL(c),sc=sat*(1-Math.abs(l-.5));if(sc>bs){bs=sc;best=c}}
+  return{stops:[band(0,3),band(3,6),band(6,9)].map(toneGround),blot:toneBlot(best)}}catch(e){return null}finally{if(stream)stream.getTracks().forEach(t=>t.stop())}}
+
+// ---------- sound: organic, close to the hand (wood, paper, breath), not game beeps ----------
+const SND=(()=>{let A=null,M=null,brushG=null,brushF=null,rv=null;
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=12;c.ratio.value=4;M=A.createGain();M.gain.value=1.3;
+   // a small room: a short noise-burst impulse response, so sounds sit in a space instead of in a speaker
+   const len=A.sampleRate*.9,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+   rv=A.createConvolver();rv.buffer=ir;const wet=A.createGain();wet.gain.value=.22;M.connect(c);M.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination)}catch(e){}}
+  if(A&&A.state==='suspended')A.resume();return A}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+ let NB=null;function noiseBuf(){if(!NB){NB=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=w*.6+b*3}}return NB} // mix of white and brown: less hiss, more body
+ // one burst of filtered noise: the building block for taps, rubs and breath
+ function burst({t=0,dur=.05,f=1500,q=6,vol=.6,f1=0,atk=.002,type='bandpass'}){const a=ctx();if(!a)return;const t0=a.currentTime+t,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=noiseBuf();bp.type=type;bp.frequency.setValueAtTime(f,t0);if(f1)bp.frequency.exponentialRampToValueAtTime(f1,t0+dur);bp.Q.value=q;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+atk);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(bp);bp.connect(g);g.connect(M);s.start(t0,Math.random()*1.5);s.stop(t0+dur+.05)}
+ // a tap on wood: a resonant click plus a little body
+ function tap(t,f,vol){burst({t,dur:.045,f,q:14,vol});burst({t,dur:.09,f:f*.32,q:4,vol:vol*.55});burst({t,dur:.012,f:4200,q:1,vol:vol*.4})}
+ const J=(v,k)=>v*(1-k+Math.random()*2*k); // jitter, so nothing repeats exactly
+ return{unlock,
+  // shake → a shape lands: a knock whose pitch follows the size; a constellation is a small rattle
+  shape(r,shape){const f=J(2400-Math.min(70,r||40)*22,.12);if(shape==='dots'){for(let i=0;i<9;i++)tap(i*J(.045,.5),J(2600,.25),.35)}else{tap(0,f,.9);if(Math.random()<.5)tap(J(.07,.3),f*J(1.15,.05),.35)}},
+  // spin → a spiral: a breathy whistle that rises, like air over a bottle
+  spiral(){const a=ctx();if(!a)return;const t0=a.currentTime,o=a.createOscillator(),og=a.createGain(),lfo=a.createOscillator(),lg=a.createGain(),f0=J(950,.08);
+   o.type='sine';o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f0*2,t0+.75);lfo.frequency.value=J(6,.2);lg.gain.value=14;lfo.connect(lg);lg.connect(o.frequency);
+   og.gain.setValueAtTime(0,t0);og.gain.linearRampToValueAtTime(.16,t0+.12);og.gain.linearRampToValueAtTime(.12,t0+.6);og.gain.exponentialRampToValueAtTime(.0001,t0+.95);o.connect(og);og.connect(M);o.start(t0);lfo.start(t0);o.stop(t0+1);lfo.stop(t0+1);
+   burst({dur:.95,f:f0,f1:f0*2,q:9,vol:.45,atk:.12})},
+  // the brush crosses to the next phone: one long breath out
+  cross(){burst({dur:.7,f:380,f1:2600,q:1.4,vol:.7,atk:.18});burst({t:.05,dur:.5,f:5200,q:.8,vol:.12,atk:.15})},
+  // the brush arrives in your panel: two quiet knocks, like someone at the door
+  arrive(){tap(0,J(1300,.05),.7);tap(.16,J(1150,.05),.5)},
+  // finished: a shaker that slows down and settles
+  end(){let t=0;for(let i=0;i<26;i++){t+=.035+i*i*.0007;tap(t,J(3000,.3),.3*(1-i/30))}burst({t:t+.05,dur:1.4,f:180,q:2,vol:.5,atk:.05})},
+  // tilting the brush: the rub of bristles on paper, driven by speed (continuous, grainy)
+  brush(speed){const a=A;if(!a)return;if(!brushG){try{const s=a.createBufferSource();s.buffer=noiseBuf();s.loop=true;brushF=a.createBiquadFilter();brushF.type='bandpass';brushF.Q.value=.9;brushF.frequency.value=1800;
+    const am=a.createGain(),lfo=a.createBufferSource(),lf=a.createBiquadFilter();lfo.buffer=noiseBuf();lfo.loop=true;lf.type='lowpass';lf.frequency.value=14;lfo.connect(lf);lf.connect(am.gain); // grain: the rub flutters a little
+    brushG=a.createGain();brushG.gain.value=0;s.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();lfo.start()}catch(e){return}}
+   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*.55,a.currentTime,.05);brushF.frequency.setTargetAtTime(900+v*2200,a.currentTime,.08)}}})();
+
+// ---------- the painting (same on every device) ----------
+const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;const pg=paint.getContext('2d');
+function clearPaint(){pg.clearRect(0,0,WW,WH)}
+clearPaint();
+const lastPt={};
+function drawPts(sid,pts,w){if(!pts.length)return;pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
+ const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
+function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=4;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
+ const seed=o.rot||1;
+ switch(o.shape){
+  case 'circle':g.beginPath();g.arc(0,0,r,0,7);g.fill();break;
+  case 'triangle':g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
+  case 'star':g.strokeStyle=c;g.lineWidth=Math.max(4,r*.09);for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
+  case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
+  case 'eye':g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
+   g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
+  case 'spiral':g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
+   g.beginPath();g.arc(0,0,Math.max(5,r*.16),0,7);g.fill();break;
+  case 'dots':for(let i=0;i<9;i++){const a=seed*7+i*2.4,d=r*(.25+((i*37)%10)/13);g.fillStyle=i===4?c:PAL.black;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,i===4?r*.22:Math.max(3,r*.08),0,7);g.fill()}break;
+  case 'comet':g.beginPath();g.arc(0,0,r*.45,0,7);g.fill();g.lineWidth=3;[-.25,0,.25].forEach(k=>{g.beginPath();g.moveTo(-r*.5,r*k*.6);g.lineTo(-r*2,r*k*1.6);g.stroke()});break;
+ }
+ g.restore()}
+let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
+function onOp(o){cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
+ if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);pg.restore()}}
+let cursor={x:TW/2,y:TH/2};
+// draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
+function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
+ const s=Math.min((cw-pad*2-g*(n-1))/(TW*n),(chh-pad*2)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
+ for(let i=0;i<n;i++){const px=ox+i*(TW*s+g);x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14;x.drawImage(ground,(a+i)*TW,0,TW,TH,px,oy,TW*s,TH*s);x.restore();x.drawImage(paint,(a+i)*TW,0,TW,TH,px,oy,TW*s,TH*s);
+  if(showCursor){const t=Math.floor(cursor.x/TW);if(t===a+i){const cx=px+(cursor.x-t*TW)*s,cy=oy+cursor.y*s;x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(cx,cy,10+Math.sin(performance.now()/200)*2,0,7);x.stroke()}}}
+ return{s,ox,oy}}
+function ruleText(r){return r?`Shake → a ${r.size} ${r.color} ${r.shape==='dots'?'constellation':r.shape}`:''}
+function swatch(cv,r){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);if(!r)return;stamp(g,{shape:r.shape,color:r.color,r:r.shape==='comet'?20:30,x:r.shape==='comet'?58:44,y:44,rot:0})}
+function localRule(){const p=Object.keys(PAL);return{shape:SHAPES[Math.random()*SHAPES.length|0],color:p[Math.random()*p.length|0],size:['small','medium','large'][Math.random()*3|0],reading:''}}
+function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.shape:'circle',color:PAL[r.color]?r.color:'red',size:SIZES[r.size]?r.size:'medium',reading:String(r.reading||'').slice(0,160)}}
+
+// =================== SCREEN VIEW ===================
+if(isScreen){document.body.classList.add('screen');
+ const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=false;
+ // during the round the big screen shows only empty panels and who holds the brush: nobody sees the painting until the phones come together
+ function hidden(x,cw,chh){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,ring.length),g=12,s=Math.min((cw-12-g*(n-1))/(TW*n),(chh-12)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
+  ring.forEach((o,i)=>{const px=ox+i*(TW*s+g),on=o.id===holder;x.fillStyle=on?'#efe6d2':'#ddd1b8';x.fillRect(px,oy,TW*s,TH*s);
+   x.fillStyle=on?PAL.black:'rgba(20,18,16,.35)';x.font=`700 ${Math.round(60*s*2)}px "Fira Sans Condensed"`;x.textAlign='center';x.textBaseline='middle';x.fillText('#'+o.n,px+TW*s/2,oy+TH*s/2);
+   if(on){x.font=`500 ${Math.round(28*s*2)}px "Fira Sans Condensed"`;x.fillText('painting…',px+TW*s/2,oy+TH*s/2+70*s*2)}})}
+ try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
+ const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
+ function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
+  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,6,false,0,Math.max(1,ring.length),12);else hidden(x,cv.clientWidth,cv.clientHeight);
+  const h=ring.find(o=>o.id===holder);
+  $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
+  requestAnimationFrame(draw)}
+ function snapshot(){const n=Math.max(1,ring.length),c=document.createElement('canvas');c.width=Math.min(1400,n*300);c.height=Math.round(c.width/n*TH/TW);{const cg=c.getContext('2d');cg.drawImage(ground,0,0,n*TW,TH,0,0,c.width,c.height);cg.drawImage(paint,0,0,n*TW,TH,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.75).split(',')[1]}
+ async function ask(text){const key=keyOk();if(!key)return null;
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:300,system:'You are a painter working with a circle of people who paint with their bodies, in the spirit of Joan Miró: a painted ground (each panel ground chosen by its painter), thin black lines, flat red, blue, yellow, green and black shapes, stars, moons, eyes, birds, ladders. Never copy a specific artwork. Answer only with one JSON object, no other text.',
+   messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:snapshot()}},{type:'text',text}]}]})});
+   const j=await r.json();if(!r.ok){state='Claude: '+(j.error&&j.error.message||r.status);return null}
+   const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){state='Claude could not answer ('+(e.message||e)+')';return null}}
+ async function onTurn(p){holder=p.to;turns=p.n;if(!p.from)return;
+  const who=ring.find(o=>o.id===p.from),nxt=ring.find(o=>o.id===p.to),s=p.summary||{};
+  state=`Claude is reading #${who?who.n:'?'}'s turn…`;$('cap').innerHTML='<small>Claude is looking…</small>';
+  const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. The painting is a strip of ${ring.length} panels side by side, one per phone; #${who?who.n:'?'} painted panel ${who?who.n:'?'} from the left, and the brush has just crossed into panel ${nxt?nxt.n:'?'}. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
+  if(r&&holder===p.to){send('rule',{for:p.to,...r});state=`#${nxt?nxt.n:'?'} has ${ruleText(r)}`;$('cap').innerHTML=`“${esc(r.reading)}”<small>Claude, on #${who?who.n:'?'}'s marks · next: ${esc(ruleText(r))}</small>`}
+  else if(!r){$('cap').innerHTML='';state=state.startsWith('Claude')&&!state.startsWith('Claude is')?state:''}}
+ async function onDone(){holder=null;state='the brush crossed every phone';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
+  const r=await ask('The brush has crossed every phone and the painting, a strip of '+ring.length+' panels, is finished. Give it a title in the spirit of Miró\'s long poetic titles (max 14 words), and one sentence (max 20 words) on what the group made together. JSON keys: title, line.');
+  const title=r&&r.title?String(r.title).slice(0,140):'Painting for many hands',line=r&&r.line?String(r.line).slice(0,200):'';
+  send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small> <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>`;state='finished';
+  $('showB').onclick=()=>{shown=true;$('showB').remove()}}
+ const h={pts:onOp,stamp:o=>{onOp(o);SND.shape(o.r,o.shape)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from)SND.cross();onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=false;$('cap').innerHTML=''}};
+ addEventListener('pointerdown',()=>SND.unlock(),{once:true});
+ $('newP').onclick=()=>{SND.unlock();if(!ring.length){state='no phones yet';return}clearPaint();shown=false;send('clear',{});$('cap').innerHTML='';const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2]};send('turn',p);onTurn(p);state='a new painting'};
+ join($('room').value,h,st=>{ring=ringOrder(st)});draw();return}
+
+// =================== PHONE VIEW ===================
+const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+let ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0;
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
+// keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
+const keys={};addEventListener('keydown',e=>{keys[e.key]=1;if(e.key===' ')shake();if(e.key==='s')spin()});addEventListener('keyup',e=>{keys[e.key]=0});
+function onMotion(e){const now=performance.now();let a=e.acceleration,m;
+ if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);else{const g=e.accelerationIncludingGravity||{x:0,y:0,z:0};m=Math.abs(Math.hypot(g.x||0,g.y||0,g.z||0)-9.81)}
+ if(m>SHK&&now-lastShake>850){lastShake=now;muteTilt=now+350;shake()}
+ const rr=e.rotationRate;if(rr&&rr.alpha!=null&&Math.abs(rr.alpha)>220){spinCount++;if(spinCount>4&&now-lastSpin>1300){lastSpin=now;spinCount=0;spin()}}else spinCount=Math.max(0,spinCount-1)}
+function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
+function shake(){if(!holding)return;const r=rule||localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
+ emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2});summary.shapes++;SND.shape(R,r.shape);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
+function spin(){if(!holding)return;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
+function move(){if(!holding){SND.brush(0);return}const now=performance.now();
+ let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
+ if(now<muteTilt){tx=0;ty=0}
+ const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
+ vel.x=(vel.x+tx*.55)*.9;vel.y=(vel.y+ty*.55)*.9;const sp=Math.hypot(vel.x,vel.y),max=5;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
+ const x0=(myN-1)*TW;let nx=cursor.x+vel.x;const ny=Math.max(8,Math.min(TH-8,cursor.y+vel.y));
+ if(nx>=x0+TW){cursor.x=x0+TW;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
+ if(nx<=x0){if(myN>1){cursor.x=x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=x0+8;vel.x*=-.3}
+ if(sp>.35){if(!sid){sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
+  cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];drawPts(sid,[p],4);buf.push(p);still=0}
+ else if(sid&&++still>20){flush(true);sid=null}
+ SND.brush(sid&&sp>.35?sp:0);flush(false)}
+function step(){move();const a=Math.max(0,myN-1),f=drawView(x,W,H,10,holding||Math.floor(cursor.x/TW)===a,a,a+1);
+ // the edges: who is on the other side
+ x.font='600 13px "Fira Sans Condensed"';x.fillStyle='rgba(20,18,16,.55)';x.textAlign='center';
+ const n=ring.length,mid=f.oy+TH*f.s/2;
+ if(myN){x.save();x.translate(f.ox+10,mid);x.rotate(-Math.PI/2);x.fillText(myN>1?'◀ #'+(myN-1):'',0,0);x.restore();
+  x.save();x.translate(f.ox+TW*f.s-10,mid);x.rotate(Math.PI/2);x.fillText(myN<n?'#'+(myN+1)+' ▶':'the end ▶',0,0);x.restore()}
+ requestAnimationFrame(step)}
+
+function showRule(){$('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
+function updateButtons(){$('take').style.display=!roundOn?'block':'none';$('gpick').style.display=holding||!roundOn?'flex':'none';showRule()}
+function onTurn(p){roundOn=true;if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
+  if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
+  say((p.from?'The brush crossed into your panel. ':'You start. ')+'Tilt to draw, shake for a shape, spin for a spiral. Carry it over the right edge to pass it on.')}
+ else{holding=false;const h=ring.find(o=>o.id===p.to);say(h?`#${h.n} has the brush.`:'Someone else has the brush.')}
+ updateButtons()}
+function cross(dir){if(!holding)return;SND.brush(0);SND.cross();flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
+ const i=myN-1,t=dir==='R'?i+1:i-1;
+ if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
+ else{const p={from:me.id,to:ring[t].id,n:turnN+1,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary};send('turn',p);onTurn(p)}
+ if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+ updateButtons()}
+function onEnd(p,local){holding=false;if(p.title||local)SND.end();roundOn=false;updateButtons();
+ say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together in order, #1 to #'+ring.length+', to see it whole.')}
+$('take').onclick=()=>{clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2]};send('turn',p);onTurn(p)};
+let myGround=null;
+function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
+function markPick(){document.querySelectorAll('#gpick button').forEach(b=>b.setAttribute('aria-pressed',String(!!myGround&&(b.dataset.tex===myGround.tex||b.dataset.col===myGround.col))))}
+async function useCamera(){say('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',seed:Math.random()*1e9|0};say('')}else{say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround();markPick()}
+document.querySelectorAll('#gpick button').forEach(b=>b.onclick=()=>{SND.unlock();SND.arrive();if(b.dataset.tex){myGround={...myGround,tex:b.dataset.tex,seed:Math.random()*1e9|0};sendGround();markPick()}else if(b.dataset.col==='camera')useCamera();else{myGround={...myGround,...CREAM,col:'cream'};sendGround();markPick()}});
+$('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
+function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;onlyPanel=i;nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+ sendGround();
+ $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
+ $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
+ if(!roundOn)say(n>1?`You are panel #${myN}. Sit in a row from #1 to #${n}, phones side by side.`:'Waiting for other phones to join…')}
+$('start').onclick=async()=>{SND.unlock();myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';updateButtons();
+ join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,rule:p=>{if(p.for===me.id&&holding){rule=cleanRule(p);showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
+  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),clear:()=>clearPaint(),ground:p=>setGround(p.t,p.g)},onRing);
+ markPick();useCamera();
+ if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
