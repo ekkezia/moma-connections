@@ -131,21 +131,29 @@ function hsl2rgb([h,s,l]){h/=360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,
 const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),smooth=k=>k*k*(3-2*k);
 function stopAt(gr,v){const st=gr.stops.map(hsl2rgb),p=v*(st.length-1),i=Math.min(st.length-2,Math.floor(p));return lerp(st[i],st[i+1],p-i)}
 // a panel's ground: its own camera colour in the middle, fading half-way into each neighbour's at the seams (both sides meet on the same colour)
-const FIELD=document.createElement('canvas');FIELD.width=24;FIELD.height=36;const fx=FIELD.getContext('2d');
-function paintGround(g,X,gr,t){const L=grounds[t-1],Rn=grounds[t+1],img=fx.createImageData(24,36);
- for(let yy=0;yy<36;yy++){const v=yy/35,own=stopAt(gr,v),lc=L&&L.real?lerp(stopAt(L,v),own,.5):own,rc=Rn&&Rn.real?lerp(stopAt(Rn,v),own,.5):own;
-  for(let xx=0;xx<24;xx++){const u=xx/23,c=u<.5?lerp(lc,own,smooth(u*2)):lerp(own,rc,smooth((u-.5)*2)),i=(yy*24+xx)*4;img.data[i]=c[0];img.data[i+1]=c[1];img.data[i+2]=c[2];img.data[i+3]=255}}
- fx.putImageData(img,0,0);g.save();g.beginPath();g.rect(X,0,TW,TH);g.clip();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(FIELD,.5,.5,23,35,X,0,TW,TH);
+const FIELD=document.createElement('canvas');FIELD.width=48;FIELD.height=36;const fx=FIELD.getContext('2d');
+// ONE colour field across the whole strip: each phone's colour sits at the centre of its panel and everything between is a smooth blend.
+// A pixel's colour depends only on where it is in the row, so both sides of every seam are the same colour by construction.
+let NPANELS=MAXN; // set from the ring: only phones that are really here count
+function fieldAt(gx,v){const pts=[];for(let k=0;k<NPANELS;k++)if(grounds[k]&&grounds[k].real)pts.push(k);
+ if(!pts.length){const k=Math.max(0,Math.min(MAXN-1,Math.floor(gx/TW)));return stopAt(grounds[k],v)}
+ const p=gx/TW-.5;if(p<=pts[0])return stopAt(grounds[pts[0]],v);if(p>=pts[pts.length-1])return stopAt(grounds[pts[pts.length-1]],v);
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(p>=a&&p<=b)return lerp(stopAt(grounds[a],v),stopAt(grounds[b],v),smooth((p-a)/(b-a)))}return stopAt(grounds[pts[0]],v)}
+function paintGround(g,X,gr,t){const img=fx.createImageData(48,36);
+ for(let yy=0;yy<36;yy++){const v=yy/35;for(let xx=0;xx<48;xx++){const c=fieldAt(t*TW+xx/47*TW,v),i=(yy*48+xx)*4;img.data[i]=c[0];img.data[i+1]=c[1];img.data[i+2]=c[2];img.data[i+3]=255}}
+ fx.putImageData(img,0,0);g.save();g.beginPath();g.rect(X,0,TW,TH);g.clip();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(FIELD,.5,.5,47,35,X,0,TW,TH);
  // paper: a soft blot of the most vivid colour it saw, then fine grain
  const R=rng(gr.seed+7),dark=a=>`rgba(70,50,30,${a})`,lite=a=>`rgba(255,250,240,${a})`;
  // soft blots of each painter's most vivid colour; a blot near a seam carries on into the neighbour's panel, so the edges stay continuous
- for(const k of [t-1,t,t+1]){const G0=grounds[k];if(!G0||(k!==t&&!G0.real))continue;const RB=rng(G0.seed);
+ for(const k of [t-1,t,t+1]){const G0=grounds[k];if(!G0||k<0||k>=NPANELS||(k!==t&&!G0.real))continue;const RB=rng(G0.seed);
   for(let q=0;q<2;q++){const cx=X+(k-t)*TW+TW*(.2+RB()*.6),cy=TH*(.15+RB()*.7),rad=TW*(.3+RB()*.35),G=g.createRadialGradient(cx,cy,0,cx,cy,rad);G.addColorStop(0,hsla(G0.blot,.1));G.addColorStop(1,hsla(G0.blot,0));g.fillStyle=G;g.fillRect(X,0,TW,TH)}}
  for(let i=0;i<2600;i++){g.fillStyle=R()<.5?dark(R()*.07):lite(R()*.12);const sz=1+R()*2.2;g.fillRect(X+R()*TW,R()*TH,sz,sz)}
  for(let i=0;i<40;i++){g.strokeStyle=dark(.035);g.lineWidth=.8;g.beginPath();const x0=X+R()*TW,y0=R()*TH;g.moveTo(x0,y0);g.quadraticCurveTo(x0+R()*30-15,y0+R()*30-15,x0+R()*50-25,y0+R()*50-25);g.stroke()}
  g.restore()}
 const ground=document.createElement('canvas');ground.width=WW;ground.height=WH;const gg=ground.getContext('2d');const grounds={};
-function setGround(t,gr){grounds[t]=gr;for(const k of [t-1,t,t+1])if(grounds[k])paintGround(gg,k*TW,grounds[k],k)}
+function repaintGrounds(){for(let k=0;k<MAXN;k++)if(grounds[k])paintGround(gg,k*TW,grounds[k],k)}
+function setGround(t,gr){grounds[t]=gr;repaintGrounds()}
+function setPanels(n){n=Math.max(1,n||1);if(n!==NPANELS){NPANELS=n;repaintGrounds()}}
 for(let t=0;t<MAXN;t++)grounds[t]={...defaultGround(),seed:1000+t};for(let t=0;t<MAXN;t++)paintGround(gg,t*TW,grounds[t],t);
 async function sampleCamera(){let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:320},height:{ideal:240}},audio:false});
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,700));
@@ -442,7 +450,7 @@ if(isScreen){document.body.classList.add('screen');
  $('fsB').onclick=()=>setFull(true);$('fsX').onclick=()=>setFull(false);cv.ondblclick=()=>setFull(!document.body.classList.contains('scrfull'));
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('scrfull')});if(qs.has('full'))document.body.classList.add('scrfull');
  $('newP').onclick=()=>{SND.unlock();if(!ring.length){state='no phones yet';return}if(R)stopReplay();clearPaint();shown=$('live').checked;send('clear',{});$('cap').innerHTML='';recStart();const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2]};send('turn',p);recAdd('turn',p);onTurn(p);state='a new painting'};
- join($('room').value,h,st=>{ring=ringOrder(st)});draw();return}
+ join($('room').value,h,st=>{ring=ringOrder(st);setPanels(ring.length)});draw();return}
 
 // =================== PHONE VIEW ===================
 const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
@@ -539,7 +547,7 @@ let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1; /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1; /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
