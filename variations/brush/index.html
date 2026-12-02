@@ -137,8 +137,10 @@ function paintGround(g,X,gr,t){const L=grounds[t-1],Rn=grounds[t+1],img=fx.creat
   for(let xx=0;xx<24;xx++){const u=xx/23,c=u<.5?lerp(lc,own,smooth(u*2)):lerp(own,rc,smooth((u-.5)*2)),i=(yy*24+xx)*4;img.data[i]=c[0];img.data[i+1]=c[1];img.data[i+2]=c[2];img.data[i+3]=255}}
  fx.putImageData(img,0,0);g.save();g.beginPath();g.rect(X,0,TW,TH);g.clip();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(FIELD,.5,.5,23,35,X,0,TW,TH);
  // paper: a soft blot of the most vivid colour it saw, then fine grain
- const R=rng(gr.seed),dark=a=>`rgba(70,50,30,${a})`,lite=a=>`rgba(255,250,240,${a})`;
- for(let k=0;k<2;k++){const cx=X+TW*(.2+R()*.6),cy=TH*(.15+R()*.7),rad=TW*(.3+R()*.35),G=g.createRadialGradient(cx,cy,0,cx,cy,rad);G.addColorStop(0,hsla(gr.blot,.1));G.addColorStop(1,hsla(gr.blot,0));g.fillStyle=G;g.fillRect(X,0,TW,TH)}
+ const R=rng(gr.seed+7),dark=a=>`rgba(70,50,30,${a})`,lite=a=>`rgba(255,250,240,${a})`;
+ // soft blots of each painter's most vivid colour; a blot near a seam carries on into the neighbour's panel, so the edges stay continuous
+ for(const k of [t-1,t,t+1]){const G0=grounds[k];if(!G0||(k!==t&&!G0.real))continue;const RB=rng(G0.seed);
+  for(let q=0;q<2;q++){const cx=X+(k-t)*TW+TW*(.2+RB()*.6),cy=TH*(.15+RB()*.7),rad=TW*(.3+RB()*.35),G=g.createRadialGradient(cx,cy,0,cx,cy,rad);G.addColorStop(0,hsla(G0.blot,.1));G.addColorStop(1,hsla(G0.blot,0));g.fillStyle=G;g.fillRect(X,0,TW,TH)}}
  for(let i=0;i<2600;i++){g.fillStyle=R()<.5?dark(R()*.07):lite(R()*.12);const sz=1+R()*2.2;g.fillRect(X+R()*TW,R()*TH,sz,sz)}
  for(let i=0;i<40;i++){g.strokeStyle=dark(.035);g.lineWidth=.8;g.beginPath();const x0=X+R()*TW,y0=R()*TH;g.moveTo(x0,y0);g.quadraticCurveTo(x0+R()*30-15,y0+R()*30-15,x0+R()*50-25,y0+R()*50-25);g.stroke()}
  g.restore()}
@@ -362,7 +364,8 @@ let cursor={x:TW/2,y:TH/2};
 // draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
 function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
  const s=Math.min((cw-pad*2-g*(n-1))/(TW*n),(chh-pad*2)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
- for(let i=0;i<n;i++){const px=ox+i*(TW*s+g);x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14;x.drawImage(ground,(a+i)*TW,0,TW,TH,px,oy,TW*s,TH*s);x.restore();x.drawImage(paint,(a+i)*TW,0,TW,TH,px,oy,TW*s,TH*s);
+ if(!g){x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14;x.fillStyle='#e4d9c2';x.fillRect(ox,oy,TW*n*s,TH*s);x.restore()}
+ for(let i=0;i<n;i++){const px=ox+i*(TW*s+g);if(g){x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14}x.drawImage(ground,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);if(g)x.restore();x.drawImage(paint,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);
   if(showCursor){const t=Math.floor(cursor.x/TW);if(t===a+i){const cx=px+(cursor.x-t*TW)*s,cy=oy+cursor.y*s;x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(cx,cy,10+Math.sin(performance.now()/200)*2,0,7);x.stroke()}}}
  return{s,ox,oy}}
 function ruleText(r){return r?`Shake → a ${r.size} ${r.color} ${r.shape==='dots'?'constellation':r.shape}`:''}
@@ -381,7 +384,7 @@ if(isScreen){document.body.classList.add('screen');
  try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
  const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
  function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
-  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder,0,Math.max(1,ring.length),document.body.classList.contains('scrfull')?6:12);else hidden(x,cv.clientWidth,cv.clientHeight);
+  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder,0,Math.max(1,ring.length),0);else hidden(x,cv.clientWidth,cv.clientHeight);
   const h=ring.find(o=>o.id===holder);
   $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
   requestAnimationFrame(draw)}
