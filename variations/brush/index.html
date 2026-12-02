@@ -57,7 +57,7 @@ body.screen #scr{display:flex}
  <p>One brush for the whole room, and no fingers. Hold your phone flat.</p>
  <p>The painting is spread across all the phones, side by side: each phone is one panel. When the brush reaches you, <b>tilt</b> to drag a line across your panel, and carry it over the edge into your neighbour's. <b>Shake</b> to drop a shape. <b>Spin</b> the phone flat to draw a spiral. Every time the brush crosses into the next phone, Claude reads what you drew and chooses the next person's colour and shape.</p>
  <p>When you start, your camera takes one quick look around you and keeps only the colours (no picture is saved or sent). That colour becomes your panel's ground, and it fades into your neighbours' colours at the edges, so the whole row is one gradient.</p>
- <p class="mute" style="font-size:13px">Instrument sounds: FluidR3 GM soundfont by Frank Wen (MIT licence), via gleitz/midi-js-soundfonts.</p>
+ <p class="mute" style="font-size:13px">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
  <p>Sit in a circle in the order your phones show. The painting is finished when the brush leaves the last phone. Then put the phones together to see it whole.</p>
  <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
  <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
@@ -132,7 +132,7 @@ async function sampleCamera(){let stream=null;try{stream=await navigator.mediaDe
   let best=null,bs=-1;for(let i=0;i<d.length;i+=4){const c=[d[i],d[i+1],d[i+2]],[,sat,l]=toHSL(c),sc=sat*(1-Math.abs(l-.5));if(sc>bs){bs=sc;best=c}}
   return{stops:[band(0,3),band(3,6),band(6,9)].map(toneGround),blot:toneBlot(best)}}catch(e){return null}finally{if(stream)stream.getTracks().forEach(t=>t.stop())}}
 
-// ---------- sound: a quiet jazz combo made of real recorded notes (FluidR3 GM samples, MIT licence) ----------
+// ---------- sound: a quiet jazz combo made of real recorded notes (MusyngKite samples, CC BY-SA 3.0), worn in like old tape ----------
 // Inspired by Train Jazz: sparse, soft, never the same twice. The line you draw is the melody (vibraphone, its pitch is
 // your height on the panel); shapes are marimba; spirals are a piano chord breathing in backwards; passing is the bass walking.
 // Every turn moves one chord along ii–V–I–vi in F, so everything is in tune with everything else.
@@ -144,7 +144,9 @@ const SND=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLi
  function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-20;c.knee.value=18;c.ratio.value=2.5;M=A.createGain();M.gain.value=2.4;
    const len=A.sampleRate*3,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*(i<A.sampleRate*.02?i/(A.sampleRate*.02):1)}
    const rv=A.createConvolver();rv.buffer=ir;const pre=A.createBiquadFilter();pre.type='lowpass';pre.frequency.value=3500;const wet=A.createGain();wet.gain.value=.42;
-   M.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
+   const sat=A.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}sat.curve=cv;sat.oversample='2x';
+   const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const tone=A.createBiquadFilter();tone.type='lowpass';tone.frequency.value=5200;tone.Q.value=.4;
+   M.connect(sat);sat.connect(hp);hp.connect(tone);tone.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
   if(A&&A.state==='suspended')A.resume();return A}
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
    fetch(`samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}
@@ -153,10 +155,11 @@ const SND=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLi
  // play one recorded note: nearest sample, re-pitched, softened, a few cents off, a little late or early, somewhere in the stereo field
  function note(inst,m,t,vol,o={}){const a=A;if(!a)return 0;const n=nearest(inst,m);if(!n)return 0;let buf=o.rev?reversed(inst,n.base,n.buf):n.buf;
   const s=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;
-  s.buffer=buf;s.playbackRate.value=Math.pow(2,(m-n.base)/12)*Math.pow(2,rnd(-7,7)/1200);lp.type='lowpass';lp.frequency.value=o.lp||3200;lp.Q.value=.5;
+  const rate=Math.pow(2,(m-n.base)/12)*Math.pow(2,rnd(-6,6)/1200);s.buffer=buf;s.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=(o.lp||3200)*.8;lp.Q.value=.3;
+  const wow=a.createOscillator(),wg=a.createGain();wow.frequency.value=rnd(.4,.9);wg.gain.value=rate*rnd(.0025,.0045);wow.connect(wg);wg.connect(s.playbackRate);
   const t0=t+(o.exact?0:rnd(0,.025)),dur=o.dur||buf.duration/s.playbackRate.value,start=o.rev?Math.max(0,buf.duration-(o.dur||1.2)):0;
-  g.gain.setValueAtTime(o.rev?0:vol,t0);if(o.rev)g.gain.linearRampToValueAtTime(vol,t0+dur*.95);g.gain.setTargetAtTime(0,t0+dur*(o.rev?.97:1),o.rel||.12);
-  s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??rnd(-.35,.35);g.connect(p);p.connect(M)}else g.connect(M);s.start(t0,start);s.stop(t0+dur+1.5);return dur}
+  const atk=o.atk??.018;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+(o.rev?dur*.95:atk));g.gain.setTargetAtTime(0,t0+dur*(o.rev?.97:1),o.rel||.12);
+  s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??rnd(-.35,.35);g.connect(p);p.connect(M)}else g.connect(M);s.start(t0,start);s.stop(t0+dur+1.5);wow.start(t0);wow.stop(t0+dur+1.5);return dur}
  function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
  const now=()=>ctx()?A.currentTime:0;
  return{unlock,
@@ -182,12 +185,13 @@ const SND=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLi
   // finished: a short, lazy tenor line, the bass lands, the piano holds the last chord
   end(){const t=now()+.15;if(!A)return;let tt=t;[[72,.3],[75,.18],[76,.45],[79,.3],[81,.7],[77,1.3]].forEach(([m,d],i)=>{note('tenor_sax',m-12,tt,.32,{dur:d+.05,rel:i===5?.5:.06,lp:2600,exact:1});tt+=d*J(1,.06)});
    note('acoustic_bass',41,tt-1.3,.6,{dur:2,rel:.4,lp:1400});[69,72,76,79].forEach((m,i)=>note('acoustic_grand_piano',m,tt-1.3+i*.05,.12,{lp:2400,rel:1}));note('vibraphone',88,tt-.6,.05,{lp:4000})},
-  // tilting the brush: wire brushes barely touching a snare
-  brush(speed){const a=A;if(!a)return;if(!brushG){try{const len=a.sampleRate*2,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
-    const s=a.createBufferSource();s.buffer=nb;s.loop=true;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;brushF=a.createBiquadFilter();brushF.type='lowpass';brushF.frequency.value=6000;
-    const am=a.createGain(),sw=a.createOscillator(),swg=a.createGain();sw.frequency.value=.9;swg.gain.value=.4;am.gain.value=.6;sw.connect(swg);swg.connect(am.gain);
-    brushG=a.createGain();brushG.gain.value=0;s.connect(hp);hp.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();sw.start()}catch(e){return}}
-   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*.07,a.currentTime,.12);brushF.frequency.setTargetAtTime(4500+v*3500,a.currentTime,.15)}}})();
+  // tilting the brush: a soft rub, like a dry brush on paper (dark noise, gently shaped, grain that comes and goes)
+  brush(speed){const a=A;if(!a)return;if(!brushG){try{const len=a.sampleRate*3,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);let b1=0,b2=0;
+     for(let i=0;i<len;i++){const w=Math.random()*2-1;b1=.99*b1+.01*w;b2=.6*b2+.4*w;d[i]=b1*6+b2*.5} // mostly dark, a little air
+    const s=a.createBufferSource();s.buffer=nb;s.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.5;brushF=a.createBiquadFilter();brushF.type='lowpass';brushF.frequency.value=1800;brushF.Q.value=.2;
+    const am=a.createGain();am.gain.value=.55;const gr=a.createBufferSource(),gl=a.createBiquadFilter(),gk=a.createGain();gr.buffer=nb;gr.loop=true;gl.type='lowpass';gl.frequency.value=5;gk.gain.value=.5;gr.connect(gl);gl.connect(gk);gk.connect(am.gain);
+    brushG=a.createGain();brushG.gain.value=0;s.connect(bp);bp.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();gr.start(0,1.3)}catch(e){return}}
+   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*v*.09,a.currentTime,.2);brushF.frequency.setTargetAtTime(1400+v*1200,a.currentTime,.25)}}})();
 window.SND=SND; // handy for trying sounds from the console
 // ---------- the painting (same on every device) ----------
 const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;const pg=paint.getContext('2d');
