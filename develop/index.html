@@ -117,8 +117,7 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
   const got=await loadFirst(w.urls,k=>status(`Loading the image via ${routes[k]||'another route'}…`));
   if(!got){status('The image did not load by any route. Press New round to try another work.');return}
   img=got.img;w.url=got.url;delete w.urls;
-  const n=phones.length,g=grid(n,img.width/img.height),tiles={};phones.forEach((id,k)=>tiles[id]=[k%g.c,Math.floor(k/g.c)]);
-  holder=phones[Math.random()*n|0];vol=1;masks={};revealed=false;$('cap').innerHTML='';
+  const n=phones.length,tiles={};holder=phones[Math.random()*n|0];tiles[holder]=[Math.floor((n-1)/2),0];const g={c:n,r:1};vol=1;masks={};revealed=false;$('cap').innerHTML='';
   rd={...w,cols:g.c,rows:g.r,tiles,holder,vol:1,round:Date.now()};send('round',rd);status(w.ph?'Round started with a placeholder picture (MoMA API unreachable).':'Round started. The drop is with one of the phones.')}finally{busy=false;$('newRound').disabled=false}}
  function reveal(){if(!rd)return;revealed=true;send('reveal',{});
   $('cap').innerHTML=`${esc(rd.title)}${rd.date?', '+esc(rd.date):''}<small>${esc(rd.artist)}${rd.medium?' · '+esc(rd.medium):''}${rd.ph?'':' · The Museum of Modern Art'}</small>`}
@@ -126,7 +125,8 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
  const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mx=mc.getContext('2d');const tc=document.createElement('canvas'),tx=tc.getContext('2d');
  function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
   if(rd&&img){const s=Math.min(cv.width/img.width,cv.height/img.height),W=img.width*s,H=img.height*s,ox=(cv.width-W)/2,oy=(cv.height-H)/2,tw=W/rd.cols,th=H/rd.rows,sw=img.width/rd.cols,sh=img.height/rd.rows;
-   let devTotal=0,cnt=0;
+   let devTotal=0,cnt=0;const taken=new Set(Object.values(rd.tiles).map(t=>t[0]));
+   for(let c=0;c<rd.cols;c++)if(!taken.has(c)){x.fillStyle='#1a1412';x.fillRect(ox+c*tw,oy,tw,th);x.strokeStyle='rgba(230,200,180,.15)';x.strokeRect(ox+c*tw+1,oy+1,tw-2,th-2);x.fillStyle='rgba(230,200,180,.35)';x.font=`600 ${Math.min(tw,th)*.25}px "Fira Sans Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',ox+c*tw+tw/2,oy+th/2)}
    for(const id in rd.tiles){const[c,r]=rd.tiles[id],dx=ox+c*tw,dy=oy+r*th;
     x.fillStyle='#2a2320';x.fillRect(dx,dy,tw,th);
     if(revealed){x.drawImage(img,c*sw,r*sh,sw,sh,dx,dy,tw,th)}
@@ -140,7 +140,13 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
   else $('scrSub').textContent=`Room "${room}" · ${phones.length} phone${phones.length===1?'':'s'} · open ${location.origin+location.pathname}?room=${room} on the phones, then press New round`;
   requestAnimationFrame(draw)}
  $('newRound').onclick=newRound;$('doReveal').onclick=reveal;
- join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t)});
+ if(false)grid();
+ function place(p){if(!rd||rd.tiles[p.to]||!rd.tiles[p.from])return;const used=new Set(Object.values(rd.tiles).map(t=>t[0])),c0=rd.tiles[p.from][0],dir=p.side==='R'?1:-1;let col=null;
+   for(let c=c0+dir;c>=0&&c<rd.cols;c+=dir)if(!used.has(c)){col=c;break}
+   if(col===null)for(let c=c0-dir;c>=0&&c<rd.cols;c-=dir)if(!used.has(c)){col=c;break}
+   if(col===null){rd.cols++;col=dir>0?rd.cols-1:0;if(dir<0)for(const k in rd.tiles)rd.tiles[k][0]++;send('regrid',{cols:rd.cols,tiles:rd.tiles})}
+   rd.tiles[p.to]=[col,0];send('tile',{id:p.to,col,cols:rd.cols})}
+ join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol;place(p)}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t)});
  draw();return}
 
 // =================== PHONE ===================
@@ -151,10 +157,13 @@ const mask=document.createElement('canvas');mask.width=MW;mask.height=MH;const m
 const tcan=document.createElement('canvas'),tctx=tcan.getContext('2d');
 // grain for the undeveloped paper
 const grain=document.createElement('canvas');grain.width=grain.height=128;{const g=grain.getContext('2d'),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const v=30+Math.random()*22;im.data[i*4]=v+6;im.data[i*4+1]=v;im.data[i*4+2]=v-4;im.data[i*4+3]=255}g.putImageData(im,0,0)}
-function tileRect(){if(!img||!tile)return null;const sw=img.width/rd.cols,sh=img.height/rd.rows,s=Math.min(W/sw,(H-150)/sh)*.96,w=sw*s,h=sh*s;return{sx:tile[0]*sw,sy:tile[1]*sh,sw,sh,x:(W-w)/2,y:Math.max(70,(H-150-h)/2+50),w,h}}
-function onRound(p){rd=p;revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;vol=p.vol;
- if(!tile){say('This round started before you joined. Wait for the next one.');return}
- loadImg(p.url,20000).then(i=>{if(!i){say('Your piece of the picture did not load. Check your internet.');return}img=i;if(p.holder===me.id){drop=makeDrop(null);say('You have the developer. Tilt to roll it over your picture, then pass it on.')}else say('Your picture is still undeveloped. Wait for the drop to reach you.');sendMask()});updVol()}
+function tileRect(){if(!img||!rd)return null;if(!tile){const sw=img.width/rd.cols,sh=img.height,s=Math.min(W/sw,(H-150)/sh)*.96,w=sw*s,h=sh*s;return{blank:true,x:(W-w)/2,y:Math.max(70,(H-150-h)/2+50),w,h}}const sw=img.width/rd.cols,sh=img.height/rd.rows,s=Math.min(W/sw,(H-150)/sh)*.96,w=sw*s,h=sh*s;return{sx:tile[0]*sw,sy:tile[1]*sh,sw,sh,x:(W-w)/2,y:Math.max(70,(H-150-h)/2+50),w,h}}
+let pending=null;
+function onRound(p){rd=p;revealed=false;tile=p.tiles[me.id]||null;mk.clearRect(0,0,MW,MH);img=null;drop=null;pending=null;vol=p.vol;
+ loadImg(p.url,20000).then(i=>{if(!i){say('The picture did not load. Check your internet.');return}img=i;if(p.holder===me.id&&tile){drop=makeDrop(null);say('You have the developer. Tilt to roll it over your picture. Bump a neighbour to pass it on: your picture continues on their side.');sendMask(true)}
+  else say('Your part of the picture isn\'t decided yet. It will continue from whoever passes you the drop.')});updVol()}
+function onTile(p){if(p.cols&&rd)rd.cols=p.cols;if(p.id!==me.id)return;tile=[p.col,0];mk.clearRect(0,0,MW,MH);if(pending){drop=makeDrop(pending);pending=null;say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}sendMask(true)}
+function onRegrid(p){if(!rd)return;rd.cols=p.cols;rd.tiles=p.tiles;if(p.tiles[me.id])tile=p.tiles[me.id]}
 function makeDrop(from){const r=tileRect()||{x:0,y:0,w:W,h:H};const d={x:r.x+r.w/2,y:r.y+r.h/2,vx:0,vy:0,leaving:null};if(from){d.x=from==='L'?-40:W+40;d.y=r.y+r.h/2;d.vx=from==='L'?16:-16}return d}
 function dropR(){return Math.max(10,Math.min(W,H)*.12*Math.sqrt(Math.max(.05,vol)))}
 function updVol(){$('volI').style.width=Math.round(Math.max(0,vol)*100)+'%'}
@@ -163,7 +172,7 @@ let maskT=0;function sendMask(force){const now=performance.now();if(!force&&now-
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;grav.x=Math.max(-1,Math.min(1,e.gamma/35));grav.y=Math.max(-1,Math.min(1,(e.beta-15)/35))});
 let dragging=false;cv.addEventListener('pointerdown',e=>{if(drop&&!drop.leaving&&Math.hypot(e.clientX-drop.x,e.clientY-drop.y)<dropR()*2)dragging=true});
 addEventListener('pointermove',e=>{if(dragging&&drop){drop.vx=(e.clientX-drop.x)*.3;drop.vy=(e.clientY-drop.y)*.3}});addEventListener('pointerup',()=>dragging=false);
-function develop(d){const r=tileRect();if(!r||vol<=0)return;const mxp=(d.x-r.x)/r.w*MW,myp=(d.y-r.y)/r.h*MH,rr=dropR()/r.w*MW;if(mxp<-rr||myp<-rr||mxp>MW+rr||myp>MH+rr)return;
+function develop(d){const r=tileRect();if(!r||r.blank||vol<=0)return;const mxp=(d.x-r.x)/r.w*MW,myp=(d.y-r.y)/r.h*MH,rr=dropR()/r.w*MW;if(mxp<-rr||myp<-rr||mxp>MW+rr||myp>MH+rr)return;
  const before=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sb=0;for(let i=3;i<before.length;i+=4)sb+=before[i];
  const g=mk.createRadialGradient(mxp,myp,0,mxp,myp,rr);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');mk.fillStyle=g;mk.beginPath();mk.arc(mxp,myp,rr,0,7);mk.fill();
  const after=mk.getImageData(Math.max(0,mxp-rr|0),Math.max(0,myp-rr|0),Math.ceil(rr*2)+1,Math.ceil(rr*2)+1).data;let sa=0;for(let i=3;i<after.length;i+=4)sa+=after[i];
@@ -173,9 +182,9 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();x.fill
  const sg=x.createRadialGradient(W/2,0,0,W/2,0,H);sg.addColorStop(0,'rgba(184,50,42,.18)');sg.addColorStop(1,'rgba(184,50,42,0)');x.fillStyle=sg;x.fillRect(0,0,W,H);
  const r=tileRect();
  if(r){x.save();x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.drawImage(grain,r.x,r.y,r.w,r.h);x.restore();
-  tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter=revealed?'none':'sepia(.35) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
+  if(!r.blank){tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter=revealed?'none':'sepia(.35) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
   if(!revealed){tctx.globalCompositeOperation='destination-in';tctx.imageSmoothingEnabled=true;tctx.drawImage(mask,0,0,tcan.width,tcan.height)}
-  x.drawImage(tcan,r.x,r.y);x.strokeStyle='rgba(230,200,180,.25)';x.lineWidth=1;x.strokeRect(r.x,r.y,r.w,r.h)}
+  x.drawImage(tcan,r.x,r.y)}x.strokeStyle='rgba(230,200,180,.25)';x.lineWidth=1;x.strokeRect(r.x,r.y,r.w,r.h)}
  if(drop){const d=drop,R=dropR();
   if(d.leaving){d.vx+=d.leaving==='R'?2.4:-2.4;d.x+=d.vx;if(d.x<-R*3||d.x>W+R*3)drop=null}
   else{if(!dragging){d.vx=(d.vx+grav.x*1.2)*.93;d.vy=(d.vy+grav.y*1.2)*.93}d.x+=d.vx;d.y+=d.vy;const b=r||{x:0,y:0,w:W,h:H};
@@ -191,7 +200,7 @@ $('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').valu
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: tilting and touching will not work, use the buttons and drag the drop.'}catch(e){}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
- join($('room').value,{round:onRound,pass:onPass,bump:onRemote,reveal:()=>{revealed=true;say('Developed. Look at the big screen.')}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,bump:onRemote,reveal:()=>{revealed=true;say('Developed. Look at the big screen.')}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  $('who').textContent=`room "${$('room').value}"`;if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 // side touch (same detection as the bump app)
 let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
@@ -205,7 +214,7 @@ function doBump(role){if(!started)return;const has=!!drop&&!drop.leaving;myLast=
 function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id)link(p,myLast);else remote.push({p,t:now})}
 function link(p,mine){myLast=null;let side;if(p.role!==mine.role)side=mine.role==='L'?'R':'L';else side=p.id<me.id?'L':'R';
  if(mine.has&&drop&&vol>0){drop.leaving=side;drop.vx=side==='R'?6:-6;sendMask(true);send('pass',{from:me.id,to:p.id,vol,side});say('Passed. Watch your picture; the rest is up to everyone else.')}}
-function onPass(p){if(p.to!==me.id)return;vol=p.vol;updVol();if(!tile||!img)return;drop=makeDrop(p.side==='R'?'L':'R');if(navigator.vibrate)try{navigator.vibrate([20,40,20])}catch(e){}say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}
+function onPass(p){if(p.to!==me.id)return;vol=p.vol;updVol();const from=p.side==='R'?'L':'R';if(!tile||!img){pending=from;say('The drop is coming… finding your place in the picture.');return}drop=makeDrop(from);if(navigator.vibrate)try{navigator.vibrate([20,40,20])}catch(e){}say('The developer reached you. Tilt to roll it over your picture.');setTimeout(()=>say(''),2500)}
 requestAnimationFrame(frame);
 })();
 </script>
