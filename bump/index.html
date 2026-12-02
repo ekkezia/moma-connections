@@ -12,6 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 button,input{font:inherit;color:var(--ink)}
+video.front{transform:scaleX(-1)}
 video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;background:#000}
 .top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 14px;background:linear-gradient(#000b,transparent);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3}
 .top b{font-size:20px}.top small{display:block;color:var(--mute);font-size:13px}
@@ -21,7 +22,7 @@ video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;backgroun
 .row{display:flex;gap:8px}
 .btn{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
 #hint{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);width:min(320px,86vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;z-index:3}
-#meter{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 64px);height:6px;border-radius:3px;background:rgba(255,255,255,.12);z-index:3;overflow:hidden}
+#meter{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 108px);height:6px;border-radius:3px;background:rgba(255,255,255,.12);z-index:2;overflow:hidden;pointer-events:none}
 #meter i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--flesh)}
 #meter u{position:absolute;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.6)}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;box-shadow:inset 0 0 0 0 var(--green);transition:opacity .5s}
@@ -49,7 +50,7 @@ body.screen #scr{display:flex}
 <body>
 <video id="cam" playsinline muted autoplay></video>
 <div id="phone">
- <div class="top"><div><b>Bump to connect</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div class="top"><div><b>Bump to connect</b><small id="who">not started</small></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="pill" id="here">offline</span><button class="pill" id="flip" style="cursor:pointer;min-height:36px">Front camera</button></div></div>
  <div id="meter" aria-hidden="true"><i id="mx"></i><u id="mtL"></u><u id="mtR"></u></div>
  <div id="hint">Hold your phone up like you're taking a photo. Bump its side against a neighbour's phone.</div>
  <div class="bottom">
@@ -133,13 +134,19 @@ if(isScreen){document.body.classList.add('screen');$('phone').style.display='non
  join($('room').value,onBump,n=>{});return}
 
 // =================== PHONE VIEW ===================
-const cam=$('cam'),snapC=document.createElement('canvas');let camErr='',started=false,TH=6,lastBump=0,myLast=null,myPix=null,myPhoto=null;
+const cam=$('cam'),snapC=document.createElement('canvas');let facing='environment';try{facing=localStorage.getItem('bump-facing')||'environment'}catch(e){}
+async function openCam(){try{if(cam.srcObject)cam.srcObject.getTracks().forEach(t=>t.stop());const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:720}},audio:false});
+ cam.setAttribute('playsinline','');cam.muted=true;cam.srcObject=s;try{await cam.play()}catch(e){}cam.classList.toggle('front',facing==='user');$('flip').textContent=facing==='user'?'Back camera':'Front camera';return ''}
+ catch(e){return 'Camera did not start ('+(e.name||e)+'). Bumps will still link, but without pictures.'}}
+$('flip').textContent=facing==='user'?'Back camera':'Front camera';
+$('flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{localStorage.setItem('bump-facing',facing)}catch(e){}if(started){const m=await openCam();if(m)say(m)}else $('flip').textContent=facing==='user'?'Back camera':'Front camera'};
+let camErr='',started=false,TH=6,lastBump=0,myLast=null,myPix=null,myPhoto=null;
 const nb={L:null,R:null};const remote=[];
-function snap(){if(!cam.videoWidth)return null;snapC.width=240;snapC.height=320;const x=snapC.getContext('2d'),s=Math.max(240/cam.videoWidth,320/cam.videoHeight),w=cam.videoWidth*s,h=cam.videoHeight*s;x.drawImage(cam,(240-w)/2,(320-h)/2,w,h);return snapC.toDataURL('image/jpeg',.6)}
+function snap(){if(!cam.videoWidth)return null;snapC.width=240;snapC.height=320;const x=snapC.getContext('2d'),s=Math.max(240/cam.videoWidth,320/cam.videoHeight),w=cam.videoWidth*s,h=cam.videoHeight*s;if(facing==='user'){x.save();x.translate(240,0);x.scale(-1,1)}x.drawImage(cam,(240-w)/2,(320-h)/2,w,h);if(facing==='user')x.restore();return snapC.toDataURL('image/jpeg',.6)}
 const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value);placeTh()};function placeTh(){const p=Math.min(1,TH/20)*50;$('mtL').style.left=(50-p)+'%';$('mtR').style.left=(50+p)+'%'}placeTh();
 $('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined, so only the bump buttons will work.'}}catch(e){$('err').textContent='Motion access is not available in this view. Open the page directly in Safari or Chrome.'}
- try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:720}},audio:false});cam.setAttribute('playsinline','');cam.muted=true;cam.srcObject=s;try{await cam.play()}catch(e){}}catch(e){camErr='Camera did not start ('+(e.name||e)+'). Bumps will still link, but without pictures.'}
+ camErr=await openCam();
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;if(camErr)say(camErr);
  join($('room').value,onRemote,n=>{$('here').textContent=n<0?'connecting…':`${n} phone${n===1?'':'s'} here`});
  $('who').textContent=`room "${$('room').value}" · you are ${me.id}`;
