@@ -137,42 +137,73 @@ async function sampleCamera(){let stream=null;try{stream=await navigator.mediaDe
   let best=null,bs=-1;for(let i=0;i<d.length;i+=4){const c=[d[i],d[i+1],d[i+2]],[,sat,l]=toHSL(c),sc=sat*(1-Math.abs(l-.5));if(sc>bs){bs=sc;best=c}}
   return{stops:[band(0,3),band(3,6),band(6,9)].map(toneGround),blot:toneBlot(best)}}catch(e){return null}finally{if(stream)stream.getTracks().forEach(t=>t.stop())}}
 
-// ---------- sound: organic, close to the hand (wood, paper, breath), not game beeps ----------
-const SND=(()=>{let A=null,M=null,brushG=null,brushF=null,rv=null;
- function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=12;c.ratio.value=4;M=A.createGain();M.gain.value=1.3;
-   // a small room: a short noise-burst impulse response, so sounds sit in a space instead of in a speaker
-   const len=A.sampleRate*.9,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
-   rv=A.createConvolver();rv.buffer=ir;const wet=A.createGain();wet.gain.value=.22;M.connect(c);M.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination)}catch(e){}}
+// ---------- sound: a small jazz combo in F (brushes, glass drops, soft piano 7ths, walking bass, warm guitar, a little sax) ----------
+// every turn moves one chord along ii–V–I–vi, so whatever happens in the room is in tune with everything else
+const SND=(()=>{let A=null,M=null,brushG=null,brushF=null,turn=0;
+ const CH=[{n:'Gm9',root:43,v:[70,74,77,81]},{n:'C13',root:48,v:[70,76,81,86]},{n:'Fmaj9',root:41,v:[69,72,76,79]},{n:'Dm9',root:50,v:[65,69,72,76]}];
+ const mf=m=>440*Math.pow(2,(m-69)/12),chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k);
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-16;c.knee.value=14;c.ratio.value=3;M=A.createGain();M.gain.value=1.4;
+   const len=A.sampleRate*1.8,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)} // a small club
+   const rv=A.createConvolver();rv.buffer=ir;const wet=A.createGain();wet.gain.value=.28;M.connect(c);M.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination)}catch(e){}}
   if(A&&A.state==='suspended')A.resume();return A}
  function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
- let NB=null;function noiseBuf(){if(!NB){NB=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=w*.6+b*3}}return NB} // mix of white and brown: less hiss, more body
- // one burst of filtered noise: the building block for taps, rubs and breath
- function burst({t=0,dur=.05,f=1500,q=6,vol=.6,f1=0,atk=.002,type='bandpass'}){const a=ctx();if(!a)return;const t0=a.currentTime+t,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();
-  s.buffer=noiseBuf();bp.type=type;bp.frequency.setValueAtTime(f,t0);if(f1)bp.frequency.exponentialRampToValueAtTime(f1,t0+dur);bp.Q.value=q;
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+atk);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(bp);bp.connect(g);g.connect(M);s.start(t0,Math.random()*1.5);s.stop(t0+dur+.05)}
- // a tap on wood: a resonant click plus a little body
- function tap(t,f,vol){burst({t,dur:.045,f,q:14,vol});burst({t,dur:.09,f:f*.32,q:4,vol:vol*.55});burst({t,dur:.012,f:4200,q:1,vol:vol*.4})}
- const J=(v,k)=>v*(1-k+Math.random()*2*k); // jitter, so nothing repeats exactly
+ let NB=null;const noiseBuf=()=>{if(!NB){NB=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB};
+ const env=(g,t,peak,atk,dec)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+atk+dec)};
+ function osc(type,f,t,peak,atk,dec,dest,detune){const o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.value=f;if(detune)o.detune.value=detune;env(g,t,peak,atk,dec);o.connect(g);g.connect(dest||M);o.start(t);o.stop(t+atk+dec+.05);return o}
+ function hiss(t,dur,f,q,vol,type,atk){const s=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain();s.buffer=noiseBuf();b.type=type||'bandpass';b.frequency.value=f;b.Q.value=q;env(g,t,vol,atk||.002,dur);s.connect(b);b.connect(g);g.connect(M);s.start(t,Math.random());s.stop(t+dur+.1)}
+ // glass: inharmonic partials of a struck glass, plus the little upward 'plip' of a water drop
+ function glass(t,m,vol){const f=mf(m);[[1,1,1.6],[2.76,.35,.7],[5.4,.12,.35]].forEach(([r,a,d])=>osc('sine',f*r,t,vol*a,.002,d));
+  const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.setValueAtTime(f*.5,t);o.frequency.exponentialRampToValueAtTime(f*1.02,t+.035);env(g,t,vol*.5,.001,.08);o.connect(g);g.connect(M);o.start(t);o.stop(t+.15)}
+ // marimba: a wooden bar, fundamental plus its tuned 4th and 10th partials, soft yarn mallet, a hollow resonator underneath
+ function marimba(t,m,vol){const f=mf(m);[[1,1,J(.9,.1)],[3.93,.28,.18],[9.9,.06,.06]].forEach(([r,a,d])=>osc('sine',f*r,t,vol*a,.003,d));
+  osc('triangle',f,t,vol*.25,.01,.5);hiss(t,.02,f*3,1.5,vol*.18,'bandpass')}
+ // soft piano: a few decaying partials and a felt hammer
+ function piano(t,m,vol){const f=mf(m);[[1,1,1.8],[2,.4,1.1],[3,.15,.6],[4,.06,.35]].forEach(([r,a,d])=>osc('sine',f*r,t,vol*a,.006,d,null,J(1,1)*3));hiss(t,.03,f*2,2,vol*.15,'bandpass')}
+ // upright bass: a plucked, round tone with a woody thump (harmonics carry it on phone speakers)
+ function bass(t,m,vol){const f=mf(m),o=A.createOscillator(),lp=A.createBiquadFilter(),g=A.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*1.012,t);o.frequency.exponentialRampToValueAtTime(f,t+.06);
+  lp.type='lowpass';lp.Q.value=1.5;lp.frequency.setValueAtTime(1400,t);lp.frequency.exponentialRampToValueAtTime(320,t+.35);env(g,t,vol,.008,.55);o.connect(lp);lp.connect(g);g.connect(M);o.start(t);o.stop(t+.65);
+  osc('sine',f*2,t,vol*.45,.004,.25);hiss(t,.04,700,3,vol*.35)}
+ // warm jazz guitar: plucked strings (Karplus–Strong), rolled off and round
+ function string(t,m,vol){const f=mf(m),sr=A.sampleRate,N=Math.round(sr/f),len=Math.round(sr*1.6),buf=A.createBuffer(1,len,sr),d=buf.getChannelData(0),ring=new Float32Array(N);
+  for(let i=0;i<N;i++)ring[i]=Math.random()*2-1;let p=0;for(let i=0;i<len;i++){const nx=(p+1)%N,v=(ring[p]+ring[nx])*.4985;d[i]=ring[p];ring[p]=v;p=nx}
+  const s=A.createBufferSource(),lp=A.createBiquadFilter(),g=A.createGain();s.buffer=buf;lp.type='lowpass';lp.frequency.value=1700;lp.Q.value=.7;g.gain.value=vol;s.connect(lp);lp.connect(g);g.connect(M);s.start(t)}
+ // the sax: reedy saw through two formants, scooped into each note, late vibrato, breath on top
+ function sax(t,notes,vol){const o=A.createOscillator(),ws=A.createWaveShaper(),f1=A.createBiquadFilter(),f2=A.createBiquadFilter(),lp=A.createBiquadFilter(),g=A.createGain(),lfo=A.createOscillator(),lg=A.createGain();
+  const cv=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;cv[i]=Math.tanh(x*1.8)}ws.curve=cv;o.type='sawtooth';
+  f1.type='peaking';f1.frequency.value=550;f1.gain.value=9;f1.Q.value=1.4;f2.type='peaking';f2.frequency.value=1500;f2.gain.value=7;f2.Q.value=2;lp.type='lowpass';lp.frequency.value=2600;
+  lfo.frequency.value=5.3;lg.gain.value=0;lfo.connect(lg);lg.connect(o.frequency);o.connect(ws);ws.connect(f1);f1.connect(f2);f2.connect(lp);lp.connect(g);g.connect(M);
+  let tt=t;g.gain.setValueAtTime(0,t);notes.forEach(([m,d,fall],k)=>{const f=mf(m);o.frequency.setValueAtTime(f*.94,tt);o.frequency.exponentialRampToValueAtTime(f,tt+.07); // the scoop
+   g.gain.setTargetAtTime(vol*(k===notes.length-1?1:.8),tt,.03);if(d>.35){lg.gain.setValueAtTime(0,tt+.2);lg.gain.linearRampToValueAtTime(f*.012,tt+d)}else lg.gain.setValueAtTime(0,tt);
+   hiss(tt,d*.9,1900,1.2,vol*.08,'bandpass',.04);
+   if(fall){o.frequency.setValueAtTime(f,tt+d*.6);o.frequency.exponentialRampToValueAtTime(f*.8,tt+d)}
+   tt+=d;if(k<notes.length-1)g.gain.setTargetAtTime(vol*.45,tt-.03,.012)});
+  g.gain.setTargetAtTime(0,tt,.08);o.start(t);lfo.start(t);o.stop(tt+.6);lfo.stop(tt+.6);return tt}
  return{unlock,
-  // shake → a shape lands: a knock whose pitch follows the size; a constellation is a small rattle
-  shape(r,shape){const f=J(2400-Math.min(70,r||40)*22,.12);if(shape==='dots'){for(let i=0;i<9;i++)tap(i*J(.045,.5),J(2600,.25),.35)}else{tap(0,f,.9);if(Math.random()<.5)tap(J(.07,.3),f*J(1.15,.05),.35)}},
-  // spin → a spiral: a breathy whistle that rises, like air over a bottle
-  spiral(){const a=ctx();if(!a)return;const t0=a.currentTime,o=a.createOscillator(),og=a.createGain(),lfo=a.createOscillator(),lg=a.createGain(),f0=J(950,.08);
-   o.type='sine';o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f0*2,t0+.75);lfo.frequency.value=J(6,.2);lg.gain.value=14;lfo.connect(lg);lg.connect(o.frequency);
-   og.gain.setValueAtTime(0,t0);og.gain.linearRampToValueAtTime(.16,t0+.12);og.gain.linearRampToValueAtTime(.12,t0+.6);og.gain.exponentialRampToValueAtTime(.0001,t0+.95);o.connect(og);og.connect(M);o.start(t0);lfo.start(t0);o.stop(t0+1);lfo.stop(t0+1);
-   burst({dur:.95,f:f0,f1:f0*2,q:9,vol:.45,atk:.12})},
-  // the brush crosses to the next phone: one long breath out
-  cross(){burst({dur:.7,f:380,f1:2600,q:1.4,vol:.7,atk:.18});burst({t:.05,dur:.5,f:5200,q:.8,vol:.12,atk:.15})},
-  // the brush arrives in your panel: two quiet knocks, like someone at the door
-  arrive(){tap(0,J(1300,.05),.7);tap(.16,J(1150,.05),.5)},
-  // finished: a shaker that slows down and settles
-  end(){let t=0;for(let i=0;i<26;i++){t+=.035+i*i*.0007;tap(t,J(3000,.3),.3*(1-i/30))}burst({t:t+.05,dur:1.4,f:180,q:2,vol:.5,atk:.05})},
-  // tilting the brush: the rub of bristles on paper, driven by speed (continuous, grainy)
-  brush(speed){const a=A;if(!a)return;if(!brushG){try{const s=a.createBufferSource();s.buffer=noiseBuf();s.loop=true;brushF=a.createBiquadFilter();brushF.type='bandpass';brushF.Q.value=.9;brushF.frequency.value=1800;
-    const am=a.createGain(),lfo=a.createBufferSource(),lf=a.createBiquadFilter();lfo.buffer=noiseBuf();lfo.loop=true;lf.type='lowpass';lf.frequency.value=14;lfo.connect(lf);lf.connect(am.gain); // grain: the rub flutters a little
-    brushG=a.createGain();brushG.gain.value=0;s.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();lfo.start()}catch(e){return}}
-   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*.55,a.currentTime,.05);brushF.frequency.setTargetAtTime(900+v*2200,a.currentTime,.08)}}})();
+  setTurn(n){turn=n||0},
+  // shake → a shape lands: a glass drop on a chord tone; bigger shapes ring lower; a constellation is a few drops
+  shape(r,shape){const a=ctx();if(!a)return;const t=a.currentTime,c=chord(turn),big=Math.min(1,(r||40)/80),oct=big>.6?-12:0;
+   if(shape==='dots')[0,1,2,3,2].forEach((k,i)=>glass(t+i*J(.09,.35),c.v[k]+12,.16));
+   else if(shape==='star')glass(t,c.v[Math.random()*4|0]+12+oct,.28);
+   else{const m=c.v[Math.random()*4|0]+oct;marimba(t,m,.42);if(Math.random()<.55)marimba(t+J(.12,.2),c.v[(c.v.indexOf(m-oct)+1)%4]+oct,.25)}},
+  // spin → a spiral: a soft rolled 7th chord, high on the keys
+  spiral(){const a=ctx();if(!a)return;const t=a.currentTime,c=chord(turn);c.v.forEach((m,i)=>piano(t+i*.055,m+12,.12));piano(t+.3,c.v[3]+24,.06)},
+  // the brush crosses into the next phone: the bass walks to the next chord
+  cross(){const a=ctx();if(!a)return;const t=a.currentTime,c=chord(turn),nx=chord(turn+1),r=c.root,step=.34;
+   [r,r+(c.n[1]==='m'&&c.n[2]!=='a'?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>bass(t+i*step,m,i===0?.42:.34));hiss(t,.25,6000,.8,.05,'highpass')},
+  // the brush arrives in your panel: a warm guitar chord, gently strummed
+  arrive(){const a=ctx();if(!a)return;const t=a.currentTime,c=chord(turn);string(t,c.root+12,.35);c.v.slice(0,3).forEach((m,i)=>string(t+.03+i*.028,m-12,.28))},
+  // finished: the sax plays a little line, the bass lands, and the piano holds the last chord
+  end(){const a=ctx();if(!a)return;const t=a.currentTime+.1;
+   const tt=sax(t,[[72,.22],[75,.14],[76,.3],[79,.22],[81,.55],[77,.9,1]],.22);
+   bass(tt-.9,41,.4);[69,72,76,79].forEach((m,i)=>piano(tt-.9+i*.05,m+12,.1));glass(tt-.4,88,.08)},
+  // tilting the brush: wire brushes swirling on a snare, louder and brighter as it moves faster
+  brush(speed){const a=A;if(!a)return;if(!brushG){try{const s=a.createBufferSource();s.buffer=noiseBuf();s.loop=true;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;
+    brushF=a.createBiquadFilter();brushF.type='peaking';brushF.Q.value=1.2;brushF.gain.value=8;brushF.frequency.value=4200;
+    const am=a.createGain(),sw=a.createOscillator(),swg=a.createGain();sw.frequency.value=1.6;swg.gain.value=.35;am.gain.value=.65;sw.connect(swg);swg.connect(am.gain); // the swirl
+    brushG=a.createGain();brushG.gain.value=0;s.connect(hp);hp.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();sw.start()}catch(e){return}}
+   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*.22,a.currentTime,.06);brushF.frequency.setTargetAtTime(3200+v*2600,a.currentTime,.1)}}})();
 
+window.SND=SND; // handy for trying sounds from the console
 // ---------- the painting (same on every device) ----------
 const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;const pg=paint.getContext('2d');
 function clearPaint(){pg.clearRect(0,0,WW,WH)}
@@ -243,7 +274,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):'Painting for many hands',line=r&&r.line?String(r.line).slice(0,200):'';
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small> <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>`;state='finished';
   $('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={pts:onOp,stamp:o=>{onOp(o);SND.shape(o.r,o.shape)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from)SND.cross();onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=false;$('cap').innerHTML=''}};
+ const h={pts:onOp,stamp:o=>{onOp(o);SND.shape(o.r,o.shape)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setTurn(p.n-1);SND.cross()}SND.setTurn(p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=false;$('cap').innerHTML=''}};
  addEventListener('pointerdown',()=>SND.unlock(),{once:true});
  $('newP').onclick=()=>{SND.unlock();if(!ring.length){state='no phones yet';return}clearPaint();shown=false;send('clear',{});$('cap').innerHTML='';const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2]};send('turn',p);onTurn(p);state='a new painting'};
  join($('room').value,h,st=>{ring=ringOrder(st)});draw();return}
@@ -286,13 +317,13 @@ function step(){move();const a=Math.max(0,myN-1),f=drawView(x,W,H,10,holding||Ma
 
 function showRule(){$('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
 function updateButtons(){$('take').style.display=!roundOn?'block':'none';$('gpick').style.display=holding||!roundOn?'flex':'none';showRule()}
-function onTurn(p){roundOn=true;if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+function onTurn(p){roundOn=true;SND.setTurn(p.n);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
   say((p.from?'The brush crossed into your panel. ':'You start. ')+'Tilt to draw, shake for a shape, spin for a spiral. Carry it over the right edge to pass it on.')}
  else{holding=false;const h=ring.find(o=>o.id===p.to);say(h?`#${h.n} has the brush.`:'Someone else has the brush.')}
  updateButtons()}
-function cross(dir){if(!holding)return;SND.brush(0);SND.cross();flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
+function cross(dir){if(!holding)return;SND.brush(0);SND.setTurn(turnN);SND.cross();flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
  const i=myN-1,t=dir==='R'?i+1:i-1;
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary};send('turn',p);onTurn(p)}
