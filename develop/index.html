@@ -132,8 +132,7 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
    for(let c=0;c<rd.cols;c++)if(!taken.has(c)){x.fillStyle='#1a1412';x.fillRect(ox+c*tw,oy,tw,th);x.strokeStyle='rgba(230,200,180,.15)';x.strokeRect(ox+c*tw+1,oy+1,tw-2,th-2);x.fillStyle='rgba(230,200,180,.35)';x.font=`600 ${Math.min(tw,th)*.25}px "Fira Sans Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',ox+c*tw+tw/2,oy+th/2)}
    for(const id in rd.tiles){const[c,r]=rd.tiles[id],dx=ox+c*tw,dy=oy+r*th;
     x.fillStyle='#2a2320';x.fillRect(dx,dy,tw,th);
-    if(revealed){x.drawImage(img,C.sx+c*sw,C.sy+r*sh,sw,sh,dx,dy,tw,th)}
-    else if(masks[id]){const m=masks[id];const im=mx.createImageData(MW,MH);for(let i=0;i<MW*MH;i++){im.data[i*4]=255;im.data[i*4+1]=255;im.data[i*4+2]=255;im.data[i*4+3]=m[i]}mx.putImageData(im,0,0);
+    if(masks[id]){const m=masks[id];const im=mx.createImageData(MW,MH);for(let i=0;i<MW*MH;i++){im.data[i*4]=255;im.data[i*4+1]=255;im.data[i*4+2]=255;im.data[i*4+3]=m[i]}mx.putImageData(im,0,0);
      tc.width=Math.ceil(tw);tc.height=Math.ceil(th);tx.globalCompositeOperation='source-over';tx.drawImage(img,C.sx+c*sw,C.sy+r*sh,sw,sh,0,0,tc.width,tc.height);tx.globalCompositeOperation='destination-in';tx.imageSmoothingEnabled=true;tx.drawImage(mc,0,0,tc.width,tc.height);
      x.drawImage(tc,dx,dy);let s2=0;for(let i=0;i<m.length;i++)s2+=m[i];devTotal+=s2/(m.length*255)}
     cnt++;
@@ -154,7 +153,7 @@ for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const 
    if(col===null){rd.cols++;col=dir>0?rd.cols-1:0;if(dir<0)for(const k in rd.tiles)rd.tiles[k][0]++;send('regrid',{cols:rd.cols,tiles:rd.tiles})}
    rd.tiles[p.to]=[col,0];send('tile',{id:p.to,col,cols:rd.cols})}
  join($('room').value,{mask:p=>{masks[p.id]=unb64(p.m);if(p.holder)holder=p.id;if(p.vol!=null&&p.id===holder)vol=p.vol},pass:p=>{holder=p.to;vol=p.vol;place(p);if(!rd||revealed)return;visited.add(p.to);const all=Object.keys(rd.tiles).length;
-   if(p.to===first&&visited.size>=all){status('The drop came back to where it started. Revealing…');setTimeout(()=>{if(!revealed)reveal()},1500)}}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if($('demo').checked&&!(rd&&rd.demo))send('order',{order:phones})});
+   if(p.to===first&&visited.size>=all){status('The drop came back to where it started. This is what we developed together.');setTimeout(()=>{if(!revealed)reveal()},1500)}}},st=>{phones=Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>st[a][0].t-st[b][0].t);if($('demo').checked&&!(rd&&rd.demo))send('order',{order:phones})});
  draw();return}
 
 // =================== PHONE ===================
@@ -198,8 +197,8 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();x.fill
  const r=tileRect();
  if(whole&&img&&rd){const C=rd.crop||{sx:0,sy:0,sw:img.width,sh:img.height},sc=Math.min(W/C.sw,(H-120)/C.sh),w=C.sw*sc,h=C.sh*sc;x.drawImage(img,C.sx,C.sy,C.sw,C.sh,(W-w)/2,Math.max(60,(H-120-h)/2),w,h);return}
  if(r){x.save();x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.drawImage(grain,r.x,r.y,r.w,r.h);x.restore();
-  if(!r.blank){tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter=revealed?'none':'sepia(.35) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
-  if(!revealed){tctx.globalCompositeOperation='destination-in';tctx.imageSmoothingEnabled=true;tctx.drawImage(mask,0,0,tcan.width,tcan.height)}
+  if(!r.blank){tcan.width=Math.ceil(r.w);tcan.height=Math.ceil(r.h);tctx.globalCompositeOperation='source-over';tctx.filter='sepia(.35) contrast(1.05)';tctx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,tcan.width,tcan.height);tctx.filter='none';
+  {tctx.globalCompositeOperation='destination-in';tctx.imageSmoothingEnabled=true;tctx.drawImage(mask,0,0,tcan.width,tcan.height)}
   x.drawImage(tcan,r.x,r.y)}x.strokeStyle='rgba(230,200,180,.25)';x.lineWidth=1;x.strokeRect(r.x,r.y,r.w,r.h)}
  if(drop){const d=drop,R=dropR();
   if(d.leaving){d.vx+=d.leaving==='R'?2.4:-2.4;d.x+=d.vx;if(d.x<-R*3||d.x>W+R*3)drop=null}
@@ -218,7 +217,7 @@ $('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').valu
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: tilting and touching will not work, use the buttons and drag the drop.'}catch(e){}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
- join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:p=>{revealed=true;if(drop)drop.leaving=drop.leaving||'R';say('');setTimeout(()=>{whole=true;$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'},2200)}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ join($('room').value,{round:onRound,pass:onPass,tile:onTile,regrid:onRegrid,order:p=>{order=p.order;showOrder()},force:p=>{if(p.to===me.id)passTo(p.dir)},bump:p=>{if(!(rd&&rd.demo))onRemote(p)},reveal:p=>{revealed=true;if(drop)drop.leaving=drop.leaving||'R';say('');setTimeout(()=>{$('rvT').textContent=p.title||'';$('rvA').textContent=[p.artist,p.date].filter(Boolean).join(' · ')+(p.ph?'':' · The Museum of Modern Art');$('rv').style.display='block';$('phone').querySelector('.bottom').style.display='none'},2200)}},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  $('who').textContent=`room "${$('room').value}"`;if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 // side touch (same detection as the bump app)
 let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
