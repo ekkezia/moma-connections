@@ -70,6 +70,7 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
  (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
 (()=>{
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmemdrZXp2dXRrb3ZianRiZ3l3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzODgwOTgsImV4cCI6MjEwODk2NDA5OH0.9EoUdT0vDuZ9P3VnF0W27GKINxgOFdHZHnkzRMqy0UI',PROXY=SB_URL+'/functions/v1/moma-proxy',AUTH={Authorization:'Bearer '+ANON,apikey:ANON};
 const MOMA_TOKEN='202d9d02-ede9-49a8-9ebb-4aa5bd3f2502';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
@@ -89,7 +90,8 @@ function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t
 const b64=a=>btoa(String.fromCharCode.apply(null,a)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // grid that keeps tiles roughly portrait (phone-shaped)
 function grid(n,aspect){let best=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c);const ta=(aspect*r)/c,score=Math.abs(Math.log(ta/0.62))+(c*r-n)*0.15;if(!best||score<best.s)best={c,r,s:score}}return best}
-function loadImg(url,ms){return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const to=setTimeout(()=>{i.src='';res(null)},ms||12000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=url})}
+async function loadImg(url,ms){if(url.startsWith(PROXY)){try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||15000);const r=await fetch(url,{headers:AUTH,signal:ac.signal});clearTimeout(to);if(!r.ok)return null;url=URL.createObjectURL(await r.blob())}catch(e){return null}}
+ return new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';const to=setTimeout(()=>{i.src='';res(null)},ms||12000);i.onload=()=>{clearTimeout(to);res(i)};i.onerror=()=>{clearTimeout(to);res(null)};i.src=url})}
 const viaProxy=u=>'https://images.weserv.nl/?url='+encodeURIComponent(u.replace(/^https?:\/\//,''))+'&w=1400&output=jpg';
 async function loadFirst(urls,onTry){for(let k=0;k<urls.length;k++){onTry&&onTry(k);const i=await loadImg(urls[k]);if(i)return{img:i,url:urls[k]}}return null}
 function placeholder(){const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,1100);g.addColorStop(0,'#2b3d7a');g.addColorStop(.6,'#c9774f');g.addColorStop(1,'#f2d39b');x.fillStyle=g;x.fillRect(0,0,900,1100);
@@ -98,12 +100,16 @@ function placeholder(){const c=document.createElement('canvas');c.width=900;c.he
 // =================== SCREEN ===================
 if(isScreen){document.body.classList.add('screen');
  const cv=$('print'),x=cv.getContext('2d');let phones=[],rd=null,img=null,masks={},holder=null,vol=1,revealed=false,busy=false;const status=t=>$('status').textContent=t;
- async function fetchWork(){for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),7000);const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`,{signal:ac.signal});clearTimeout(to);const j=await r.json();const o=(j.objects||[])[0];
+ async function fetchWork(){
+  try{status('Asking MoMA for a work (through our proxy)…');const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);const r=await fetch(PROXY+'?random=1',{headers:AUTH,signal:ac.signal});clearTimeout(to);
+   if(r.ok){const o=await r.json();if(o.image)return{urls:[PROXY+'?img='+encodeURIComponent(o.image),o.image,viaProxy(o.image)],title:o.title,artist:o.artist,date:o.date,medium:o.medium}}
+   else status('Proxy answered '+r.status+', trying MoMA directly…')}catch(e){status('Proxy unreachable ('+(e.name||'error')+'), trying MoMA directly…')}
+for(let k=0;k<6;k++){try{status(`Asking MoMA for a work… (try ${k+1})`);const ac=new AbortController(),to=setTimeout(()=>ac.abort(),7000);const r=await fetch(`https://api.moma.org/api/objects/random?token=${MOMA_TOKEN}&onview=1`,{signal:ac.signal});clearTimeout(to);const j=await r.json();const o=(j.objects||[])[0];
    if(o&&(o.fullImage||o.thumbnail))return{urls:[o.fullImage,o.thumbnail,o.fullImage&&viaProxy(o.fullImage),o.thumbnail&&viaProxy(o.thumbnail)].filter(Boolean),title:o.title||'Untitled',artist:o.displayName||'',date:o.displayDate||o.dated||'',medium:o.medium||''}}catch(e){console.warn(e);status('MoMA API did not answer from this browser ('+(e.name||'error')+'). Using a placeholder.');break}}
   return{urls:[placeholder()],title:'Placeholder picture',artist:'MoMA API could not be reached from this browser',date:'',medium:'',ph:true}}
  async function newRound(){if(busy)return;if(!phones.length){status(`No phones in room "${room}" yet. Open the phone link, tap Start, and make sure the room names match.`);return}
   busy=true;$('newRound').disabled=true;try{const w=await fetchWork();status('Loading the image…');
-  const routes=['MoMA directly','a smaller version','an image proxy','a small version through the proxy'];
+  const routes=w.urls[0]&&w.urls[0].startsWith(PROXY)?['our proxy','MoMA directly','a public image proxy']:['MoMA directly','a smaller version','a public image proxy','a small version through the proxy'];
   const got=await loadFirst(w.urls,k=>status(`Loading the image via ${routes[k]||'another route'}…`));
   if(!got){status('The image did not load by any route. Press New round to try another work.');return}
   img=got.img;w.url=got.url;delete w.urls;
