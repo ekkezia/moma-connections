@@ -373,7 +373,7 @@ let cursor={x:TW/2,y:TH/2};
 function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
  const s=Math.min((cw-pad*2-g*(n-1))/(TW*n),(chh-pad*2)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
  if(!g){x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14;x.fillStyle='#e4d9c2';x.fillRect(ox,oy,TW*n*s,TH*s);x.restore()}
- for(let i=0;i<n;i++){const px=ox+i*(TW*s+g);if(g){x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14}x.drawImage(ground,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);if(g)x.restore();x.drawImage(paint,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);
+ for(let i=0;i<n;i++){const px=ox+i*(TW*s+g);if(g){x.save();x.shadowColor='rgba(60,40,20,.16)';x.shadowBlur=8}x.drawImage(ground,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);if(g)x.restore();x.drawImage(paint,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);
   if(showCursor){const t=Math.floor(cursor.x/TW);if(t===a+i){const cx=px+(cursor.x-t*TW)*s,cy=oy+cursor.y*s;x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(cx,cy,10+Math.sin(performance.now()/200)*2,0,7);x.stroke()}}}
  return{s,ox,oy}}
 function ruleText(r){return r?`Shake → a ${r.size} ${r.color} ${r.shape==='dots'?'constellation':r.shape}`:''}
@@ -392,7 +392,7 @@ if(isScreen){document.body.classList.add('screen');
  try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
  const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
  function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
-  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder,0,Math.max(1,ring.length),0);else hidden(x,cv.clientWidth,cv.clientHeight);
+  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder,0,Math.max(1,ring.length),document.body.classList.contains('scrfull')?5:7);else hidden(x,cv.clientWidth,cv.clientHeight);
   const h=ring.find(o=>o.id===holder);
   $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
   requestAnimationFrame(draw)}
