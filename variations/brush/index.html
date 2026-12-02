@@ -73,7 +73,7 @@ body.scrfull #cap{position:fixed;left:0;right:0;bottom:0;padding:14px 20px 18px;
  <p>One brush for the whole room, and no fingers. Hold your phone flat.</p>
  <p>The painting is spread across all the phones, side by side: each phone is one panel. When the brush reaches you, <b>tilt</b> to drag a line across your panel, and carry it over the edge into your neighbour's. <b>Shake</b> to drop a shape. <b>Spin</b> the phone flat to draw a spiral. Every time the brush crosses into the next phone, Claude reads what you drew and chooses the next person's colour and shape.</p>
  <p>When you start, your camera takes one quick look around you and keeps only the colours (no picture is saved or sent). That colour becomes your panel's ground, and it fades into your neighbours' colours at the edges, so the whole row is one gradient.</p>
- <p class="mute" style="font-size:13px">Sounds: cut from the field recording “chunghwa”, with marimba, vibraphone, piano and bass from the MusyngKite soundfont (CC BY-SA 3.0).</p>
+ <p class="mute" style="font-size:13px">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
  <p>Sit in a circle in the order your phones show. The painting is finished when the brush leaves the last phone. Then put the phones together to see it whole.</p>
  <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
  <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
@@ -150,11 +150,71 @@ async function sampleCamera(){let stream=null;try{stream=await navigator.mediaDe
   let best=null,bs=-1;for(let i=0;i<d.length;i+=4){const c=[d[i],d[i+1],d[i+2]],[,sat,l]=toHSL(c),sc=sat*(1-Math.abs(l-.5));if(sc>bs){bs=sc;best=c}}
   return{stops:[band(0,3),band(3,6),band(6,9)].map(toneGround),blot:toneBlot(best)}}catch(e){return null}finally{if(stream)stream.getTracks().forEach(t=>t.stop())}}
 
+// ---------- sound: a quiet jazz combo made of real recorded notes (MusyngKite samples, CC BY-SA 3.0), worn in like old tape ----------
+// Inspired by Train Jazz: sparse, soft, never the same twice. The line you draw is the melody (vibraphone, its pitch is
+// your height on the panel); shapes are marimba; spirals are a piano chord breathing in backwards; passing is the bass walking.
+// Every turn moves one chord along ii–V–I–vi in F, so everything is in tune with everything else.
+const SND_TAPE=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLine=null,lastNote=0;
+ const CH=[{n:'Gm9',root:43,v:[70,74,77,81]},{n:'C13',root:48,v:[70,76,81,86]},{n:'Fmaj9',root:41,v:[69,72,76,79]},{n:'Dm9',root:50,v:[65,69,72,76]}];
+ const chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a);
+ const INST={marimba:[3,6],vibraphone:[4,7],acoustic_grand_piano:[4,7],acoustic_bass:[1,3],electric_guitar_jazz:[2,5],tenor_sax:[3,5]};
+ const NAMES=['C','Eb','Gb','A'],BUF={},REV={};
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-20;c.knee.value=18;c.ratio.value=2.5;M=A.createGain();M.gain.value=2.4;
+   const len=A.sampleRate*3,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*(i<A.sampleRate*.02?i/(A.sampleRate*.02):1)}
+   const rv=A.createConvolver();rv.buffer=ir;const pre=A.createBiquadFilter();pre.type='lowpass';pre.frequency.value=3500;const wet=A.createGain();wet.gain.value=.42;
+   const sat=A.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}sat.curve=cv;sat.oversample='2x';
+   const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const tone=A.createBiquadFilter();tone.type='lowpass';tone.frequency.value=5200;tone.Q.value=.4;
+   M.connect(sat);sat.connect(hp);hp.connect(tone);tone.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
+  if(A&&A.state==='suspended')A.resume();return A}
+ function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
+   fetch(`samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}
+ function nearest(inst,m){const B=BUF[inst];if(!B)return null;let best=null,bd=99;for(const k in B){const d=Math.abs(k-m);if(d<bd){bd=d;best=+k}}return best==null?null:{base:best,buf:B[best]}}
+ function reversed(inst,base,buf){const key=inst+base;if(!REV[key]){const r=A.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c),d=r.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}REV[key]=r}return REV[key]}
+ // play one recorded note: nearest sample, re-pitched, softened, a few cents off, a little late or early, somewhere in the stereo field
+ function note(inst,m,t,vol,o={}){const a=A;if(!a)return 0;const n=nearest(inst,m);if(!n)return 0;let buf=o.rev?reversed(inst,n.base,n.buf):n.buf;
+  const s=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;
+  const rate=Math.pow(2,(m-n.base)/12)*Math.pow(2,rnd(-6,6)/1200);s.buffer=buf;s.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=(o.lp||3200)*.8;lp.Q.value=.3;
+  const wow=a.createOscillator(),wg=a.createGain();wow.frequency.value=rnd(.4,.9);wg.gain.value=rate*rnd(.0025,.0045);wow.connect(wg);wg.connect(s.playbackRate);
+  const t0=t+(o.exact?0:rnd(0,.025)),dur=o.dur||buf.duration/s.playbackRate.value,start=o.rev?Math.max(0,buf.duration-(o.dur||1.2)):0;
+  const atk=o.atk??.018;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+(o.rev?dur*.95:atk));g.gain.setTargetAtTime(0,t0+dur*(o.rev?.97:1),o.rel||.12);
+  s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??rnd(-.35,.35);g.connect(p);p.connect(M)}else g.connect(M);s.start(t0,start);s.stop(t0+dur+1.5);wow.start(t0);wow.stop(t0+dur+1.5);return dur}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+ const now=()=>ctx()?A.currentTime:0;
+ return{unlock,
+  setTurn(n){turn=n||0},
+  // shake → a shape: one marimba note (two, sometimes), bigger shapes lower; stars and constellations are vibraphone, high and far away
+  shape(r,shape){const t=now();if(!A)return;const c=chord(turn),low=(r||40)>60;
+   if(shape==='dots')[0,2,1,3].forEach((k,i)=>note('vibraphone',c.v[k]+12,t+i*J(.16,.4),.12,{lp:4000,pan:rnd(-.6,.6)}));
+   else if(shape==='star'){note('vibraphone',c.v[3]+12,t,.16,{lp:4200});note('vibraphone',c.v[3]+24,t+.9,.05,{lp:4200})}
+   else{const k=Math.random()*4|0;note('marimba',c.v[k]-(low?12:0),t,.42,{lp:2600});if(Math.random()<.5)note('marimba',c.v[(k+2)%4]-(low?12:0),t+J(.19,.25),.22,{lp:2400})}},
+  // spin → a spiral: the chord breathes in backwards, then lands softly forward
+  spiral(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t,.12,{rev:1,dur:1.1,lp:2600,exact:1}));
+   c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t+1.1+i*.06,.1,{lp:2400,rel:.6}))},
+  // the brush crosses into the next phone: the upright bass walks to the next chord
+  cross(){const t=now();if(!A)return;const c=chord(turn),nx=chord(turn+1),r=c.root,minor=c.n[1]==='m'&&c.n[2]!=='a';
+   [r,r+(minor?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>note('acoustic_bass',m,t+i*J(.42,.04),i?.5:.6,{dur:.4,rel:.08,lp:1500}))},
+  // the brush arrives: one soft jazz-guitar chord, brushed with the thumb
+  arrive(){const t=now();if(!A)return;const c=chord(turn);[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.035,.22,{lp:2000,dur:2.2,rel:.5,exact:1}))},
+  // drawing: every so often along the line, one vibraphone note; higher on the panel is higher in pitch
+  line(x,y){if(!A)return;if(lastLine){travel+=Math.hypot(x-lastLine[0],y-lastLine[1])}lastLine=[x,y];const t=A.currentTime;
+   if(travel>150&&t-lastNote>.28){travel=0;lastNote=t;const c=chord(turn),pool=[...c.v.map(m=>m-12),...c.v,...c.v.map(m=>m+12)],k=Math.max(0,Math.min(pool.length-1,Math.round((1-y/TH)*(pool.length-1))));
+    note('vibraphone',pool[k],t,J(.13,.3),{lp:3000,dur:2.5,rel:.8})}},
+  lift(){lastLine=null},
+  // finished: a short, lazy tenor line, the bass lands, the piano holds the last chord
+  end(){const t=now()+.15;if(!A)return;let tt=t;[[72,.3],[75,.18],[76,.45],[79,.3],[81,.7],[77,1.3]].forEach(([m,d],i)=>{note('tenor_sax',m-12,tt,.32,{dur:d+.05,rel:i===5?.5:.06,lp:2600,exact:1});tt+=d*J(1,.06)});
+   note('acoustic_bass',41,tt-1.3,.6,{dur:2,rel:.4,lp:1400});[69,72,76,79].forEach((m,i)=>note('acoustic_grand_piano',m,tt-1.3+i*.05,.12,{lp:2400,rel:1}));note('vibraphone',88,tt-.6,.05,{lp:4000})},
+  // tilting the brush: a soft rub, like a dry brush on paper (dark noise, gently shaped, grain that comes and goes)
+  brush(speed){const a=A;if(!a)return;if(!brushG){try{const len=a.sampleRate*3,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);let b1=0,b2=0;
+     for(let i=0;i<len;i++){const w=Math.random()*2-1;b1=.99*b1+.01*w;b2=.6*b2+.4*w;d[i]=b1*6+b2*.5} // mostly dark, a little air
+    const s=a.createBufferSource();s.buffer=nb;s.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.5;brushF=a.createBiquadFilter();brushF.type='lowpass';brushF.frequency.value=1800;brushF.Q.value=.2;
+    const am=a.createGain();am.gain.value=.55;const gr=a.createBufferSource(),gl=a.createBiquadFilter(),gk=a.createGain();gr.buffer=nb;gr.loop=true;gl.type='lowpass';gl.frequency.value=5;gk.gain.value=.5;gr.connect(gl);gl.connect(gk);gk.connect(am.gain);
+    brushG=a.createGain();brushG.gain.value=0;s.connect(bp);bp.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();gr.start(0,1.3)}catch(e){return}}
+   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*v*.09,a.currentTime,.2);brushF.frequency.setTargetAtTime(1400+v*1200,a.currentTime,.25)}}})();
 // ---------- sound: the "chunghwa" recording, taken apart into its instruments, with a quiet acoustic layer underneath ----------
 // From the recording: its bass, its plucked notes, its high whistle-like tone, its organ-like chords, its knocks and claps, a few voices, its room.
 // Underneath, softly: real recorded marimba, vibraphone, piano and upright bass (MusyngKite, CC BY-SA 3.0), worn like old tape.
 // The brush has momentum: the faster and longer you move, the more the band speeds up (66 → 150 bpm, swung) and fills in. Harmony: ii–V–I–vi in D.
-const SND=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=null,rubG=null,rubF=null,nextT=0,stepN=0,drawing=false,lineY=.5,lastDraw=0,ticker=null,lastVoice=0;
+const SND_CHUNGHWA=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=null,rubG=null,rubF=null,nextT=0,stepN=0,drawing=false,lineY=.5,lastDraw=0,ticker=null,lastVoice=0;
  const B={},REV={},FAM={};
  const CH=[{n:'Em9',root:40,minor:1,v:[67,71,74,78]},{n:'A13',root:45,minor:0,v:[67,73,78,83]},{n:'Dmaj9',root:38,minor:0,v:[66,69,73,76]},{n:'Bm9',root:47,minor:1,v:[62,66,69,73]}];
  const chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -221,6 +281,8 @@ const SND=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=null,rubG=n
    if(!rubG){try{const len=a.sampleRate*3,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);let b1=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b1=.99*b1+.01*w;d[i]=b1*6+w*.08}
      const s=a.createBufferSource();s.buffer=nb;s.loop=true;rubF=a.createBiquadFilter();rubF.type='bandpass';rubF.frequency.value=900;rubF.Q.value=.5;rubG=a.createGain();rubG.gain.value=0;s.connect(rubF);rubF.connect(rubG);rubG.connect(M);s.start()}catch(e){return}}
    rubG.gain.setTargetAtTime(v*v*.06,a.currentTime,.2);rubF.frequency.setTargetAtTime(700+v*900,a.currentTime,.25)}}})();
+// which sound: the tape-treated acoustic combo (default), or ?sound=chunghwa for the field-recording version
+const SND=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:SND_TAPE;
 window.SND=SND; // handy for trying sounds from the console
 // ---------- the painting (same on every device) ----------
 const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;const pg=paint.getContext('2d');
