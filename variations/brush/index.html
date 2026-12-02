@@ -54,6 +54,7 @@ body.clean #take{align-self:center;min-height:42px;padding:0 20px;border-radius:
 body.scrfull #scr{padding:0;gap:0}body.scrfull #scr .bar{display:none}
 body.scrfull #cap{position:fixed;left:0;right:0;bottom:0;padding:14px 20px 18px;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.92) 45%);pointer-events:none}body.scrfull #cap .btn{pointer-events:auto}
 #fsX{position:fixed;right:12px;top:12px;z-index:5;display:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(20,18,16,.2);background:rgba(247,241,228,.7);font:inherit;font-size:14px;cursor:pointer;opacity:.25;transition:opacity .3s}#fsX:hover,#fsX:focus{opacity:1}body.scrfull #fsX{display:block}
+body.clean #saveRow .btn{min-height:42px;padding:0 16px;border-radius:999px;font-size:15px;background:rgba(247,241,228,.85);flex:none}
 </style>
 </head>
 <body>
@@ -65,6 +66,7 @@ body.scrfull #cap{position:fixed;left:0;right:0;bottom:0;padding:14px 20px 18px;
  <div id="hint">Hold your phone flat.</div>
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
+  <div id="saveRow" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="saveMine">Save my panel</button><button class="btn" id="saveAll">Save the whole painting</button></div>
   <button class="btn main" id="take">I start the painting</button>
  </div>
 </div>
@@ -492,9 +494,10 @@ let jig=null;function showRule(){const on=holding&&clean();$('shk').style.displa
  if(on&&!jig)jig=setInterval(()=>{const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')},3200);if(!on&&jig){clearInterval(jig);jig=null}
  $('shkT').textContent=on&&rule&&rule.reading?'“'+rule.reading+'”':'';$('shkT').style.opacity=1;clearTimeout(ruleShown);ruleShown=setTimeout(()=>$('shkT').style.opacity=0,7000);
  $('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
-function updateButtons(){$('take').style.display=!roundOn&&(!clean()||myN===1)?'block':'none';showRule()}
+let finished=false;
+function updateButtons(){$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!clean()||myN===1)?'block':'none';showRule()}
 let holder=null;const sayInfo=t=>say(clean()?'':t);
-function onTurn(p){roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+function onTurn(p){finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
   sayInfo((p.from?'The brush crossed into your panel. ':'You start. ')+'Tilt to draw, shake for a shape, spin for a spiral. Carry it over the right edge to pass it on.')}
@@ -506,14 +509,21 @@ function cross(dir){if(!holding)return;SND.brush(0);SND.lift();SND.cross();const
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary};send('turn',p);onTurn(p)}
  if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
  updateButtons()}
-function onEnd(p,local){holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
+function onEnd(p,local){finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together in order, #1 to #'+ring.length+', to see it whole.')}
+// save: my panel, or every panel side by side; on phones that can, the share sheet offers "Save Image" (to Photos)
+async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*TW,w=all?n*TW:TW,c=document.createElement('canvas');c.width=w;c.height=TH;const g=c.getContext('2d');
+ g.drawImage(ground,x0,0,w,TH,0,0,w,TH);g.drawImage(paint,x0,0,w,TH,0,0,w,TH);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=`pass-the-brush-${all?'whole':'panel-'+myN}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`,file=new File([blob],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Pass the brush'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2]};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;onlyPanel=i;nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function onRing(st){ring=ringOrder(st);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1; /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
@@ -526,7 +536,7 @@ $('start').onclick=async()=>{SND.unlock();myGround=defaultGround();$('err').text
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,rule:p=>{if(p.for===me.id&&holding){rule=cleanRule(p);showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
-  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),clear:()=>{clearPaint();useCamera()},ground:p=>setGround(p.t,p.g)},onRing);
+  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
  useCamera();
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 requestAnimationFrame(step);
