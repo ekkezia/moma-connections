@@ -101,6 +101,7 @@ if(isScreen){document.body.classList.add('screen');
   ids.forEach((id,i)=>{const a=-Math.PI/2+i/ids.length*Math.PI*2;pos[id]=[cx+Math.cos(a)*R,cy+Math.sin(a)*R]});
   events=events.filter(e=>now-e.t<6000);
   events.forEach(e=>{const k=(now-e.t)/6000;if(e.type==='cross'&&pos[e.a]&&pos[e.b]){x.strokeStyle=e.col;x.globalAlpha=1-k;x.lineWidth=5;x.beginPath();x.moveTo(...pos[e.a]);x.lineTo(...pos[e.b]);x.stroke();x.globalAlpha=1}
+   if(e.type==='home'&&pos[e.a]){[0,.25,.5].forEach(o=>{const kk=k-o;if(kk<0)return;x.strokeStyle=`rgba(150,215,250,${1-kk})`;x.lineWidth=3;x.beginPath();x.arc(...pos[e.a],34+kk*160,0,7);x.stroke()})}
    if(e.type==='spill'&&pos[e.a]){[0,.2,.4].forEach(o=>{const kk=k-o;if(kk<0)return;x.strokeStyle=`rgba(255,140,110,${1-kk})`;x.lineWidth=2;x.beginPath();x.arc(...pos[e.a],34+kk*120,0,7);x.stroke()})}});
   ids.forEach(id=>{const[px,py]=pos[id];x.fillStyle=phones[id].col;x.beginPath();x.arc(px,py,26,0,7);x.fill();
    if(id===holder){x.strokeStyle='#bfe6ff';x.lineWidth=4;x.beginPath();x.arc(px,py,38+Math.sin(now/220)*4,0,7);x.stroke()}});
@@ -109,6 +110,7 @@ if(isScreen){document.body.classList.add('screen');
  const h={whisper:p=>{storeVoice(p)},
   hold:p=>{holder=p.id;lastDrop=p.voices||[];state=`the drop holds ${lastDrop.length} whisper${lastDrop.length===1?'':'s'}`},
   cross:p=>{events.push({type:'cross',a:p.from,b:p.to,col:phones[p.from]?phones[p.from].col:'#5fb8e8',t:performance.now()});holder=p.to;lastDrop=p.voices||lastDrop},
+  home:p=>{holder=p.id;lastDrop=p.voices||[];events.push({type:'home',a:p.id,t:performance.now()});state='the drop came home · listening…';playVoices(lastDrop,v=>{state='the drop came home · a whisper from a '+v.col+' hand'}).then(()=>state='the circle is closed')},
   spill:p=>{events.push({type:'spill',a:p.from,t:performance.now()});holder=null;state=`the drop spilled in a phone · ${(p.voices||[]).length} whispers fell`;lastDrop=[]}};
  $('newRound').onclick=()=>{const ids=Object.keys(phones);if(!ids.length)return;holder=ids[Math.random()*ids.length|0];lastDrop=[];state='a new drop';send('start',{id:holder})};
  $('listen').onclick=()=>{if(!lastDrop.length){state='no whispers to play';return}state='listening…';playVoices(lastDrop,v=>{state=`a whisper from a ${v.col} hand`}).then(()=>state='that was the drop')};
@@ -126,12 +128,13 @@ const remote=[],ripples=[];
 const SPILL=0.85;
 $('speed').oninput=e=>{speed=+e.target.value;$('speedV').textContent=speed.toFixed(1)+'×'};
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
-function newDrop(voicesList,cols,from,yNorm,v){const R=Math.min(W,H)*0.13,d={R,voices:voicesList.slice(),cols:cols.slice(),vx:0,vy:0,lost:false};
+function newDrop(voicesList,cols,from,yNorm,v,origin){const R=Math.min(W,H)*0.13,d={R,voices:voicesList.slice(),cols:cols.slice(),vx:0,vy:0,lost:false,origin:origin||me.id};
  if(from){d.x=from==='L'?R*0.2:W-R*0.2;d.y=Math.max(R,Math.min(H-R,yNorm*H));d.vx=from==='L'?Math.abs(v||0.6):-Math.abs(v||0.6)}else{d.x=W/2;d.y=H*0.42}
  d.tail=Array.from({length:10},()=>({x:d.x,y:d.y}));return d}
 function ripple(px,py){ripples.push({x:px,y:py,t:performance.now()})}
 
 function physics(){const d=drop;if(!d)return;
+ if(d.home){d.vx*=0.9;d.vy*=0.9;d.x+=d.vx;d.y+=d.vy;d.x+=(W/2-d.x)*0.02;d.y+=(H*0.42-d.y)*0.02;d.tail.forEach((b,i)=>{if(!i){b.x=d.x;b.y=d.y;return}const a=d.tail[i-1];b.x+=(a.x-b.x)*0.18;b.y+=(a.y-b.y)*0.18});return}
  if(d.lost){d.x+=d.vx;d.y+=d.vy;d.tail.forEach(t=>{t.x+=d.vx;t.y+=d.vy});if(d.x<-300||d.x>W+300||d.y<-300||d.y>H+300)drop=null;return}
  const fx=tilt.x*0.1*speed,fy=tilt.y*0.1*speed,still=Math.hypot(d.vx,d.vy)<0.05&&Math.hypot(fx,fy)<0.035*speed;
  if(!still){d.vx=(d.vx+fx)*0.93;d.vy=(d.vy+fy)*0.93}
@@ -148,7 +151,7 @@ function physics(){const d=drop;if(!d)return;
  const bot=H-(document.querySelector('.bottom').offsetHeight||0)-m*0.3;if(d.y>bot){if(d.vy>sp2)spill(0,1);else{d.y=bot;d.vy*=-0.2}}
  // wet trail
  if(Math.hypot(d.vx,d.vy)>0.03){const gr=wg.createRadialGradient(d.x,d.y,0,d.x,d.y,d.R*0.85);gr.addColorStop(0,'rgba(95,175,235,0.06)');gr.addColorStop(1,'rgba(95,175,235,0)');wg.fillStyle=gr;wg.beginPath();wg.arc(d.x,d.y,d.R*0.85,0,7);wg.fill()}}
-function cross(side,toId){const d=drop;send('cross',{from:me.id,to:toId,y:d.y/H,v:Math.hypot(d.vx,d.vy),voices:d.voices,cols:d.cols});drop=null;ripple(side==='L'?0:W,d.y);say('The drop slid into your neighbour\'s hands.');updateButtons()}
+function cross(side,toId){const d=drop;send('cross',{from:me.id,to:toId,y:d.y/H,v:Math.hypot(d.vx,d.vy),voices:d.voices,cols:d.cols,origin:d.origin});drop=null;ripple(side==='L'?0:W,d.y);say('The drop slid into your neighbour\'s hands.');updateButtons()}
 function spill(dx,dy){const d=drop;d.lost=true;d.vx=dx*1.6;d.vy=dy*1.6;
  splash=Array.from({length:18},()=>({x:d.x,y:d.y,vx:dx*2+(Math.random()-.5)*3,vy:dy*2+(Math.random()-.5)*3,r:2+Math.random()*5,t:performance.now()}));
  send('spill',{from:me.id,voices:d.voices});say(`You spilled the drop. ${d.voices.length} whisper${d.voices.length===1?'':'s'} fell to the floor.`);if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}
@@ -192,10 +195,19 @@ async function finishRec(){$('whisper').classList.remove('rec');const blob=new B
  whispered=true;say(`Your whisper is in the drop. It holds ${drop?drop.voices.length:0}. Now pass it on.`);updateButtons()}
 $('whisper').addEventListener('pointerdown',e=>{e.preventDefault();startRec()});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('whisper').addEventListener(ev,stopRec));
-function updateButtons(){$('whisper').style.display=drop&&!drop.lost&&!whispered?'block':'none';$('take').style.display=!drop&&!roundOn?'block':'none';if(!whispered)$('whisper').textContent='Hold to whisper into the drop'}
+function updateButtons(){$('whisper').style.display=drop&&!drop.lost&&!whispered?'block':'none';$('take').style.display=(!drop||drop.home)&&!roundOn?'block':'none';if(!whispered)$('whisper').textContent='Hold to whisper into the drop'}
 let roundOn=false;
-function takeDrop(){drop=newDrop([],[me.col]);roundOn=true;whispered=false;send('hold',{id:me.id,voices:[]});updateButtons();say('You have the drop. Whisper into it, then tilt gently and pass it on.')}
+function takeDrop(){drop=newDrop([],[me.col],null,0,0,me.id);roundOn=true;whispered=false;send('hold',{id:me.id,voices:[]});updateButtons();say('You have the drop. Whisper into it, then tilt gently and pass it on.')}
 $('take').onclick=takeDrop;
+
+// ---------- the end: the drop comes home ----------
+let screenHere=false;
+function comeHome(p,side){const vs=p.voices||[];drop=newDrop(vs,p.cols||[],side,p.y,p.v,me.id);drop.home=true;whispered=true;roundOn=false;
+ ripple(side==='L'?0:W,p.y*H);if(navigator.vibrate)try{navigator.vibrate([40,60,40,60,120])}catch(e){}
+ send('home',{id:me.id,voices:vs});updateButtons();
+ say(`The drop came home with ${vs.length} whisper${vs.length===1?'':'s'}.`+(screenHere?' Listen to the big screen.':' Listen…'));
+ if(!screenHere)playVoices(vs).then(()=>say('That was the circle. Tap "I start with the drop" to begin again.'))}
+function onHome(p){roundOn=false;if(p.id!==me.id){drop=null;updateButtons();say('The drop came home. Listen.')}}
 
 // ---------- start ----------
 const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
@@ -205,12 +217,13 @@ $('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').valu
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined: the drop will not move and only the touch buttons will work.'}catch(e){}
  addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;updateButtons();
  say('Hold your phone flat. Wait for the drop, or tap "I start with the drop".');
- join($('room').value,{bump:onRemote,cross:onCross,start:p=>{roundOn=true;if(p.id===me.id)takeDrop();else{drop=null;updateButtons()}},whisper:storeVoice,hold:()=>{roundOn=true;updateButtons()},spill:()=>{roundOn=false;updateButtons()}},
-  st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ join($('room').value,{bump:onRemote,cross:onCross,start:p=>{roundOn=true;if(p.id===me.id)takeDrop();else{drop=null;updateButtons()}},whisper:storeVoice,hold:()=>{roundOn=true;updateButtons()},spill:()=>{roundOn=false;updateButtons()},home:onHome},
+  st=>{let n=0;screenHere=false;for(const k in st){if(st[k][0].screen)screenHere=true;else n++}$('here').textContent=`${n} phone${n===1?'':'s'} here`});
  $('who').innerHTML=`room "${$('room').value}" · your colour <span style="color:${me.col}">●</span>`;
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 function onCross(p){if(p.to!==me.id)return;const side=open.L&&open.L.id===p.from?'L':'R';
- drop=newDrop(p.voices||[],p.cols||[],side,p.y,p.v);roundOn=true;whispered=false;ripple(side==='L'?0:W,p.y*H);updateButtons();if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+ if(p.origin===me.id){comeHome(p,side);return}
+ drop=newDrop(p.voices||[],p.cols||[],side,p.y,p.v,p.origin);roundOn=true;whispered=false;ripple(side==='L'?0:W,p.y*H);updateButtons();if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
  say('The drop slid into your hands. Hold the button and whisper into it.');send('hold',{id:me.id,voices:drop.voices})}
 
 // ---------- side touch detection (from Kezia's bump app) ----------
