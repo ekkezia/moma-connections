@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#04101f">
+<title>Corre la gota</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04101f;--panel:rgba(4,16,31,.82);--ink:#eef4ff;--mute:#9fb0cc;--line:rgba(160,190,230,.28);--water:#5fb8e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:var(--ink)}
+#pond{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 14px;background:linear-gradient(#000a,transparent);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:20px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px;z-index:3}
+.btn{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+#hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(320px,86vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#reveal{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center;background:rgba(4,16,31,.88)}
+#reveal h2{margin:0;font-size:40px;line-height:1.05}#reveal p{margin:0;color:var(--mute);font-size:17px}
+#reveal .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#reveal .dots i{width:16px;height:16px;border-radius:50%;display:block}
+#sheet{position:fixed;inset:0;background:rgba(4,16,31,.97);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:34px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--water);color:#04203a;font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#0c2240;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sens{width:150px}#sheet input[type=checkbox]{width:22px;height:22px}
+#err{color:#ffb39a!important;font-size:14px!important}
+body.screen #phone,body.screen #sheet{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:22px;gap:14px;z-index:2}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:16px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scr .bar .btn{flex:none;padding:0 18px;min-height:44px}
+#ring{flex:1;width:100%;min-height:0}
+</style>
+</head>
+<body>
+<canvas id="pond" aria-label="A pool of water; the drop moves when you tilt your phone"></canvas>
+<div id="phone">
+ <div class="top"><div><b>Corre la gota</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint">Stand in a circle. Hold your phone flat, like water in your hands.</div>
+ <div class="bottom"><button class="btn" id="tapL">◀ Touch left</button><button class="btn" id="tapR">Touch right ▶</button></div>
+</div>
+<div id="reveal"><h2 id="rvT"></h2><p id="rvP"></p><div class="dots" id="rvD"></div></div>
+<div id="sheet">
+ <h1>Corre la gota</h1>
+ <p>Like the Chilean game <i>corre el anillo</i>, but with water. One phone holds a drop. Whoever has it goes around the circle touching the side of their phone to everyone else's.</p>
+ <p>To let the drop go, keep a finger on your screen while the phones touch. Without your finger, the drop only visits. Every touch makes ripples, so no one knows where it stayed. Each hand it passes through leaves its color.</p>
+ <p>When the big screen (this link with <b>?screen</b>) reveals it, guess who has the drop.</p>
+ <label>Room <input type="text" id="room" value="circle" autocapitalize="off" autocomplete="off"></label>
+ <label>Touch sensitivity <input type="range" id="sens" min="1" max="15" step="1" value="10"></label>
+ <label>I start with the drop <input type="checkbox" id="first"></label>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1>Corre la gota</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <button class="btn" id="newRound">New round</button><button class="btn" id="doReveal">Reveal</button></div>
+ <canvas id="ring"></canvas>
+</div>
+<script>
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');if(qs.get('room'))$('room').value=qs.get('room');
+const COLS=['#e85d4a','#3d6fd8','#f2c14e','#3fa66b','#8e5fd1','#e47fb0','#2bb3c0','#f08a3c'];
+const me={id:Math.random().toString(36).slice(2,8),col:COLS[Math.random()*COLS.length|0]};
+const WIN=1300;let ch=null,room='circle';
+
+// ---------- realtime ----------
+async function join(r,handlers,onCount){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet (school wifi can block it — try mobile data) and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ ch=sb.channel('drop-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ ch.on('presence',{event:'sync'},()=>onCount(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,col:me.col});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+
+// =================== SCREEN VIEW ===================
+if(isScreen){document.body.classList.add('screen');$('pond').style.display='none';
+ const cv=$('ring'),x=cv.getContext('2d');let phones={},links=[],path=[],holder=null,revealed=false;const pend=[];
+ function onBump(p){const now=performance.now();for(let i=pend.length-1;i>=0;i--)if(now-pend[i].t>WIN)pend.splice(i,1);
+  const q=pend.find(o=>o.p.id!==p.id);
+  if(q){pend.splice(pend.indexOf(q),1);links.push({a:q.p.id,b:p.id,t:now});
+   [[q.p,p],[p,q.p]].forEach(([from,to])=>{if(from.has&&from.release&&holder===from.id){holder=to.id;path.push({from:from.id,to:to.id})}})}
+  else pend.push({p,t:now})}
+ function newRound(){const ids=Object.keys(phones);if(!ids.length)return;holder=ids[Math.random()*ids.length|0];path=[];links=[];revealed=false;send('start',{id:holder,round:Date.now()})}
+ function reveal(){revealed=true;send('reveal',{id:holder})}
+ function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
+  const W=cv.clientWidth,H=cv.clientHeight,cx=W/2,cy=H/2,R=Math.min(W,H)*0.36,ids=Object.keys(phones),now=performance.now(),pos={};
+  ids.forEach((id,i)=>{const a=-Math.PI/2+i/ids.length*Math.PI*2;pos[id]=[cx+Math.cos(a)*R,cy+Math.sin(a)*R]});
+  links=links.filter(l=>now-l.t<4000);
+  links.forEach(l=>{if(!pos[l.a]||!pos[l.b])return;const k=(now-l.t)/4000,[ax,ay]=pos[l.a],[bx,by]=pos[l.b];
+   [0,0.33,0.66].forEach(o=>{const r=((k+o)%1)*60;x.strokeStyle=`rgba(120,190,240,${(1-k)*0.6})`;x.lineWidth=2;
+    [[ax,ay],[bx,by]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,30+r,0,7);x.stroke()})});
+   x.strokeStyle=`rgba(120,190,240,${(1-k)*0.5})`;x.setLineDash([4,8]);x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();x.setLineDash([])});
+  if(revealed){path.forEach((s,i)=>{if(!pos[s.from]||!pos[s.to])return;x.strokeStyle=phones[s.from].col;x.lineWidth=5;x.beginPath();x.moveTo(...pos[s.from]);x.lineTo(...pos[s.to]);x.stroke()})}
+  ids.forEach(id=>{const[px,py]=pos[id];x.fillStyle=phones[id].col;x.beginPath();x.arc(px,py,26,0,7);x.fill();
+   if(revealed&&id===holder){x.strokeStyle='#eef4ff';x.lineWidth=4;x.beginPath();x.arc(px,py,40+Math.sin(now/200)*4,0,7);x.stroke()}});
+  $('scrSub').textContent=`Room "${room}" · ${ids.length} phone${ids.length===1?'':'s'} · open ${location.origin+location.pathname}?room=${room} on the phones`+(revealed?` · the drop passed through ${path.length+1} hand${path.length?'s':''}`:holder?' · the drop is moving…':' · press New round');
+  requestAnimationFrame(draw)}
+ $('newRound').onclick=newRound;$('doReveal').onclick=reveal;
+ join($('room').value,{bump:onBump,claim:p=>{holder=p.id;path=[];revealed=false}},st=>{const n={};for(const k in st)if(!st[k][0].screen)n[k]={col:st[k][0].col};phones=n});
+ draw();return}
+
+// =================== PHONE VIEW ===================
+const cv=$('pond'),x=cv.getContext('2d');let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let started=false,TH=6,lastBump=0,myLast=null,holding=false,grav={x:0,y:0.15};
+let drop=null; // {x,y,vx,vy,cols[],leaving:null|'L'|'R',parts:[]}
+const ripples=[],remote=[];
+function makeDrop(cols,fromSide){const R=Math.min(W,H)*0.14;const d={x:W/2,y:H*0.55,vx:0,vy:0,cols:cols.slice(),leaving:null,R,
+  parts:Array.from({length:70},(_,i)=>({a:Math.random()*7,r:Math.random()*0.8,s:0.3+Math.random(),c:cols[i%cols.length]}))};
+ if(fromSide){d.x=fromSide==='L'?-R:W+R;d.vx=fromSide==='L'?14:-14}return d}
+function ripple(xp,yp,strong){ripples.push({x:xp,y:yp,t:performance.now(),s:strong?1:0.6})}
+
+// tilt moves the water
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;grav.x=Math.max(-1,Math.min(1,e.gamma/40));grav.y=Math.max(-1,Math.min(1,(e.beta-10)/40))});
+// a finger on the screen means: let it go at the next touch
+cv.addEventListener('pointerdown',()=>{holding=true});addEventListener('pointerup',()=>{holding=false});addEventListener('pointercancel',()=>{holding=false});
+
+function step(){const now=performance.now();
+ x.fillStyle='#04101f';x.fillRect(0,0,W,H);
+ // still water lines
+ x.strokeStyle='rgba(95,184,232,.07)';x.lineWidth=1;Array.from({length:14},(_,i)=>{const y=(i+.5)/14*H;x.beginPath();Array.from({length:25},(_,j)=>{const xx=j/24*W;const yy=y+Math.sin(j*.6+now/900+i)*3;j?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke()});
+ // ripples
+ for(let i=ripples.length-1;i>=0;i--){const r=ripples[i],k=(now-r.t)/2200;if(k>1){ripples.splice(i,1);continue}
+  [0,.18,.36].forEach(o=>{const kk=k-o;if(kk<0)return;x.strokeStyle=`rgba(150,210,245,${(1-kk)*0.55*r.s})`;x.lineWidth=2.5*(1-kk)+0.5;x.beginPath();x.arc(r.x,r.y,kk*Math.max(W,H)*0.9,0,7);x.stroke()})}
+ if(drop)drawDrop(drop,now);
+ requestAnimationFrame(step)}
+function drawDrop(d,now){
+ if(d.leaving){d.vx+=d.leaving==='R'?2.2:-2.2;d.x+=d.vx;if(d.x<-d.R*2||d.x>W+d.R*2){drop=null;return}}
+ else{d.vx=(d.vx+grav.x*1.1)*0.94;d.vy=(d.vy+grav.y*1.1)*0.94;d.x+=d.vx;d.y+=d.vy;
+  const m=d.R*0.9;if(d.x<m){d.x=m;d.vx*=-0.4}if(d.x>W-m){d.x=W-m;d.vx*=-0.4}if(d.y<m+60){d.y=m+60;d.vy*=-0.4}if(d.y>H-m-80){d.y=H-m-80;d.vy*=-0.4}}
+ const sp=Math.hypot(d.vx,d.vy),ang=Math.atan2(d.vy,d.vx),st=Math.min(0.45,sp*0.03);
+ x.save();x.translate(d.x,d.y);x.rotate(ang);
+ x.beginPath();Array.from({length:65},(_,i)=>{const t=i/64*Math.PI*2;const wob=Math.sin(t*3+now/260)*0.04+Math.sin(t*5-now/410)*0.03;
+  const r=d.R*(1+wob)*(1+st*Math.cos(t)*Math.cos(t))*(1-st*0.3);i?x.lineTo(Math.cos(t)*r,Math.sin(t)*r*(1-st*0.5)):x.moveTo(Math.cos(t)*r,0)});x.closePath();
+ const g=x.createRadialGradient(-d.R*.3,-d.R*.35,d.R*.1,0,0,d.R*1.1);g.addColorStop(0,'rgba(220,240,255,.95)');g.addColorStop(.45,'rgba(110,190,235,.75)');g.addColorStop(1,'rgba(40,110,170,.85)');
+ x.fillStyle=g;x.fill();x.save();x.clip();
+ d.parts.forEach(p=>{p.a+=0.004*p.s;const rr=p.r*d.R*0.85;x.fillStyle=p.c;x.globalAlpha=0.55;x.beginPath();x.arc(Math.cos(p.a)*rr,Math.sin(p.a*1.3)*rr,d.R*0.09,0,7);x.fill()});
+ x.globalAlpha=1;x.restore();
+ x.fillStyle='rgba(255,255,255,.8)';x.beginPath();x.ellipse(-d.R*.35,-d.R*.4,d.R*.16,d.R*.09,-0.6,0,7);x.fill();
+ x.restore()}
+
+const sensToTh=v=>16-v;$('sens').oninput=()=>{TH=sensToTh(+$('sens').value)};
+$('start').onclick=async()=>{$('err').textContent='';TH=sensToTh(+$('sens').value);
+ try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')$('err').textContent='Motion access was declined, so only the touch buttons will work.'}
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){$('err').textContent='Motion access is not available in this view. Open the page directly in Safari or Chrome.'}
+ addEventListener('devicemotion',onMotion);$('sheet').style.display='none';started=true;
+ if($('first').checked){drop=makeDrop([me.col]);send('claim',{id:me.id})}
+ say(drop?'You have the drop. Hide your screen. Touch phones with everyone; keep a finger on the screen when you want to let it go.':'Hold your phone flat and wait for the drop to come around.');
+ join($('room').value,{bump:onRemote,start:onStart,reveal:onReveal},st=>{let n=0;for(const k in st)if(!st[k][0].screen)n++;$('here').textContent=`${n} phone${n===1?'':'s'} here`});
+ $('who').innerHTML=`room "${$('room').value}" · your color <span style="color:${me.col}">●</span>`;
+ if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+function onStart(p){$('reveal').style.display='none';drop=p.id===me.id?makeDrop([me.col]):null;ripple(W/2,H/2,true);
+ say(drop?'You have the drop. Hide your screen. Touch phones with everyone; keep a finger on the screen when you want to let it go.':'A new round. Wait for the drop to come around.')}
+function onReveal(p){const mine=!!drop&&!drop.leaving;$('rvT').textContent=mine?'You have the drop':'Not you';
+ $('rvP').textContent=mine?`It passed through ${drop.cols.length} hand${drop.cols.length===1?'':'s'}.`:'Look around: who is holding it?';
+ $('rvD').innerHTML=mine?drop.cols.map(c=>`<i style="background:${c}"></i>`).join(''):'';$('reveal').style.display='flex';setTimeout(()=>$('reveal').style.display='none',6000)}
+
+// ---------- side touch detection (from Kezia's bump app) ----------
+let hp=0,prevG=0,prevAx=0;function onMotion(e){let ax;if(e.acceleration&&e.acceleration.x!=null)ax=e.acceleration.x;else{const g=e.accelerationIncludingGravity?e.accelerationIncludingGravity.x:0;hp=.8*(hp+g-prevG);prevG=g;ax=hp}
+ const ay=e.acceleration&&e.acceleration.y!=null?Math.abs(e.acceleration.y):0,az=e.acceleration&&e.acceleration.z!=null?Math.abs(e.acceleration.z):0;
+ const jerk=ax-prevAx;prevAx=ax;const now=performance.now();const side=Math.abs(ax)>=Math.max(ay,az)*.7;
+ if((Math.abs(ax)>TH||Math.abs(jerk)>TH*1.6)&&side&&now-lastBump>700){lastBump=now;const dir=Math.abs(ax)>TH?ax:jerk;doBump(dir<0?'L':'R')}}
+// a knock on my RIGHT edge pushes me left: I am the LEFT one of the pair
+$('tapL').onclick=()=>doBump('R');$('tapR').onclick=()=>doBump('L');
+function doBump(role){if(!started)return;
+ const has=!!drop&&!drop.leaving,release=has&&holding;
+ myLast={t:performance.now(),role,has,release};if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+ send('bump',{id:me.id,role,has,release,cols:has?drop.cols:null});
+ const now=performance.now();for(let i=remote.length-1;i>=0;i--)if(now-remote[i].t>WIN)remote.splice(i,1);
+ const best=remote.sort((a,b)=>Math.abs(now-a.t)-Math.abs(now-b.t))[0];
+ if(best){remote.splice(remote.indexOf(best),1);link(best.p,myLast)}else setTimeout(()=>{if(myLast&&performance.now()-myLast.t>WIN){myLast=null}},WIN+200)}
+function onRemote(p){const now=performance.now();if(myLast&&now-myLast.t<WIN&&p.id!==me.id){link(p,myLast)}else remote.push({p,t:now})}
+function link(p,mine){myLast=null;
+ // which side is the other phone on?
+ let side;if(p.role!==mine.role)side=mine.role==='L'?'R':'L';else side=p.id<me.id?'L':'R';
+ ripple(side==='L'?0:W,H/2,true);say('');
+ if(mine.release&&drop){drop.leaving=side;drop.vx=side==='R'?6:-6}
+ if(p.release&&p.cols&&!drop){const cols=p.cols.includes(me.col)?p.cols:p.cols.concat(me.col);drop=makeDrop(cols,side)}}
+
+requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
