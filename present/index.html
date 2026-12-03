@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pass the line · MoMA Creative Sprint</title>
+<title>Take the Line · MoMA Creative Sprint</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
 <style>
@@ -24,6 +24,19 @@ p,li{font-size:clamp(18px,1.75vw,28px);line-height:1.38;margin:0;max-width:44ch}
 .row{display:flex;gap:4vw;align-items:center}
 .col{display:flex;flex-direction:column;gap:2vh}
 .grow{flex:1;min-width:0}
+.sym{display:inline-block;width:.8em;height:.8em;vertical-align:-.06em;margin-right:.3em}
+
+/* the whole experience, laid out like prototype frames on a design canvas */
+.board{flex:1;min-height:0;flex-wrap:wrap;align-content:center;margin:1.5vh -4vw 0;align-items:flex-start!important;border-radius:18px;background:#f3f3f1 radial-gradient(circle,rgba(0,0,0,.13) 1px,transparent 1.4px) 0 0/22px 22px;padding:3vh 2vw;display:flex;align-items:center;justify-content:center;gap:0;overflow:hidden;border:1px solid rgba(0,0,0,.06)}
+.fr{display:flex;flex-direction:column;gap:7px;flex:none}
+.fr .nm{font:500 13px/1.1 system-ui,sans-serif;color:#7a7a7a;white-space:nowrap}
+.fr img{display:block;height:var(--fh,42vh);width:auto;border-radius:10px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.08)}
+.fr p{margin:0;font-size:14px;line-height:1.3;color:#2b2925;max-width:calc(var(--fh,42vh)*.46 + 10px)}
+.fr.wide p{max-width:none}
+.fr.wide img{height:calc((var(--fh,42vh) - 11vh) / 2)}
+.wire{flex:none;width:2vw;min-width:22px;height:14px;align-self:flex-start;margin-top:calc(var(--fh,42vh) / 2 + 14px)}
+.wire path,.wire circle{stroke:#0d99ff;fill:none;stroke-width:2}.wire circle{fill:#fff}
+.fcol{display:flex;flex-direction:column;gap:2.4vh;flex:none}
 .dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;vertical-align:.08em;margin-right:.25em}
 em{font-style:normal;color:var(--red)}
 canvas.fill{width:100%;height:100%;display:block}
@@ -109,9 +122,10 @@ canvas.fill{width:100%;height:100%;display:block}
 <body>
 
 <!-- 1 -->
-<section class="slide" data-title="Pass the line" data-notes="Hi, we're Kezia and Sofi. Our piece is called Pass the line.">
+<section class="slide" data-title="Take the Line" data-notes="Hi, we're Kezia and Sofi. Our piece is called Take the Line. It brings us closer.">
  <div class="kick">MoMA × Anthropic Creative Sprint · Create Connections</div>
- <h1>Pass<br>the brush</h1>
+ <h1 style="margin:0"><img src="media/title.png" alt="Take the Line" style="height:clamp(70px,13vh,150px);width:auto;display:block"></h1>
+ <p class="big" style="font-size:clamp(22px,2.4vw,36px);font-weight:600;margin:1vh 0 2vh">It brings us closer.</p>
  <p class="mute">Elizabeth Kezia Widjaja &amp; Sofía Bernasconi</p>
  <canvas id="titleArt" style="position:absolute;right:5vw;top:12vh;width:38vw;height:70vh" aria-hidden="true"></canvas>
 </section>
@@ -133,8 +147,8 @@ canvas.fill{width:100%;height:100%;display:block}
  <div class="kick">What is missing</div>
  <h2>The weak link is between the digital and the physical.</h2>
  <div class="row" style="gap:3vw;margin-top:2vh">
-  <div class="card grow"><h3><span class="dot" style="background:var(--red)"></span>Physical → digital</h3><p>A body, a gesture, the room you stand in: these rarely reach the screen except as a tap.</p></div>
-  <div class="card grow"><h3><span class="dot" style="background:var(--blue)"></span>Digital → physical</h3><p>What happens on the screen rarely comes back into the room: into sound, touch, or people turning to each other.</p></div>
+  <div class="card grow"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#d6332a"/></svg>Physical → digital</h3><p>A body, a gesture, the room you stand in: these rarely reach the screen except as a tap.</p></div>
+  <div class="card grow"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2Z" fill="#1f4fa8"/></svg>Digital → physical</h3><p>What happens on the screen rarely comes back into the room: into sound, touch, or people turning to each other.</p></div>
  </div>
 </section>
 
@@ -144,7 +158,7 @@ canvas.fill{width:100%;height:100%;display:block}
   <div class="col" style="width:38vw;justify-content:center">
    <div class="kick">Our bridge</div>
    <h2>Play: the most human connector there is.</h2>
-   <p>We start from <i>Corre el anillo</i>, a children's game from Chile: standing in a line, passing something forward, hand to hand. Nobody wins alone; the thing only moves if everyone takes part.</p>
+   <p>We start from <i>Corre el anillo</i>, a children's game from Chile: sitting side by side, passing a ring from hand to hand. Nobody wins alone; the thing only moves if everyone takes part.</p>
   </div>
   <canvas id="stickArt" class="grow" style="height:72vh;align-self:center" aria-label="Stick figures in a row pass a red ball from hand to hand; the ball leaves a line behind it."></canvas>
  </div>
@@ -162,10 +176,10 @@ canvas.fill{width:100%;height:100%;display:block}
  <div class="kick">The medium</div>
  <h2>Use what is already in everyone's pocket.</h2>
  <div class="sens">
-  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="17" y="6" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5" transform="rotate(-18 27 25)"/><path d="M8 46 Q27 54 46 46" stroke="#d6332a" stroke-width="2.5" fill="none"/></svg><p><b>Gyroscope &amp; accelerometer.</b> Tilt to paint a line, shake to stamp a shape, spin for a spiral.</p></div>
-  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="17" y="8" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5"/><path d="M9 20v14M45 20v14M4 24v6M50 24v6" stroke="#1f4fa8" stroke-width="2.5" stroke-linecap="round"/></svg><p><b>Vibration.</b> You feel the brush arrive in your hand.</p></div>
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="17" y="6" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5" transform="rotate(-18 27 25)"/><path d="M8 46 Q27 54 46 46" stroke="#d6332a" stroke-width="2.5" fill="none"/></svg><p><b>Gyroscope &amp; accelerometer.</b> Tilt to draw the line, shake to stamp a shape.</p></div>
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="17" y="8" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5"/><path d="M9 20v14M45 20v14M4 24v6M50 24v6" stroke="#1f4fa8" stroke-width="2.5" stroke-linecap="round"/></svg><p><b>Vibration.</b> You feel the line arrive in your hand.</p></div>
   <div><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M10 22h8l10-8v26l-10-8h-8z" fill="none" stroke="#141210" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 19q6 8 0 16M39 14q10 13 0 26" stroke="#f2c230" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><p><b>Speaker.</b> Every move plays in one shared band, in one key.</p></div>
-  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="8" y="15" width="38" height="26" rx="5" fill="none" stroke="#141210" stroke-width="2.5"/><circle cx="27" cy="28" r="7" fill="#2f8a4e"/></svg><p><b>Camera.</b> The colour of where you stand becomes your paper.</p></div>
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="6" y="8" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5"/><rect x="30" y="8" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5" stroke-dasharray="3 3"/><path d="M10 30q8-10 14-2" stroke="#141210" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M33 30h12" stroke="#1f4fa8" stroke-width="2.5" stroke-linecap="round"/><path d="M41 26l4 4-4 4" stroke="#1f4fa8" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>The screen's edge.</b> Roll the line off your screen and it lands on your neighbour's.</p></div>
  </div>
  <p class="mute">No app to install: everyone opens one link.</p>
 </section>
@@ -179,31 +193,31 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 8-10 how it works (skippable) -->
-<section class="slide" data-skip data-title="How it works: painting" data-notes="One brush travels phone to phone. Tilt paints, shake stamps the shape shown top right, roll off the edge to pass it.">
+<section class="slide" data-skip data-title="How it works: drawing" data-notes="One line travels phone to phone. Tilt draws, shake stamps the shape the line is carrying, roll it off the edge to pass it.">
  <div class="row" style="height:100%">
-  <img class="gif" src="media/phone-paint.gif" alt="A phone screen: tilting draws a black line, a shake stamps a yellow crescent, and near the right edge an arrow reads Pass the line forward to number 2." style="height:76vh">
+  <img class="gif" src="media/flow/08-hold.jpg" alt="A phone holding the line: a blue circle stamp, a yellow triangle riding on the line, and a dashed eye outline with the note This needs an eye, the line carries a triangle." style="height:76vh;border-radius:18px">
   <div class="col grow">
    <div class="kick">How it works · 1</div>
-   <h2>One brush travels from phone to phone.</h2>
-   <p><b>Tilt</b> to paint. <b>Shake</b> to stamp the shape shown in the corner. Near the edge an arrow appears: <b>roll the brush off</b> to pass it to your neighbour.</p>
+   <h2>One line travels from phone to phone.</h2>
+   <p><b>Tilt</b> to draw. <b>Shake</b> to stamp the shape the line is carrying: a circle, a triangle, an eye or a star. <b>Roll the line off the edge</b> of your screen to pass it to your neighbour.</p>
   </div>
  </div>
 </section>
-<section class="slide" data-skip data-title="How it works: teaching by doing" data-notes="If someone stops, a ghost phone shows them how to move.">
+<section class="slide" data-skip data-title="How it works: teaching by doing" data-notes="Four short steps you do, not read. Next and Skip are always there.">
  <div class="row" style="height:100%">
-  <img class="gif" src="media/phone-idle.gif" alt="A phone screen where an outline of a phone drifts and tilts, with the words Tilt your phone to paint." style="height:76vh">
+  <img class="gif" src="media/flow/02-tilt.jpg" alt="The first tutorial step: a drawn phone tilting, with the words Tilt to draw, keep your phone flat." style="height:76vh;border-radius:18px">
   <div class="col grow">
    <div class="kick">How it works · 2</div>
    <h2>The interface teaches by moving.</h2>
-   <p>No instructions to read. If you pause, a ghost phone tilts across your screen; the shape hint shakes itself; the arrow points to the person you pass to.</p>
+   <p>No instructions to read. Four short steps you do with your hands: tilt to draw, shake to stamp, see the line carry a shape, roll it off the edge. <b>Next</b> and <b>Skip</b> are always there.</p>
   </div>
  </div>
 </section>
-<section class="slide" data-skip data-title="How it works: one painting" data-notes="Each phone is one panel. Camera colours blend into one continuous ground. Sound follows the brush.">
+<section class="slide" data-skip data-title="How it works: one drawing" data-notes="Each phone is one panel. Dashed outlines ask for a shape, so people have to talk. At the end the phones are laid side by side.">
  <div class="kick">How it works · 3</div>
- <h2>Each phone is one panel of a single painting.</h2>
- <img class="gif" src="media/screen-live.gif" alt="The big screen: three tall panels side by side with soft blended colours; a line with shapes grows from panel to panel." style="width:min(66vw,1000px);max-height:48vh;object-fit:contain;align-self:flex-start">
- <p>The camera's colours blend into one continuous ground. The music follows the brush: faster movement, faster band.</p>
+ <h2>Each phone is one panel of a single drawing.</h2>
+ <img class="gif" src="media/flow/12-screen-end.jpg" alt="The big screen at the end: five panels side by side, numbered 1 to 5; one line runs across them with a yellow triangle, a blue circle and a black star." style="width:auto;max-width:min(66vw,1000px);max-height:38vh;object-fit:contain;align-self:flex-start;border-radius:14px">
+ <p>Dashed outlines on random phones ask for a shape, so people have to talk to send the line there. The music follows the line. At the end, everyone lays their phone side by side.</p>
 </section>
 
 <!-- 11 demo -->
@@ -222,9 +236,9 @@ canvas.fill{width:100%;height:100%;display:block}
  <div class="kick">Where it could go at MoMA</div>
  <h2>Three futures for the piece.</h2>
  <div class="cards">
-  <div class="card"><h3><span class="dot" style="background:var(--red)"></span>A platform</h3><p>A link anyone can open, in the galleries or at home. Each round takes its textures and its vocabulary of marks from an artist in MoMA's collection, as an invitation to look, not a copy.</p></div>
-  <div class="card"><h3><span class="dot" style="background:var(--yellow)"></span>A performance</h3><p id="ntych">A group with one goal: <input type="number" id="nt" min="2" max="12" value="6" aria-label="Number of people"> people make <b id="ntName">a hexaptych</b>, one panel each, held together at the end.</p></div>
-  <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>Multisensory</h3><p>Sound and touch are part of the drawing: a band that follows the brush, a buzz in your hand when it reaches you. Co-creation you can hear and feel, not only see.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#d6332a"/></svg>A platform</h3><p>A link anyone can open, in the galleries or at home. Each round takes its textures and its vocabulary of marks from an artist in MoMA's collection, as an invitation to look, not a copy.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16M4.3 4.3l11.4 11.4M15.7 4.3L4.3 15.7" stroke="#141210" stroke-width="2.2" stroke-linecap="round"/></svg>A performance</h3><p id="ntych">A group with one goal: <input type="number" id="nt" min="2" max="12" value="6" aria-label="Number of people"> people make <b id="ntName">a hexaptych</b>, one panel each, held together at the end.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2Z" fill="#1f4fa8"/></svg>Multisensory</h3><p>Sound and touch are part of the drawing: a band that follows the line, a buzz in your hand when it reaches you. Co-creation you can hear and feel, not only see.</p></div>
  </div>
 </section>
 
@@ -246,6 +260,18 @@ canvas.fill{width:100%;height:100%;display:block}
   </div>
   <div id="camLbl">overhead camera → laptop</div>
  </div>
+</section>
+
+<!-- the whole experience, screen by screen (skippable) -->
+<section class="slide" data-skip data-title="The whole experience · joining" data-notes="Every screen, in order: the cover, the four tutorial steps, then the circle. Read it left to right.">
+ <div class="kick">The whole experience · 1 of 2</div>
+ <h2 style="margin:0;max-width:none;font-size:clamp(28px,3.6vw,54px)">From the cover to the circle.</h2>
+ <div class="board" style="--fh:38vh;padding:4vh 1.2vw"><figure class="fr" style="margin:0"><span class="nm">01 Cover</span><img src="media/flow/01-cover.jpg" alt="The cover: the hand-drawn title Take the Line, a line with shapes, and It brings us closer."><p>It brings us closer. Tap once to try it.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">02 Tilt</span><img src="media/flow/02-tilt.jpg" alt="Tutorial step: tilt to draw, keep your phone flat."><p>Tilt to draw.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">03 Shake</span><img src="media/flow/03-shake.jpg" alt="Tutorial step: shake to stamp your shape."><p>Shake to stamp your shape.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">04 Carry</span><img src="media/flow/04-shape.jpg" alt="Tutorial step: the line keeps a shape for a few seconds."><p>The line keeps a shape for a few seconds, then takes yours.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">05 Pass</span><img src="media/flow/05-pass.jpg" alt="Tutorial step: roll the line off the edge to pass it, with Join."><p>Roll the line off the edge to pass it. Join.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">06 Circle · leader</span><img src="media/flow/06-leader.jpg" alt="The waiting room for the leader: a circle of five phones, You are the leader, shake your phone to start the game."><p>Everyone stands in order. The leader shakes to start.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">07 Circle · everyone</span><img src="media/flow/07-wait.jpg" alt="The waiting room for phone 3: You are #3, waiting for the leader to start the game."><p>You are #3. Waiting for the leader.</p></figure></div>
+</section>
+<section class="slide" data-skip data-title="The whole experience · playing" data-notes="Holding the line, asking for it, the end on the phone, and the big screen: circle while playing, row at the end.">
+ <div class="kick">The whole experience · 2 of 2</div>
+ <h2 style="margin:0;max-width:none;font-size:clamp(28px,3.6vw,54px)">From the line to the row.</h2>
+ <div class="board" style="--fh:52vh"><figure class="fr" style="margin:0"><span class="nm">08 Hold the line</span><img src="media/flow/08-hold.jpg" alt="A phone holding the line, with a dashed eye outline: this needs an eye, the line carries a triangle."><p>Draw, and stamp the shape the line carries.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">09 Ask for it</span><img src="media/flow/09-ask.jpg" alt="A phone without the line: your phone needs a circle, ask for the line carrying a circle."><p>A dashed outline: your phone needs a circle. Ask for the line!</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><figure class="fr" style="margin:0"><span class="nm">10 We drew the line</span><img src="media/flow/10-end.jpg" alt="The end on a phone: We drew the line, put your phones side by side."><p>Put your phones side by side, #1 to #2.</p></figure><svg class="wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><circle cx="4" cy="7" r="3"/><path d="M8 7H36M31 3l5 4-5 4"/></svg><div class="fcol"><figure class="fr wide" style="margin:0"><span class="nm">11 Big screen · while playing</span><img src="media/flow/11-screen-play.jpg" alt="The big screen during the game: five phones in a circle, each with its part of the line."><p>Every phone, live, in the circle.</p></figure><figure class="fr wide" style="margin:0"><span class="nm">12 Big screen · the end</span><img src="media/flow/12-screen-end.jpg" alt="The big screen at the end: five panels side by side, one line across them."><p>The circle becomes a row: one drawing.</p></figure></div></div>
 </section>
 
 <!-- 16-24 behind the scenes: how the idea moved, and how we worked with Claude -->
@@ -280,8 +306,8 @@ canvas.fill{width:100%;height:100%;display:block}
 <section class="slide bts" data-skip data-title="BTS: two first ideas" data-notes="Kezia's rephotography idea, Sofi's satellites and the pantheon. This is what got us selected.">
  <div class="kick">Two first ideas</div>
  <div class="cards" style="grid-template-columns:1fr 1fr">
-  <div class="card"><h3><span class="dot" style="background:var(--yellow)"></span>Kezia: then and now</h3><p>Your phone sees the world through a small window. Point it at a place, and an old photograph of the same spot is laid over the view. Move until then and now line up.</p></div>
-  <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>Sofi: a new pantheon</h3><p>The sky was where people placed their gods. Now it is full of machines we named after them, Apollo, Artemis, Galileo, that watch, guide and connect us. Two people bump phones, a handshake like Michelangelo's <i>Creation of Adam</i>, and the satellite passing overhead is called down as a god. Circles of people become a constellation, a social network you can stand in.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16M4.3 4.3l11.4 11.4M15.7 4.3L4.3 15.7" stroke="#141210" stroke-width="2.2" stroke-linecap="round"/></svg>Kezia: then and now</h3><p>Your phone sees the world through a small window. Point it at a place, and an old photograph of the same spot is laid over the view. Move until then and now line up.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2Z" fill="#1f4fa8"/></svg>Sofi: a new pantheon</h3><p>The sky was where people placed their gods. Now it is full of machines we named after them, Apollo, Artemis, Galileo, that watch, guide and connect us. Two people bump phones, a handshake like Michelangelo's <i>Creation of Adam</i>, and the satellite passing overhead is called down as a god. Circles of people become a constellation, a social network you can stand in.</p></div>
  </div>
  <p><b>We were selected</b> with the satellites.</p>
 </section>
@@ -305,8 +331,8 @@ canvas.fill{width:100%;height:100%;display:block}
  <h2>Corre el anillo: the ring passes, hand to hand.</h2>
  <p>Sofi remembered the Chilean children's game where a ring travels secretly along a line of hands. Kezia wasn't keen, until Sofi built a simulation of phones passing a drop, and the simulation convinced her.</p>
  <div class="cards" style="grid-template-columns:1fr 1fr">
-  <div class="card"><h3><span class="dot" style="background:var(--red)"></span>Sofi: the idea</h3><p>Keep it pure: passing the ball is the connection.</p></div>
-  <div class="card"><h3><span class="dot" style="background:var(--green)"></span>Kezia: the experience</h3><p>Make it something an art audience lingers in: the ball as a drop of darkroom developer that reveals an image from MoMA's collection wherever it rolls.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#d6332a"/></svg>Sofi: the idea</h3><p>Keep it pure: passing the ball is the connection.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10Q10 1.5 18.5 10Q10 18.5 1.5 10Z" fill="none" stroke="#141210" stroke-width="1.8"/><circle cx="10" cy="10" r="3.2" fill="#2f8a4e"/></svg>Kezia: the experience</h3><p>Make it something an art audience lingers in: the ball as a drop of darkroom developer that reveals an image from MoMA's collection wherever it rolls.</p></div>
  </div>
  <p class="mute" style="font-size:16px">We didn't have the word yet; Claude did: the first version was called <i>develop</i>.</p>
 </section>
@@ -340,8 +366,8 @@ canvas.fill{width:100%;height:100%;display:block}
  <div class="kick">Working with Claude</div>
  <h2>The idea passed between three hands.</h2>
  <div class="cards" style="grid-template-columns:1fr 1fr">
-  <div class="card"><h3><span class="dot" style="background:var(--red)"></span>From us</h3><p>The premise, the taste, and every turn of direction: Sofi's “it doesn't feel right”, the ring game, the bodies, Antonia's and Guy's notes, the choice of Miró.</p></div>
-  <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>From Claude</h3><p>Things to feel, fast: simulations of the circle, the bump and the satellites; seven playable variations in one night; words when we lacked them (<i>develop</i>); the sound; a rehearsal of this talk; and the bug that made the line vanish.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#d6332a"/></svg>From us</h3><p>The premise, the taste, and every turn of direction: Sofi's “it doesn't feel right”, the ring game, the bodies, Antonia's and Guy's notes, the choice of Miró.</p></div>
+  <div class="card"><h3><svg class="sym" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2Z" fill="#1f4fa8"/></svg>From Claude</h3><p>Things to feel, fast: simulations of the circle, the bump and the satellites; seven playable variations in one night; words when we lacked them (<i>develop</i>); the sound; a rehearsal of this talk; and the bug that made the line vanish.</p></div>
  </div>
  <p><b>154 changes in three days</b>: 89 from Sofi's sessions, 65 from Kezia's sessions with Claude.</p>
  <p class="mute">Like the game: each of us added a mark and passed it on, and none of us saw the whole until it was laid out in a row.</p>
@@ -354,7 +380,7 @@ canvas.fill{width:100%;height:100%;display:block}
  <video id="cam" autoplay playsinline muted></video>
  <div id="join"><canvas id="qr1"></canvas><div class="jt"><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div><button id="joinMin" aria-label="Fold the join code" title="Fold / unfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
  <button id="wake">Click once to wake the sound</button>
- <div id="endcard"><div class="col"><div class="kick">Pass the line</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
+ <div id="endcard"><div class="col"><div class="kick">Take the Line</div><h2>It brings us closer.</h2><p>We drew this together a few minutes ago. Let's draw the next one with you: open the link, stand in a circle, and take the line.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
   <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cView">Live painting</button><button id="cRow">Row now</button><button id="cRing">Back to circle</button><button id="cSwap">Swap</button><button id="cLay">Layout</button><button id="cShape">Camera shape</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
@@ -570,7 +596,7 @@ function placeCam(){const cx=0,phz=-1.4+.28,tz=phz+.75;table.position.set(cx,.6,
  streamGeo.setFromPoints([camBody.position.clone(),new THREE.Vector3(-2,1.9,-2.4),laptop.position.clone()]);streamLine.computeLineDistances()}
 // the screen: slides, then the painting, then the end card
 function drawScreen(){const g=scrG,w=1024,h=576,ph=S.phase;g.fillStyle=ph===3?'#e4d9c2':'#f3ecdd';g.fillRect(0,0,w,h);
- if(ph<2){g.fillStyle='#141210';g.font='800 76px sans-serif';g.fillText(ph===0?'Pass the line':'Join with your phone',60,140);g.font='400 30px sans-serif';g.fillStyle='#6f675b';g.fillText(ph===0?'MoMA × Anthropic Creative Sprint':'scan the code · stand in a row',60,200);
+ if(ph<2){g.fillStyle='#141210';g.font='800 76px sans-serif';g.fillText(ph===0?'Take the Line':'Join with your phone',60,140);g.font='400 30px sans-serif';g.fillStyle='#6f675b';g.fillText(ph===0?'MoMA × Anthropic Creative Sprint':'scan the code · stand in a circle',60,200);
   if(ph===1){g.fillStyle='#141210';for(let i=0;i<14;i++)for(let j=0;j<14;j++)if((i*7+j*13+i*j)%3===0)g.fillRect(760+i*14,260+j*14,14,14)}}
  else{const n=S.n,pw=(w-80)/n;for(let i=0;i<n;i++){const hue=(i*47+20)%360;g.fillStyle=`hsl(${hue},28%,82%)`;g.fillRect(40+i*pw,40,pw-3,h-80)}
   if(ph===3){g.strokeStyle='#141210';g.lineWidth=4;g.beginPath();const prog=Math.min(1,(S.t/1.4)/n);for(let k=0;k<=200*prog;k++){const x=40+(w-80)*k/200,y=h/2+Math.sin(k/14)*60+Math.sin(k/5)*12;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
