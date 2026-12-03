@@ -148,10 +148,11 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 7 (left blank on purpose) -->
-<section class="slide" data-skip data-title="And AI?" data-notes="Left blank on purpose: still deciding if and how AI belongs here.">
- <div class="kick">Open question</div>
- <h2>And AI?</h2>
- <p class="mute" style="min-height:30vh"></p>
+<section class="slide" data-skip data-title="And AI?" data-notes="A stance, not an apology: AI helped us build it; it does not play. Say it in one breath and move on.">
+ <div class="kick">And AI?</div>
+ <h2>AI was in the studio, not in the circle.</h2>
+ <p>We built this piece with Claude: the code, the sound, even the rehearsal of this talk. But inside the game there is no AI. The intelligence in the circle is the people in it.</p>
+ <p class="mute">Technology used: the motion sensors in an ordinary phone, and a live connection between them.</p>
 </section>
 
 <!-- 8-10 how it works (skippable) -->
@@ -233,13 +234,13 @@ canvas.fill{width:100%;height:100%;display:block}
  <div id="endcard"><div class="col"><div class="kick">Pass the brush</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
-  <button id="cSave">Save image</button><button id="cJoin">Join code</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
+  <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
   <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cEnd">End card</button>
  </div>
 </div>
 
-<div id="bar"></div><div class="skipTag" id="skipTag">skippable</div>
-<div id="hint">← → slides · K show skipped · O overview · N notes · F full screen</div>
+<div id="clock" style="display:none;position:fixed;left:14px;top:10px;z-index:9;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(247,241,228,.8);padding:2px 8px;border-radius:8px"></div><div id="bar"></div><div class="skipTag" id="skipTag">skippable</div>
+<div id="hint">← → slides · K show skipped · O overview · N notes · T timer · B backup · F full screen</div>
 <div id="notes"></div>
 <div id="over" role="dialog" aria-label="All slides"><h3 style="margin-bottom:14px">All slides <span class="mute" style="font-weight:400;font-size:16px">(skippable ones are marked)</span></h3><div class="grid" id="overGrid"></div></div>
 
@@ -248,7 +249,7 @@ canvas.fill{width:100%;height:100%;display:block}
 (()=>{
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const room=(qs.get('room')||'moma').replace(/[^\w-]/g,'')||'moma';
-const joinURL=new URL('../b/?room='+room,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
+const joinURL=new URL('../b/?room='+room+(qs.has('catch')?'&catch':''),location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
 const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
 // ---------- QR ----------
 function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),s=4,m=2;cv.width=cv.height=(n+m*2)*s;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
@@ -268,6 +269,9 @@ async function listCams(){const ds=(await navigator.mediaDevices.enumerateDevice
  sel.innerHTML=ds.map((d,i)=>`<option value="${d.deviceId}"${d.deviceId===curId?' selected':''}>${(d.label||'Camera '+(i+1)).replace(/</g,'')}</option>`).join('')}
 if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){let saved='';try{saved=localStorage.getItem('present-cam')||''}catch(e){}startCam(saved||undefined);navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',listCams)}
 $('cDev').onchange=e=>startCam(e.target.value);
+$('cRec').onclick=()=>tell({brush:'exportRec'});$('cLoad').onclick=()=>$('cFile').click();$('cFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{backup=JSON.parse(await f.text());tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value})}catch(err){alert('That file is not a recording.')}e.target.value=''};
+// a bundled safety net: media/backup.json (a saved rehearsal) plays with B, and on the ending slide if nothing was painted live
+let backup=null;fetch('media/backup.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ev)backup=j}).catch(()=>{});
 $('ctl').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setTimeout(()=>e.target.blur(),50)});
 const sizes=['small','','large'];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si])};
 $('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.classList.toggle('off');$('cSwap').onclick=()=>$('stage').classList.toggle('swap');
@@ -276,7 +280,7 @@ $('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>
 const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
 function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');
  const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
- if(st==='ending')tell({brush:'replay',speed:+$('cSpd').value});
+ if(st==='ending'){if(!lastState.hasRec&&backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value});else tell({brush:'replay',speed:+$('cSpd').value})}
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
  $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
 function step(d){const v=visible(),n=d>0?v.find(i=>i>cur):[...v].reverse().find(i=>i<cur);if(n!=null)go(n)}
@@ -284,11 +288,15 @@ function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.tes
  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();step(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}
  else if(e.key==='k'||e.key==='K'){showSkipped=!showSkipped;$('hint').textContent=(showSkipped?'showing skipped slides · ':'')+'← → slides · K show skipped · O overview · N notes · F full screen';go(cur)}
  else if(e.key==='o'||e.key==='O'||e.key==='Escape'){toggleOver(e.key!=='Escape'||$('over').classList.contains('on')?undefined:false)}
+ else if(e.key==='b'||e.key==='B'){if(backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value})}else if(e.key==='t'||e.key==='T')timer()
  else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J')$('join').classList.toggle('hide');
  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1)}
 addEventListener('keydown',key);
 function toggleOver(on){const o=$('over');on=on??!o.classList.contains('on');o.classList.toggle('on',on);if(on){$('overGrid').innerHTML=slides.map((s,i)=>`<button data-i="${i}" class="${i===cur?'cur':''}">${i+1}. ${s.dataset.title}${s.hasAttribute('data-skip')?'<small>skippable</small>':''}</button>`).join('');$('overGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{toggleOver(false);go(+b.dataset.i)})}}
+// ---------- a 3-minute clock (T starts or resets it) ----------
+let tEnd=0,tInt=null;function timer(){const el=$('clock');if(tInt&&tEnd-performance.now()<179000){clearInterval(tInt);tInt=null;el.style.display='none';return}tEnd=performance.now()+180000;el.style.display='block';clearInterval(tInt);
+ tInt=setInterval(()=>{const r=Math.round((tEnd-performance.now())/1000),a=Math.abs(r);el.textContent=(r<0?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');el.style.color=r<0?'#d6332a':r<=30?'#c7781a':'#6f675b'},250)}
 // ---------- the n-tych ----------
 const NT={2:'a diptych',3:'a triptych',4:'a tetraptych',5:'a pentaptych',6:'a hexaptych',7:'a heptaptych',8:'an octaptych',9:'an enneaptych',10:'a decaptych'};
 $('nt').oninput=()=>{const n=Math.max(2,Math.min(12,+$('nt').value||2));$('ntName').textContent=NT[n]||'a polyptych'};

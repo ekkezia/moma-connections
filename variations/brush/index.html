@@ -121,7 +121,7 @@ body.embed #fsX{display:none!important}
  <div class="bar"><div style="flex:1"><h1>Pass the brush</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
   <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="live" checked style="width:20px;height:20px;min-height:0;accent-color:var(--ink)">Show live</label>
-  <button class="btn" id="newP">New painting</button><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
+  <button class="btn" id="newP">New painting</button><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
  <canvas id="big"></canvas><button id="fsX">Exit full screen</button>
  <div id="cap"></div>
 </div>
@@ -426,7 +426,7 @@ if(isScreen){document.body.classList.add('screen');
  try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
  const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
  function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
-  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder,0,Math.max(1,ring.length),document.body.classList.contains('scrfull')?5:7);else hidden(x,cv.clientWidth,cv.clientHeight);
+  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder,0,Math.max(1,ring.length,(typeof rec!=='undefined'&&rec&&rec.loaded)||0),document.body.classList.contains('scrfull')?5:7);else hidden(x,cv.clientWidth,cv.clientHeight);
   const h=ring.find(o=>o.id===holder);
   $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
   requestAnimationFrame(draw)}
@@ -445,14 +445,19 @@ if(isScreen){document.body.classList.add('screen');
   else if(!r){$('cap').innerHTML='';state=state.startsWith('Claude')&&!state.startsWith('Claude is')?state:''}}
  async function onDone(){holder=null;state='the brush crossed every phone';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
   const r=await ask('The brush has crossed every phone and the painting, a strip of '+ring.length+' panels, is finished. Give it a title in the spirit of Miró\'s long poetic titles (max 14 words), and one sentence (max 20 words) on what the group made together. JSON keys: title, line.');
-  const title=r&&r.title?String(r.title).slice(0,140):'Painting for many hands',line=r&&r.line?String(r.line).slice(0,200):'';
+  const n=ring.length,NT={1:'Panel',2:'Diptych',3:'Triptych',4:'Tetraptych',5:'Pentaptych',6:'Hexaptych',7:'Heptaptych',8:'Octaptych'},NW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+  const ev=(rec&&rec.ev)||[],passes=ev.filter(e=>e.ev==='turn'&&e.p.from).length,shapes=ev.filter(e=>e.ev==='stamp').length,dur=ev.length?Math.round(ev[ev.length-1].t/1000):0,when=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const autoT=`${NT[n]||'Polyptych'} for ${NW[n]||n} phones`,autoL=`${n} ${n===1?'person':'people'}, ${passes} ${passes===1?'pass':'passes'}, ${shapes} ${shapes===1?'shape':'shapes'}, ${Math.floor(dur/60)} min ${dur%60} s · motion on phones · ${when}`;
+  const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
  const h={pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  function recStart(){rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
- function recAdd(ev,p){if(!rec)recStart();rec.ev.push({t:performance.now()-rec.t0,ev,p})}
+ function recAdd(ev,p){if(!rec)recStart();rec.n=Math.max(rec.n||0,ring.length);rec.ev.push({t:Math.round(performance.now()-rec.t0),ev,p})}
+ function exportRec(){if(!rec||!rec.ev.length){state='nothing recorded yet';return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,n:rec.n||ring.length,g0:rec.g0,ev:rec.ev})],{type:'application/json'}));a.download=`pass-the-brush-recording-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.json`;document.body.appendChild(a);a.click();a.remove()}
+ function loadRec(d,speed){if(!d||!d.ev)return;if(R)stopReplay();rec={t0:0,g0:d.g0||{},ev:d.ev,n:d.n||1,loaded:d.n||1};setPanels(rec.n);replay(speed||1)}
  const chOf=p=>p.ch!=null?p.ch:p.n;
  function apply(e,quiet){const p=e.p;
   if(e.ev==='pts'){onOp(p);if(R&&!quiet){const pts=p.pts||[],last=pts[pts.length-1],prev=R.lp[p.sid];if(last){let d=0,a=prev||pts[0];for(const q of pts){d+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}const dt=Math.max(16,e.t-(R.lt[p.sid]||e.t-90));R.sp=Math.min(6,d/(dt/16.7));R.lp[p.sid]=last;R.lt[p.sid]=e.t;R.lastPts=performance.now();SND.line(last[0],last[1])}}}
@@ -473,7 +478,7 @@ if(isScreen){document.body.classList.add('screen');
  // embedded in the presentation (/present): the deck can drive the big screen and hear its state
  const embedded=window.parent!==window;if(qs.has('embed'))document.body.classList.add('embed','scrfull');
  addEventListener('message',e=>{const d=e.data||{};if(!d.brush)return;SND.unlock();
-  if(d.brush==='replay')replay(d.speed||1);else if(d.brush==='stop')stopReplay();else if(d.brush==='new')$('newP').click();else if(d.brush==='save')savePNG();
+  if(d.brush==='replay')replay(d.speed||1);else if(d.brush==='stop')stopReplay();else if(d.brush==='new')$('newP').click();else if(d.brush==='save')savePNG();else if(d.brush==='exportRec')exportRec();else if(d.brush==='loadRec')loadRec(d.rec,d.speed);
   else if(d.brush==='full')document.body.classList.toggle('scrfull',!!d.on)});
  if(embedded)addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;try{window.parent.postMessage({brushKey:e.key},'*')}catch(_){}});
  if(embedded)setInterval(()=>{try{window.parent.postMessage({brushState:{phones:ring.length,holder:!!holder,state,replaying:!!R,hasRec:!!(rec&&rec.ev.length),finished:state==='finished'}},'*')}catch(e){}},700);
@@ -484,7 +489,7 @@ if(isScreen){document.body.classList.add('screen');
  // save the painting as one picture: every panel side by side, at full resolution
  function savePNG(){const n=Math.max(1,ring.length),c=document.createElement('canvas');c.width=n*TW;c.height=TH;const g=c.getContext('2d');g.drawImage(ground,0,0,n*TW,TH,0,0,n*TW,TH);g.drawImage(paint,0,0,n*TW,TH,0,0,n*TW,TH);
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`pass-the-brush-${room}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
- $('saveB').onclick=savePNG;
+ $('saveB').onclick=savePNG;$('recB').onclick=()=>exportRec();
  $('live').onchange=()=>{shown=$('live').checked||state==='finished'};
  try{if(localStorage.getItem('brush-live')==='0'){$('live').checked=false;shown=false}}catch(e){}$('live').addEventListener('change',()=>{try{localStorage.setItem('brush-live',$('live').checked?'1':'0')}catch(e){}});
  function setFull(on){document.body.classList.toggle('scrfull',on);try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
@@ -509,7 +514,11 @@ function shake(){if(!holding)return;if(!taught.shake){taught.shake=true;$('shkPh
  emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,r.shape);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
 function spin(){if(!holding)return;taught.spin=true;$('spinHint').style.display='none';emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
 function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
-function move(){if(!holding){SND.brush(0);return}const now=performance.now();
+function move(){
+ if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
+  if(lean>.25){send('catch',{to:incoming.from});incoming=null}else if(performance.now()-incoming.t>6000)incoming=null}
+ if(!holding){SND.brush(0);return}const now=performance.now();
+ if(offering){lastActive=now;if(now-offering.t>5500){const d=offering.dir==='R'?-1:1;offering=null;send('offerEnd',{});cursor.x+=d*30;vel.x=d*2.5;vel.y=0}return}
  let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
  if(now<muteTilt){tx=0;ty=0}
  const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
@@ -542,6 +551,8 @@ function arrow(x,X,Y,dir,t){const o=Math.sin(t*4)*6,L=112,hx=X+dir*o,tx=hx-dir*L
  x.strokeStyle=PAL.black;x.lineWidth=2;const sx=tx+dir*L*.45,sy=Y-26,r=7+Math.sin(t*3)*1.5;for(let k=0;k<4;k++){const a=k*Math.PI/4;x.beginPath();x.moveTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);x.lineTo(sx-Math.cos(a)*r,sy-Math.sin(a)*r);x.stroke()} // a small star
  x.restore()}
 function guides(f){const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+ if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
+ if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
   if(nearR){arrow(x,W-14,cy,1,t);pill(x,myN<n?`Pass the brush forward to #${myN+1}`:'Finish the painting',W-14,cy-46,'right')}
   else if(nearL){arrow(x,14,cy,-1,t);pill(x,`Pass the brush back to #${myN-1}`,14,cy-46,'left')}
@@ -571,7 +582,10 @@ function onTurn(p){finished=false;roundOn=true;holder=p.to;lastActive=performanc
   sayInfo((p.from?'The brush crossed into your panel. ':'You start. ')+'Tilt to draw, shake for a shape, spin for a spiral. Carry it over the right edge to pass it on.')}
  else{holding=false;const h=ring.find(o=>o.id===p.to);sayInfo(h?`#${h.n} has the brush.`:'Someone else has the brush.')}
  updateButtons()}
-function cross(dir){if(!holding)return;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
+const CATCH=qs.has('catch');let offering=null,incoming=null;
+function cross(dir,ok){if(!holding)return;
+ if(CATCH&&!ok){const i0=myN-1,t0=dir==='R'?i0+1:i0-1;if(t0>=0&&t0<ring.length){if(!offering){offering={dir,t:performance.now(),to:ring[t0].id,n:t0+1};SND.brush(0);send('offer',{from:me.id,to:ring[t0].id,dir,n:myN});if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}}return}}
+ offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
  const i=myN-1,t=dir==='R'?i+1:i-1;
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary};send('turn',p);onTurn(p)}
@@ -604,7 +618,9 @@ $('start').onclick=async()=>{SND.unlock();myGround=defaultGround();$('err').text
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,rule:p=>{if(p.for===me.id&&holding){rule=cleanRule(p);showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
-  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
+  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};if(navigator.vibrate)try{navigator.vibrate([20,60,20])}catch(e){}if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
+  catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
+  clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
  useCamera();
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 requestAnimationFrame(step);
