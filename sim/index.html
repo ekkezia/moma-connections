@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e8dfcc;--ink:#141210;--mute:#6f665c;--line:rgba(20,18,16,.18);--panel:#f6f0e3}
+:root{--bg:#e6e2d8;--ink:#141210;--mute:#6f665c;--line:rgba(20,18,16,.18);--panel:#f6f0e3}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif}
 body{display:flex;flex-direction:column;min-height:100vh}
@@ -36,7 +36,7 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
   <button id="hide">Only one screen</button>
   <button id="snd">Sound off</button>
   <button id="again">↺ Restart</button>
-  <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary">Primary</option><option value="moma">MoMA</option></select></label>
+  <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary">Primary</option><option value="poster">Poster</option><option value="moma">MoMA</option></select></label>
   <label>Line <select id="pen"><option value="even">Uniform</option><option value="pen">Pen</option></select></label>
   <label>Thickness <input type="range" id="lw" min="1" max="7" step="0.2" value="2.8"><b id="lwV">2.8</b></label>
   <label>Phones <input type="range" id="n" min="3" max="6" value="4"><b id="nV">4</b></label>
@@ -52,8 +52,8 @@ const $=id=>document.getElementById(id),cv=$('stage'),x=cv.getContext('2d');
 // it ends when the real game ends: the presentation sends {sim:'finish', panels:[the real phones' panels]} and the circle becomes the row
 const QS=new URLSearchParams(location.search),EMBED=QS.has('embed');if(EMBED)document.body.classList.add('embed');if(QS.get('n'))$('n').value=Math.max(3,Math.min(6,+QS.get('n')||4));
 const PW=300,PH=600,LW=3,LIFE=10; // a phone's panel; one stroke thickness; seconds a shape stays on the line
-const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0',mpink:'#f29bbf',msky:'#7fc4ea',mgreen:'#1f9e4a',myellow:'#f7d117',mroyal:'#2747c8',mpeach:'#f5a97f'};
-const PALETTES={mix:['red','blue','yellow','green','black','orange','sky','pink'],primary:['red','blue','yellow'],moma:['mpink','msky','mgreen','myellow','mroyal','mpeach']};let PEN='even',lineW=2.8; // settings: palette, line style, thickness
+const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0',mpink:'#f29bbf',msky:'#7fc4ea',mgreen:'#1f9e4a',myellow:'#f7d117',mroyal:'#2747c8',mpeach:'#f5a97f',porange:'#e2561f',pred:'#d12c1f',pblue:'#2b4fa2',pgreen:'#4d8b4b'};
+const PALETTES={mix:['red','blue','yellow','green','black','orange','sky','pink'],primary:['red','blue','yellow'],poster:['porange','pred','pblue','pgreen','black'],moma:['mpink','msky','mgreen','myellow','mroyal','mpeach']};let PEN='even',lineW=2.8; // settings: palette, line style, thickness
 const SHAPES=['circle','triangle','eye','star'];let COLS=PALETTES.mix;
 const an=s=>(s==='eye'?'an ':'a ')+s,cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pick=a=>a[Math.random()*a.length|0];
@@ -102,14 +102,14 @@ function ghost(g,o,active){g.save();g.translate(o.x,o.y);g.setLineDash([7,6]);g.
 function newGame(){N=+$('n').value;ended=0;started=false;lobbyT=2.6;T=0;holder=0;conf=[];state=manual?'manual':'play';
  phones=Array.from({length:N},()=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
   return{c,g,buzz:0,msg:null,msgT:0,hold:0}});
- {GROUND=document.createElement('canvas');GROUND.width=PW*2;GROUND.height=PH*2;const g=GROUND.getContext('2d');g.scale(2,2);g.fillStyle='#ece2cd';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}}
+ {GROUND=document.createElement('canvas');GROUND.width=PW*2;GROUND.height=PH*2;const g=GROUND.getContext('2d');g.scale(2,2);g.fillStyle='#f1eee6';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}}
  // the chain of dashed outlines: every phone gets some, never the same shape twice in a row, never the same phone twice in a row
  const total=2*Math.max(3,N),list=[];addChain(list,total);
  goal={list,ai:0,k:0,total};
  L={x:PW/2,y:PH/2,vx:0,vy:0,h:0,ph:0,seed:Math.random()*10,wp:null,pts:[],shape:null,next:null,col:pick(COLS),until:0,shakeT:3,exit:0,willWrong:false};
  caption('Everyone has joined. #1 is the leader: when the circle is complete, the leader shakes to start.','after that, nobody else can join this game')}
 function makePhone(){const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
- g.fillStyle='#ece2cd';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}
+ g.fillStyle='#f1eee6';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}
  return{c,g,buzz:0,msg:null,msgT:0}}
 function addChain(list,total){let lastT=list.length?list[list.length-1].t:-1,lastS=list.length?list[list.length-1].shape:null;
  for(let k=0;k<total;k++){const cnt=i=>list.filter(o=>o.t===i).length,min=Math.min(...phones.map((_,i)=>i===lastT?99:cnt(i)));const t=pick(phones.map((_,i)=>i).filter(i=>i!==lastT&&cnt(i)===min)),fresh=SHAPES.filter(s=>s!==lastS&&!list.some(o=>o.shape===s)),shape=pick(fresh.length?fresh:SHAPES.filter(s=>s!==lastS));

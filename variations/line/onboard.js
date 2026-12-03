@@ -5,7 +5,7 @@ const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('class
 const sheet=document.getElementById('sheet'),startBtn=document.getElementById('start');if(!sheet||!startBtn)return;
 // ---------- elements ----------
 const css=document.createElement('style');css.textContent=`
-#ob{position:fixed;inset:0;z-index:12;background:#e9dfca;touch-action:none}
+#ob{position:fixed;inset:0;z-index:12;background:#f1eee6;touch-action:none}
 #ob canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ob button{position:absolute;font:600 16px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;background:rgba(255,252,244,.5);border:1.5px solid rgba(20,18,16,.55);min-height:44px;min-width:64px;padding:0 16px;cursor:pointer;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}
 #ob button:focus-visible{outline:3px solid #1d4aa6;outline-offset:2px}
@@ -140,7 +140,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
  g.restore()}
 let raf=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000;BO=reduce?0:Math.floor(t*9);if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
- move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#eadfc8');G.addColorStop(.5,'#e3dccf');G.addColorStop(1,'#d9dcd8');g.fillStyle=G;g.fillRect(0,0,W,H);
+ move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#f3f0e8');G.addColorStop(.5,'#f0ede5');G.addColorStop(1,'#ebe9e2');g.fillStyle=G;g.fillRect(0,0,W,H);
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%3],300,true)}
