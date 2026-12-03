@@ -46,7 +46,7 @@ const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let mat=0,drawn=0,lastP=n
 let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random().toString(36).slice(2,8),t:Date.now()};
 (async()=>{try{if(!window.supabase)await window.sbReady;if(!window.supabase||!window.__sb)return;const room=(qs.get('room')||(document.getElementById('room')||{}).value||'miro');
  lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby-'+room,{config:{presence:{key:meInfo.id}}});
- lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);if(i>=0){LN=ids.length;LME=i;liveRow=true}});
+ lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);window.__lobby=ids;try{window.__onLobby&&window.__onLobby()}catch(_){}if(i>=0){LN=ids.length;LME=i;liveRow=true}});
  lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------

@@ -164,7 +164,11 @@ const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
 // one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
 if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
-const me={id:Math.random().toString(36).slice(2,8),t:Date.now(),gone:false};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
+const me=(()=>{let id=null;try{const o=JSON.parse(sessionStorage.getItem('ptl-me')||'null');if(o&&!o.alive)id=o.id}catch(_){}id=id||Math.random().toString(36).slice(2,8);
+ const save=a=>{try{sessionStorage.setItem('ptl-me',JSON.stringify({id,alive:a}))}catch(_){}};save(true);addEventListener('pagehide',()=>save(false));addEventListener('pageshow',()=>save(true));
+ return{id,t:Date.now(),gone:false,ready:false}})(); // a reloaded phone keeps its id, so it can come back into a locked circle
+let locked=null,lastSt={}; // locked = the ids playing this painting, fixed when it starts
+window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
 // haptics: vibrate where the browser can; on iPhone, a hidden switch toggled gives a light tap per pulse
 const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}};
  return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
@@ -181,9 +185,12 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
  Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>{if(['turn','pts','sync','goal','stamp'].includes(ev))window.__heard=Date.now();fn(payload)}));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
- ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t,gone:me.gone});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+ ch.subscribe(s=>{if(s==='SUBSCRIBED'){retrack();if(!isScreen)setTimeout(()=>send('hi',{id:me.id}),300)}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready})}catch(_){}}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
-function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
+function ringOrder(st){lastSt=st;if(locked)return locked.filter(k=>st[k]&&!st[k][0].gone).map((id,i)=>({id,n:i+1,ready:true}));return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1,ready:!!st[id][0].ready}))}
+function lockRing(ids){locked=ids&&ids.length?ids.slice():null}
+function swapId(a,b){if(locked){const i=locked.indexOf(a);if(i>=0)locked[i]=b}}
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -602,7 +609,7 @@ if(isScreen){document.body.classList.add('screen');
    messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:snapshot()}},{type:'text',text}]}]})});
    const j=await r.json();if(!r.ok){state='Claude: '+(j.error&&j.error.message||r.status);return null}
    const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){state='Claude could not answer ('+(e.message||e)+')';return null}}
- async function onTurn(p){holder=p.to;turns=p.n;if(!p.from)return;
+ async function onTurn(p){if(!p.from&&p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.to;turns=p.n;if(!p.from)return;
   const who=ring.find(o=>o.id===p.from),nxt=ring.find(o=>o.id===p.to),s=p.summary||{};
   state=`Claude is reading #${who?who.n:'?'}'s turn…`;$('cap').innerHTML='<small>Claude is looking…</small>';
   const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. The painting is a strip of ${ring.length} panels side by side, one per phone; #${who?who.n:'?'} painted panel ${who?who.n:'?'} from the left, and the brush has just crossed into panel ${nxt?nxt.n:'?'}. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
@@ -616,7 +623,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{holder=p.holder;if(p.goal){goal=p.goal}},cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone();locked=null;ring=ringOrder(lastSt);setPanels(ring.length)},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  function recStart(){rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
@@ -675,13 +682,13 @@ let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,tur
 let replacedBy=null;
 if('BroadcastChannel' in window&&!qs.has('multitab')){const tc=new BroadcastChannel('pass-the-line-tabs'); // ?multitab: several players in one browser, for testing
  tc.onmessage=e=>{const d=e.data||{};
-  if(d.type==='hello'&&d.id!==me.id&&!replacedBy){replacedBy=d.id;tc.postMessage({type:'handover',to:d.id,t:me.t});me.gone=true;try{ch&&ch.track({screen:false,t:me.t,gone:true})}catch(_){}
+  if(d.type==='hello'&&d.id!==me.id&&!replacedBy){replacedBy=d.id;tc.postMessage({type:'handover',to:d.id,t:me.t,ready:me.ready});send('swap',{from:me.id,to:d.id});swapId(me.id,d.id);me.gone=true;retrack();
    say('This phone is continuing in a newer tab.');
    let waited=0;const iv=setInterval(()=>{waited++;const st=ch?ch.presenceState():{};const there=!!st[replacedBy];
     if(there||waited>90||!holding){if(holding&&there){try{flush(true)}catch(_){}const left=GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined;
       send('turn',{from:me.id,to:replacedBy,n:turnN+1,ch:SND.chordIdx(),cursor:[cursor.x,cursor.y],shape:GAME()?lineShape:undefined,left,summary});holding=false}
      clearInterval(iv);if(!holding){try{ch&&ch.untrack()}catch(_){}setTimeout(()=>location.replace(location.pathname+'?retired'),300)}}},700)}
-  if(d.type==='handover'&&d.to===me.id&&d.t<me.t){me.t=d.t;try{ch&&ch.track({screen:false,t:me.t,gone:false})}catch(_){}}};
+  if(d.type==='handover'&&d.to===me.id&&d.t<me.t){me.t=d.t;if(d.ready)me.ready=true;retrack()}};
  tc.postMessage({type:'hello',id:me.id})}
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
 // keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
@@ -843,7 +850,7 @@ function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=si
 function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1,L=(i-1+n)%n+1,R=(i+1)%n+1;X0=X0||0;g.save();g.fillStyle='rgba(20,18,16,.32)';g.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';g.textBaseline='middle';
  g.textAlign='left';g.fillText('‹ '+L,X0+8,Hd/2);g.textAlign='right';g.fillText(R+' ›',X0+Wd-8,Hd/2);g.restore()}
 window.__edges=drawEdges;
-function guides(f){drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(myN&&ring.length<2){const al=.65+.35*Math.sin(performance.now()/500);x.save();x.globalAlpha=al;pill(x,'Waiting for other people to join…',W/2,H-130,'center');x.restore()}gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+function guides(f){drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(myN&&(ring.length+(locked?0:stillOnboarding())<2||(!roundOn&&!finished&&GAME()))){const al=.65+.35*Math.sin(performance.now()/500),r=ring.filter(o=>o.ready).length,tot=ring.length+(locked?0:stillOnboarding());x.save();x.globalAlpha=al;pill(x,tot<2?'Waiting for other people to join…':me.ready?`${r} of ${tot} ready · waiting for everyone to shake`:`Shake to begin · ${r} of ${tot} ready`,W/2,H-130,'center');x.restore()}gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
@@ -872,7 +879,7 @@ let holder=null;const sayInfo=t=>say(clean()?'':t);
 // A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
 // until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
 let passing=null,turnSeen=0,lastHb=performance.now();
-function onTurn(p){lastHb=performance.now();
+function onTurn(p){if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
@@ -893,7 +900,7 @@ function cross(dir,ok){if(!holding)return;
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);passing={p,dir,t:performance.now(),tries:0}}
  haptic([70,30,40,50,25,70,12])
  updateButtons()}
-function onEnd(p,local){if(GAME()&&!finished)setTimeout(()=>{cheer=null;celebrate({shape:'mix',msg:'The painting is finished!'});if(cheer)cheer.parts.push(...cheer.parts.map(q=>({...q,y:q.y-H*.6,x:Math.random()*W})))},cheer?2600:0); // the end: everyone's confetti, all three shapes
+function onEnd(p,local){if(outside){locked=null;onRing(lastSt);return}setTimeout(()=>{locked=null;onRing(lastSt)},50);if(GAME()&&!finished)setTimeout(()=>{cheer=null;celebrate({shape:'mix',msg:'The painting is finished!'});if(cheer)cheer.parts.push(...cheer.parts.map(q=>({...q,y:q.y-H*.6,x:Math.random()*W})))},cheer?2600:0); // the end: everyone's confetti, all three shapes
  onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
 // save: my panel, or every panel side by side; on phones that can, the share sheet offers "Save Image" (to Photos)
@@ -904,27 +911,33 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={st:()=>({roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.ready])}),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
- if(holding)send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
+ if(holding)send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
  if(passing){if(now-passing.t>650*(passing.tries+1)){if(passing.tries<5){passing.tries++;send('turn',passing.p)}else{takeLine('back',[passing.dir==='R'?myN*TW-20:(myN-1)*TW+20,cursor.y]);sayInfo('The next phone did not catch the line, so it came back.')}}return}
  if(!holding&&now-lastHb>6000+myN*1300){lastHb=now;takeLine('rescue')}},650);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastHb=performance.now();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}});
-let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setInterval(()=>{tries++;if(roundOn||tries>120){clearInterval(autoGo);return}
- if(window.__heard&&!roundOn){clearInterval(autoGo);return}if(GAME()&&!roundOn&&(myN===1?tries>=(ring.length<2?5:3):tries>=12+myN*2)){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
-$('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE};send('turn',p);onTurn(p)};
+let autoGo=0;// phones that opened the page but are still in the intro: they count as 'not ready yet'
+function stillOnboarding(){return(window.__lobby||[]).filter(id=>!(lastSt[id]&&lastSt[id][0].gone)&&!ring.some(o=>o.id===id)).length}
+function autoStart(){clearInterval(autoGo);me.ready=true;retrack();let stable=0;autoGo=setInterval(()=>{if(roundOn||outside){clearInterval(autoGo);return}if(!GAME())return;
+ const n=ring.length,r=ring.filter(o=>o.ready).length,all=n>=(qs.has('alone')?1:2)&&r===n&&!stillOnboarding();stable=all?stable+1:0;
+ if(myN===1&&stable>=3){clearInterval(autoGo);$('take').click()}},700)} // the painting starts only when every phone in the circle has shaken; then the circle is closed
+$('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 // no camera: one paper ground, the same for everyone
 async function useCamera(){myGround={...defaultGround(),real:true};sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
 function sendPanel(){if(!myN)return;for(const sc of [1,.5,.35]){const c=document.createElement('canvas');c.width=Math.round(TW*sc);c.height=Math.round(TH*sc);c.getContext('2d').drawImage(paint,(myN-1)*TW,0,TW,TH,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<180000){send('panel',{t:myN-1,img:url});return}}}
-function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);if(roundOn&&nn>(onRing.n||0))setTimeout(sendPanel,700+Math.random()*900);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+let outside=false;
+function markOutside(){myN=0;if(!outside){outside=true;roundOn=false;holding=false;clearInterval(autoGo);say('A painting is in progress · you can join the next one')}}
+window.__onLobby=()=>{if(Object.keys(lastSt).length)onRing(lastSt)};
+function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);if(roundOn&&nn>(onRing.n||0))setTimeout(sendPanel,700+Math.random()*900);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0){if(locked)markOutside();return}if(outside){outside=false;say('')}myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
- $('num').innerHTML=`${myN}<small>of ${n}</small>`;
+ $('num').innerHTML=`${myN}<small>of ${n+(locked?0:stillOnboarding())}</small>`;
  updateButtons();
  if(!roundOn)sayInfo(n>1?'Sit in a circle.':'Waiting for other phones to join…')}
 // a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
@@ -940,7 +953,9 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
   rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();haptic(15)}},
   ack:p=>{if(passing&&p.n===passing.p.n)passing=null},
-  sync:p=>{lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
+  swap:p=>{swapId(p.from,p.to);onRing(lastSt)},
+  hi:p=>{if(holding&&roundOn)setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN}),300);if(roundOn)setTimeout(sendPanel,500+Math.random()*900)}, // someone (re)joined: catch them up
+  sync:p=>{if(p.players){lockRing(p.players);onRing(lastSt)}if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
    if(p.holder===me.id)return;if(holding&&p.n!=null&&(p.n>turnN||(p.n===turnN&&p.holder<me.id))){holding=false;passing=null;sid=null;SND.setActive(false);SND.brush(0)}
    if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;haptic(30)},
   done:()=>{holding=false;if(GAME())onEnd({title:'',line:''},true);else say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
