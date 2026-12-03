@@ -282,7 +282,9 @@ const SND_OLD2=Object.assign(SND_OLD,{setChord(k){if(k!=null)SND_OLD.setTurn(k)}
 // Also here: the tutorial's step chords (SND.step) and the sound of a shake in the circle (SND.lobbyShake).
 // ======================================================================================================
 const BAND=(()=>{
- const BPM=112,SW=.64,DRUMS=.5; // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
+ const BPM=112,SW=.64,DRUMS=.5,ROOM=.34,ECHOW=.26; // ROOM: how much hall; ECHOW: how loud the echo (drums stay dry)
+ let ECHOD=null;
+ const TRY=!!window.__trySound||qs.has('try'); // sounds being tried: on in /sim (it sets window.__trySound), or ?try on a phone; off in the game until we pick them // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
 let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
  const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}]; // Gm9 C13 Fmaj9 Dm9, as in the game
@@ -296,7 +298,12 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    const comp=A.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=3;comp.knee.value=20;
    const len=A.sampleRate*1.6,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.5)}
    const rv=A.createConvolver();rv.buffer=ir;const wet=A.createGain();wet.gain.value=.18;const warm=A.createBiquadFilter();warm.type='lowpass';warm.frequency.value=6000;
-   FX=A.createGain();FX.gain.value=window.__muted?0:1;FX.connect(warm);FX.connect(rv);
+   FX=A.createGain();FX.gain.value=window.__muted?0:1;FX.connect(warm);
+   // the room for everything but the drums: a longer hall, and a soft echo in time with the band (a dotted eighth), darker on every repeat
+   if(TRY)/* still being tried in /sim */{const L2=A.sampleRate*2.8,ir2=A.createBuffer(2,L2,A.sampleRate);for(let c=0;c<2;c++){const d=ir2.getChannelData(c);for(let i=0;i<L2;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L2,2.6)*(i<A.sampleRate*.015?i/(A.sampleRate*.015):1)}
+    const hall=A.createConvolver();hall.buffer=ir2;const hw=A.createGain();hw.gain.value=ROOM;FX.connect(hall);OUT.connect(hall);hall.connect(hw);hw.connect(comp);
+    ECHOD=A.createDelay(2);ECHOD.delayTime.value=.75*60/BPM;const fb=A.createGain();fb.gain.value=.32;const elp=A.createBiquadFilter();elp.type='lowpass';elp.frequency.value=2200;const ew=A.createGain();ew.gain.value=ECHOW;
+    FX.connect(ECHOD);OUT.connect(ECHOD);ECHOD.connect(elp);elp.connect(fb);fb.connect(ECHOD);elp.connect(ew);ew.connect(comp);ew.connect(hall)}
    DRY=A.createGain();DRY.gain.value=0;DRY.connect(comp);FXDRY=A.createGain();FXDRY.gain.value=window.__muted?0:1;FXDRY.connect(comp); // the drums stay dry: no room, no echo
   OUT.connect(warm);warm.connect(comp);OUT.connect(rv);rv.connect(wet);wet.connect(comp);comp.connect(A.destination);load()}catch(e){A=null}return A}
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
@@ -358,7 +365,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(DRUMS,A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
    if(!gameT){gameT=now+.08;gk=0;gameStart=now;energy=0;curBpm=BPM}
    energy*=Math.exp(-dt/9);const mins=(now-gameStart)/60,target=Math.min(168,BPM+7*Math.min(4,mins)+13*Math.min(2.5,energy));curBpm+=(target-curBpm)*Math.min(1,dt/2.5); // passes and stamps push the pace; it settles back when things calm down
-   heat=Math.max(0,Math.min(1,(curBpm-BPM)/45));
+   heat=Math.max(0,Math.min(1,(curBpm-BPM)/45));if(ECHOD)ECHOD.delayTime.setTargetAtTime(.75*60/curBpm,now,.5);
    while(gameT<now+.3){BEAT=60/curBpm;const pos=gk%4,bar=Math.floor(gk/4);try{PART.drums(gk,gameT,chord(bar),chord(bar+1),pos,bar,1)}catch(e){}gameT+=BEAT;gk++}
    BEAT=60/BPM;return}
   gameT=0;lastTick=0;heat=0;
