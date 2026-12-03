@@ -121,7 +121,7 @@ function arrive(i,y,dir){holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=p
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
 function rain(shape){for(let i=0;i<8;i++)conf.push({s:shape==='mix'?SHAPES[i%4]:shape,c:pick(COLS),x:Math.random()*PW,y:-20-Math.random()*PH*.6,vy:160+Math.random()*160,vx:(Math.random()-.5)*40,rot:Math.random()*6,vr:(Math.random()-.5)*3,r:6+Math.random()*6})}
 
-function fill(o){const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;right(o.shape);rain(o.shape);
+function fill(o){const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y,rot:(Math.random()-.5)*.9});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;right(o.shape);rain(o.shape);
  while(active()&&active().filled)goal.ai++;
  if(EMBED&&!active()){addChain(goal.list,2*Math.max(3,N));goal.total=goal.list.length}
  if(!EMBED&&(goal.k>=goal.total||!active())){finish();return}
