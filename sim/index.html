@@ -205,7 +205,9 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
  phones.forEach((p,i)=>{const P=f.pos(i,K),s=P.s;let jx=0;if(p.buzz>0){if(state!=='pause')p.buzz=Math.max(0,p.buzz-dt*1.6);jx=Math.sin(now/18)*3*p.buzz}
   const w=(PW+bez*2)*s,h=(PH+bez*2)*s,px=-w/2+jx,py=-h/2,sx=px+bez*s,sy=py+bez*s;x.save();x.translate(P.cx,P.cy);x.rotate(P.rot);
   x.save();x.shadowColor='rgba(40,25,10,.25)';x.shadowBlur=16;x.fillStyle=`rgba(28,26,24,${1-K*.85})`;rr(x,px,py,w,h,26*s);x.fill();x.restore();
-  x.save();rr(x,sx,sy,PW*s,PH*s,18*s*(1-K));x.clip();x.drawImage(GROUND,sx,sy,PW*s,PH*s);p.hold+=((started&&!ended&&i===holder?1:0)-p.hold)*.1;if(p.hold>.01){x.save();x.globalCompositeOperation='multiply';x.globalAlpha=p.hold;x.fillStyle='#f5cb2e';x.fillRect(sx,sy,PW*s,PH*s);x.restore()}x.drawImage(p.c,sx,sy,PW*s,PH*s);
+  x.save();rr(x,sx,sy,PW*s,PH*s,18*s*(1-K));x.clip();x.drawImage(GROUND,sx,sy,PW*s,PH*s);p.hold+=((started&&!ended&&i===holder?1:0)-p.hold)*.1;p.dim=(p.dim||0)+((started&&!ended&&i!==holder?1:0)-(p.dim||0))*.08;
+  if(p.hold>.01){const hx=sx+Math.max(0,Math.min(PW,L.x))*s,hy=sy+L.y*s,R=PH*s*.75,g1=x.createRadialGradient(hx,hy,0,hx,hy,R);g1.addColorStop(0,`rgba(255,252,242,${.6*p.hold})`);g1.addColorStop(.35,`rgba(255,252,242,${.22*p.hold})`);g1.addColorStop(.7,'rgba(255,252,242,0)');g1.addColorStop(1,`rgba(70,52,30,${.13*p.hold})`);x.fillStyle=g1;x.fillRect(sx,sy,PW*s,PH*s)}
+  if(p.dim>.01){x.fillStyle=`rgba(128,122,112,${.2*p.dim})`;x.fillRect(sx,sy,PW*s,PH*s)}x.save();x.globalAlpha=1-.4*(p.dim||0);x.drawImage(p.c,sx,sy,PW*s,PH*s);x.restore(); // a soft light where the line is; the other phones go quiet
   const hidden=hideOthers&&!ended&&started&&i!==(manual?holder:0);
   x.save();x.translate(sx,sy);x.scale(s,s); // from here: the phone's own screen, in panel units
   if(!started){x.textAlign='center';x.fillStyle='#141210';x.font='800 26px "Fira Sans Condensed"';x.fillText(i===0?'You are the leader':'You are #'+(i+1),PW/2,PH*.42);x.font='600 17px "Fira Sans Condensed"';x.globalAlpha=.75;

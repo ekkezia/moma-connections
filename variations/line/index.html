@@ -947,12 +947,15 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
 const clean=()=>document.body.classList.contains('clean');
 // full-screen: the panel covers the phone (the panel is phone-shaped, so almost nothing is cropped)
 let vis=null; // the part of my panel my screen shows: the line never leaves it
-let holdK=0;
+let holdK=0,dimK=0;
 function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=VS=Math.max(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
  vis={x0:a*TW+Math.max(0,-ox/s),x1:a*TW+Math.min(TW,(cw-ox)/s),y0:Math.max(0,-oy/s)+90/s,y1:Math.min(TH,(chh-oy)/s)-80/s};
  x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);
- {let on=false;try{on=GAME()&&holding&&roundOn&&!finished}catch(_){}holdK+=((on?1:0)-holdK)*.12;if(holdK>.01){x.save();x.globalCompositeOperation='multiply';x.globalAlpha=holdK;x.fillStyle='#f5cb2e';x.fillRect(0,0,cw,chh);x.restore()}} // the phone that has the line turns yellow
- x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
+ // who has the line: a soft light around its tip on that phone; the other phones go a little quiet
+ {let on=false,off=false;try{const g=GAME()&&roundOn&&!finished;on=g&&holding;off=g&&!holding}catch(_){}holdK+=((on?1:0)-holdK)*.1;dimK+=((off?1:0)-dimK)*.08;
+  if(holdK>.01){const hx=ox+(cursor.x-a*TW)*s,hy=oy+cursor.y*s,R=Math.max(cw,chh)*.75,g1=x.createRadialGradient(hx,hy,0,hx,hy,R);g1.addColorStop(0,`rgba(255,252,242,${.6*holdK})`);g1.addColorStop(.35,`rgba(255,252,242,${.22*holdK})`);g1.addColorStop(.7,'rgba(255,252,242,0)');g1.addColorStop(1,`rgba(70,52,30,${.13*holdK})`);x.fillStyle=g1;x.fillRect(0,0,cw,chh)}
+  if(dimK>.01){x.fillStyle=`rgba(128,122,112,${.2*dimK})`;x.fillRect(0,0,cw,chh)}}
+ x.save();x.globalAlpha=1-.4*dimK;x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.restore();x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
  if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
  return{s,ox,oy}}
 // you are the shape: your own shape and colour mark where your line is

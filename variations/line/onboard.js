@@ -150,7 +150,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if(step>0)indicator(s,t);guide(s,t);
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
  if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;
-  if(f>0){g.save();const L=tapFx.side<0,gr=g.createLinearGradient(L?0:W,0,L?W*.3:W*.7,0);gr.addColorStop(0,`rgba(208,40,28,${.28*f})`);gr.addColorStop(1,'rgba(208,40,28,0)');g.fillStyle=gr;g.fillRect(L?0:W*.7,0,W*.3,H);g.restore()}
+  if(f>0){g.save();const L=tapFx.side<0,gr=g.createLinearGradient(L?0:W,0,L?W*.3:W*.7,0);const tc=L?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${.42*f})`);gr.addColorStop(1,`rgba(${tc},0)`); /* back: sky blue, next: green (not red, which reads as 'wrong') */g.fillStyle=gr;g.fillRect(L?0:W*.7,0,W*.3,H);g.restore()}
   const side=(d,label,on)=>{if(!on)return;const join=d>0&&step===4,pul=join?1+.08*Math.sin(performance.now()/260):1,big=(f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1)*pul,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=join?1:.5+(big-1)*2;g.fillStyle=join?'#2e8b4a':INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round((join?44:30)*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-(join?20:16)*s);g.font=`${join?800:600} ${Math.round((join?20:13)*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+(join?16:12)*s);g.restore()};
   side(-1,'back',step>1);side(1,step===4?'join':'next',true)}
 }
