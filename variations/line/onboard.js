@@ -134,7 +134,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%3],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
- if(liveRow&&window.__edges&&LN>1){window.__edges(g,W,H,LME+1,LN,1);g.save();g.globalAlpha=.45;g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('match your coloured edges with the phones beside you',W/2,H-34*s);g.restore()}
+ if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.globalAlpha=.45;g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(`sit between ${(LME-1+LN)%LN+1} and ${(LME+1)%LN+1}`,W/2,H-34*s);g.restore()}
  if(step>0)indicator(s,t);guide(s,t)}
 size();announce();addEventListener('resize',size);frame();
 })();

@@ -44,7 +44,7 @@ body.screen #scr{display:flex}
 body.clean .top,body.clean #card{display:none!important}
 body.clean #hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 100px);font-size:14px;background:rgba(247,241,228,.82)}
 #num{position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 12px);width:34px;height:34px;border-radius:50%;background:rgba(247,241,228,.5);border:1px solid rgba(20,18,16,.16);display:none;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:rgba(20,18,16,.75);z-index:3;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-body.clean #num{display:none}#num small{position:absolute;left:41px;font-size:11px;color:rgba(20,18,16,.5);white-space:nowrap;font-weight:500}
+body.clean #num{display:flex}#num small{position:absolute;left:41px;font-size:11px;color:rgba(20,18,16,.5);white-space:nowrap;font-weight:500}
 #shk{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);width:60px;height:60px;border-radius:50%;background:rgba(247,241,228,.55);border:1px solid rgba(20,18,16,.14);display:none;align-items:center;justify-content:center;z-index:3;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);pointer-events:none}
 #shk canvas{width:44px;height:44px}#shk.go{animation:jig .75s ease-in-out}
 #shkL{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 76px);width:60px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.02em;color:rgba(20,18,16,.65);z-index:3;pointer-events:none;display:none}
@@ -654,7 +654,7 @@ function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;c
  else{send('goal',goal);onGoal(goal)}}
 function tryFill(){if(!GAME()||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a||a.t!==myN-1)return;const gx=a.t*TW+a.x;
  if(shapesLog.some(e=>e.shape===a.shape&&Math.hypot(e.x-gx,e.y-a.y)<a.r*NEAR))fillActive()}
-function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;lineShape=myShape();lineT=now;if(was&&was!==lineShape){if(navigator.vibrate)try{navigator.vibrate([15,30,15])}catch(e){}}showRule()}}
+function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=myShape();if(was&&(nx===was||ring.length<3)){const o=SHAPES.filter(k=>k!==was);nx=o[Math.random()*o.length|0]}lineShape=nx;lineT=now;if(was&&was!==lineShape){if(navigator.vibrate)try{navigator.vibrate([15,30,15])}catch(e){}}showRule()}}
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()){if(!holding)return;lineTick();const col=SHAPE_COL[lineShape]||'red',a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
   if(a&&a.t===myN-1&&Math.hypot(SX-(a.t*TW+a.x),SY-a.y)<a.r*NEAR){
@@ -724,7 +724,7 @@ const clean=()=>document.body.classList.contains('clean');
 // full-screen: the panel covers the phone (the panel is phone-shaped, so almost nothing is cropped)
 let vis=null; // the part of my panel my screen shows: the line never leaves it
 function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=Math.max(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
- vis={x0:a*TW+Math.max(0,-ox/s),x1:a*TW+Math.min(TW,(cw-ox)/s),y0:Math.max(0,-oy/s),y1:Math.min(TH,(chh-oy)/s)};
+ vis={x0:a*TW+Math.max(0,-ox/s),x1:a*TW+Math.min(TW,(cw-ox)/s),y0:Math.max(0,-oy/s)+90/s,y1:Math.min(TH,(chh-oy)/s)-80/s};
  x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
  if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
  return{s,ox,oy}}
@@ -759,7 +759,8 @@ function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=si
  else if(k===6){g.setLineDash([16*s,12*s]);g.lineWidth=7*s;g.moveTo(x0,0);g.lineTo(x0,H0);g.stroke()}
  else{for(let y=12*s;y<H0;y+=30*s){g.moveTo(X,y-9*s);g.lineTo(X+d*15*s,y);g.lineTo(X,y+9*s)}g.stroke()}
  g.restore()}
-function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1;X0=X0||0;edgePattern(g,X0,Hd,'L',(i-1+n)%n,s);edgePattern(g,X0+Wd,Hd,'R',i,s)}
+function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1,L=(i-1+n)%n+1,R=(i+1)%n+1;X0=X0||0;g.save();g.fillStyle='rgba(20,18,16,.32)';g.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';g.textBaseline='middle';
+ g.textAlign='left';g.fillText('‹ '+L,X0+8,Hd/2);g.textAlign='right';g.fillText(R+' ›',X0+Wd-8,Hd/2);g.restore()}
 window.__edges=drawEdges;
 function guides(f){drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
@@ -842,7 +843,7 @@ function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(on
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
  $('num').innerHTML=`${myN}<small>of ${n}</small>`;
  updateButtons();
- if(!roundOn)sayInfo(n>1?'Sit in a circle. Match your coloured edges with the phones beside you.':'Waiting for other phones to join…')}
+ if(!roundOn)sayInfo(n>1?`Sit in a circle, between ${(myN-2+n)%n+1} and ${myN%n+1}.`:'Waiting for other phones to join…')}
 // a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
 $('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
 $('start').onclick=async()=>{SND.unlock();autoStart();
