@@ -134,7 +134,7 @@ body.screen #edgeFx{display:none}
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
   <div id="saveRow" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="saveMine">Save my panel</button><button class="btn" id="saveAll">Save the whole painting</button><button class="btn" id="again">Play again</button></div>
-<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><button id="plus" type="button" aria-label="Room options">+</button><div id="plusMenu"><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"><b>Finished!</b><span>Put your phones together to see the whole painting</span></div>
+<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><button id="plus" type="button" aria-label="Room options">+</button><div id="plusMenu"><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line speed <span id="spdV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="spd" min="0.6" max="3" step="0.1" style="width:100%"></label><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"><b>Finished!</b><span>Put your phones together to see the whole painting</span></div>
   <button class="btn main" id="take">I start the painting</button>
  </div>
 </div>
@@ -175,6 +175,8 @@ const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_2
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');
 // rooms: ?room= is the base (default miro); a 'New room' adds a fresh generation (?r=), and everyone on the base link follows the newest one
+window.lineSpeed=()=>{let v=1.5;try{const k=parseFloat(localStorage.getItem('line-speed'));if(k>0)v=k}catch(_){}return v}; // how fast the line rolls: 1 = the old speed; the default is 1.5
+const lineSpeed=window.lineSpeed;
 const BASE=qs.get('room')||'miro',GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
 
 // iPhones can't lock rotation from a web page: if the phone turns to landscape, the page turns back the other way, so it stays portrait on the phone (tilt is read from the phone itself, so it still works)
@@ -194,7 +196,7 @@ const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createE
  return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0'};
-const STAMP_COLS=['red','blue','yellow','green','black','orange','sky','pink'];let lineCol=null;
+const STAMP_COLS=['red','blue','yellow']; // primary colours onlylet lineCol=null;
 function nextCol(was){const o=STAMP_COLS.filter(k=>k!==was);return o[Math.random()*o.length|0]} // every stamp gets a new colour, never the same twice in a row
 const SHAPES=['circle','triangle','eye','star'];
 var ENDED=false,carry=null,endN=0; // ENDED: the painting is finished (phones and big screen). carry: the shape the line carries now, the next one, and when it changes
@@ -210,9 +212,10 @@ let ch=null,room='miro';
  cc.on('broadcast',{event:'newroom'},({payload})=>{if(payload&&payload.rt>RT)go(payload.gen,payload.rt)});
  cc.subscribe(s=>{if(s==='SUBSCRIBED')cc.track({gen:GEN,rt:RT})});
  window.__newRoom=()=>{const gen=Math.random().toString(36).slice(2,6),rt=Date.now();try{cc.send({type:'broadcast',event:'newroom',payload:{gen,rt}})}catch(_){}setTimeout(()=>go(gen,rt),350)}})();
-{const pb=document.getElementById('plus'),pm=document.getElementById('plusMenu');if(pb&&pm){if(isScreen)pb.style.display='none';
+{const pb=document.getElementById('plus'),pm=document.getElementById('plusMenu');if(pb&&pm){document.body.appendChild(pb);document.body.appendChild(pm); /* out of any container, so it sits above the intro */if(isScreen)pb.style.display='none';
  pb.addEventListener('click',e=>{e.stopPropagation();pm.classList.toggle('open')});document.getElementById('newRoom').addEventListener('click',()=>{pm.classList.remove('open');window.__newRoom&&window.__newRoom()});
  document.addEventListener('click',e=>{if(!pm.contains(e.target)&&e.target!==pb)pm.classList.remove('open')})}
+ {const sp=document.getElementById('spd'),sv=document.getElementById('spdV');if(sp){const show=()=>{sv.textContent=(+sp.value).toFixed(1)+'× (default 1.5×)'};sp.value=lineSpeed();show();sp.addEventListener('input',()=>{try{localStorage.setItem('line-speed',sp.value)}catch(_){}show()})}}
  const ns=document.getElementById('newRoomS');if(ns)ns.addEventListener('click',()=>window.__newRoom&&window.__newRoom())}
 // Every game is its own session: the room's channel is named after the session's leader (the first phone in the lobby).
 // When a game ends its players leave, the next phone in the lobby becomes the leader, and everyone waiting moves to a fresh channel.
@@ -871,7 +874,7 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  if(!waiting()&&wsid){wflush(true);wsid=null;wv.x=wv.y=0}
  if(waiting()){let ax=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ay=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(ax)<.08)ax=0;if(Math.abs(ay)<.08)ay=0;if(performance.now()<muteTilt){ax=0;ay=0}
   // while the brush is elsewhere you still own a line: it lives in your own panel, and your shape marks where it is
-  wv.x=(wv.x+ax*.55)*.9;wv.y=(wv.y+ay*.55)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5){wv.x*=5/wsp;wv.y*=5/wsp;wsp=5}
+  const WS=lineSpeed();wv.x=(wv.x+ax*.55*WS)*.9;wv.y=(wv.y+ay*.55*WS)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5*WS){wv.x*=5*WS/wsp;wv.y*=5*WS/wsp;wsp=5*WS}
   aim.x=Math.max(12,Math.min(TW-12,aim.x+wv.x));aim.y=Math.max(12,Math.min(TH-12,aim.y+wv.y));
   const gx=Math.round((myN-1)*TW+aim.x),gy=Math.round(aim.y);
   if(wsp>.35&&inkNow()){if(!wsid){wsid=me.id+'~'+(sidN++);lastPt[wsid]=[gx,gy];wbuf.push([gx,gy])}drawPts(wsid,[[gx,gy]],4);wbuf.push([gx,gy]);wstill=0}
@@ -882,7 +885,7 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
  if(now<muteTilt){tx=0;ty=0}
  const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
- vel.x=(vel.x+tx*.55)*.9;vel.y=(vel.y+ty*.55)*.9;const sp=Math.hypot(vel.x,vel.y),max=5;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
+ const SPD=lineSpeed();vel.x=(vel.x+tx*.55*SPD)*.9;vel.y=(vel.y+ty*.55*SPD)*.9;const sp=Math.hypot(vel.x,vel.y),max=5*SPD;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
  const x0=(myN-1)*TW,V=vis&&clean()?vis:{x0,x1:x0+TW,y0:0,y1:TH};let nx=cursor.x+vel.x;const ny=Math.max(V.y0+12,Math.min(V.y1-12,cursor.y+vel.y));
  if(nx>=V.x1){cursor.x=V.x1;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
  if(nx<=V.x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=V.x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=V.x0+8;vel.x*=-.3}

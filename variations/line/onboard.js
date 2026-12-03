@@ -66,9 +66,9 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
 function begin(){if(done)return;done=true;document.body.classList.remove('cover'); /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function shook(){if(step===0)return;
- const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%4],['red','yellow','blue','green','black'][mat%5])}catch(e){}
+ const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%4],['red','yellow','blue','green','black'][mat%3])}catch(e){}
  if(step===2){go(3);setTimeout(()=>{if(step===3)go(4)},5200)}}
-function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%4],col=PAL[mat%5];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
+function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%4],col=PAL[mat%3];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
  if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
  else if(kind==='crescent'){c.beginPath();c.arc(0,0,r,0,7);c.arc(r*.42,-r*.12,r*.85,0,7,true);c.fill('evenodd')}
  else if(kind==='triangle'){c.beginPath();c.moveTo(0,-r);c.lineTo(r*.95,r*.75);c.lineTo(-r*.95,r*.75);c.closePath();c.fill()}
@@ -93,7 +93,7 @@ ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('relo
 ob.querySelector('#obMore').onclick=()=>{done=true;cancelAnimationFrame(raf);ob.remove()}; // falls back to the full start sheet (room, sensitivity, credits)
 // ---------- drawing ----------
 function move(){if(step===0)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
- brush.vx=(brush.vx+tx*.55)*.9;brush.vy=(brush.vy+ty*.55)*.9;const sp=Math.hypot(brush.vx,brush.vy);
+ const SPD=(window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.55*SPD)*.9;brush.vy=(brush.vy+ty*.55*SPD)*.9;const sp=Math.hypot(brush.vx,brush.vy);
  const nx=Math.max(14,Math.min(W-14,brush.x+brush.vx)),ny=Math.max(110,Math.min(H-150,brush.y+brush.vy));
  if(sp>.35){pg.save();pg.setTransform(D,0,0,D,0,0);pg.strokeStyle=INK;pg.lineWidth=3.2;pg.lineCap='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=Math.hypot(nx-brush.x,ny-brush.y)}
  if(nx===14||nx===W-14)brush.vx*=-.3;if(ny===110||ny===H-150)brush.vy*=-.3;brush.x=nx;brush.y=ny;
@@ -128,7 +128,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   // little rocking arrows at the sides: lift one side, the line goes the other way
   [-1,1].forEach(d=>{const up=d*A>0;g.globalAlpha=up?.9:.3;wline([[px+d*44*s,py+10*s],[px+d*48*s,py-4*s],[px+d*44*s,py-18*s]],{seed:20+d,w:2.4*s,amp:.4*s});g.globalAlpha=1});
   txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
- else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
+ else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%3],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
  else if(step===3){const T=3.2,u=(t%T)/T,k=Math.floor(t/T),a=KINDS[(mat+k)%3],b=KINDS[(mat+k+1)%3],sx=cx,sy=gy-6*s;
   shape(u<.85?a:b,sx,sy,22*s,PAL[(mat+(u<.85?k:k+1))%5],62,true);g.strokeStyle=INK;g.globalAlpha=.25;g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();g.globalAlpha=1;
   if(u<.85){g.strokeStyle=u>.6?PAL[0]:INK;g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+(1-u/.85)*Math.PI*2);g.stroke()}
@@ -141,7 +141,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#eadfc8');G.addColorStop(.5,'#e3dccf');G.addColorStop(1,'#d9dcd8');g.fillStyle=G;g.fillRect(0,0,W,H);
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
-  g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
+  g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%3],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
  if(liveRow&&LN<2&&step===0){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,122*s);g.restore()}
  document.body.classList.toggle('cover',step===0&&!done); // the + (New room) shows only on the cover
