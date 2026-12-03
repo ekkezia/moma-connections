@@ -51,6 +51,7 @@ html.fp90 body{transform:translateY(var(--fh)) rotate(-90deg)}html.fp270 body{tr
 #plusMenu{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 56px);z-index:70;display:none;flex-direction:column;gap:8px;width:220px;padding:12px;border-radius:16px;background:rgba(247,241,228,.97);box-shadow:0 6px 24px rgba(40,30,20,.2);font-family:"Fira Sans Condensed",system-ui,sans-serif;color:#141210}
 body:not(.cover) #plus,body:not(.cover) #plusMenu{display:none!important}
 #plusMenu.open{display:flex}#plusMenu button{min-height:44px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;font:700 17px "Fira Sans Condensed",system-ui,sans-serif;color:#141210}#plusMenu small{font-size:13px;opacity:.7;line-height:1.3}
+#nameBox{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);z-index:40;display:none;flex-direction:column;align-items:center;gap:6px;font:700 16px "Fira Sans Condensed",system-ui,sans-serif;color:#141210}body.naming #nameBox{display:flex}#nameBox input{font:600 20px "Fira Sans Condensed",system-ui,sans-serif;text-align:center;width:220px;min-height:46px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;padding:0 14px}
 #touchBlock{position:fixed;inset:0;z-index:30;display:none;touch-action:none}body.playing #touchBlock{display:block}
 #fin{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;color:#141210;font-family:"Fira Sans Condensed",system-ui,sans-serif}
 #fin b{font-size:64px;font-weight:800;line-height:1;background:rgba(247,241,228,.9);padding:14px 26px;border-radius:24px}#fin span{margin-top:14px;font-size:18px;font-weight:600;background:rgba(247,241,228,.9);padding:6px 14px;border-radius:14px}
@@ -136,7 +137,7 @@ body.screen #edgeFx{display:none}
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
   <div id="saveRow" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="saveMine">Save my panel</button><button class="btn" id="saveAll">Save the whole painting</button><button class="btn" id="seeAgain">See again</button><button class="btn" id="saveVid">Download video</button><button class="btn" id="again">Play again</button></div>
-<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><button id="plus" type="button" aria-label="Room options">+</button><div id="plusMenu"><b style="font-size:17px">Settings</b><label style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><input type="checkbox" id="nextT" style="width:22px;height:22px"> Show the next shape</label><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line speed <span id="spdV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="spd" min="0.6" max="3" step="0.1" style="width:100%"></label><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"></div>
+<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><label id="nameBox">Your name <input id="nameIn" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="type your name"></label><button id="plus" type="button" aria-label="Room options">+</button><div id="plusMenu"><b style="font-size:17px">Settings</b><label style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><input type="checkbox" id="nextT" style="width:22px;height:22px"> Show the next shape</label><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line speed <span id="spdV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="spd" min="0.6" max="3" step="0.1" style="width:100%"></label><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"></div>
   <button class="btn main" id="take">I start the painting</button>
  </div>
 </div>
@@ -191,7 +192,7 @@ if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('ro
 if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
 const me=(()=>{let id=null;try{const o=JSON.parse(sessionStorage.getItem('ptl-me')||'null');if(o&&!o.alive)id=o.id}catch(_){}id=id||Math.random().toString(36).slice(2,8);
  const save=a=>{try{sessionStorage.setItem('ptl-me',JSON.stringify({id,alive:a}))}catch(_){}};save(true);addEventListener('pagehide',()=>save(false));addEventListener('pageshow',()=>save(true));
- return{id,t:Date.now(),gone:false,ready:false}})(); // a reloaded phone keeps its id, so it can come back into a locked circle
+ return{id,t:Date.now(),gone:false,ready:false,name:(()=>{try{return localStorage.getItem('line-name')||''}catch(_){return''}})()}})(); // a reloaded phone keeps its id, so it can come back into a locked circle
 let locked=null,lastSt={}; // locked = the ids playing this painting, fixed when it starts
 window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
 // haptics: vibrate where the browser can; on iPhone, a hidden switch toggled gives a light tap per pulse
@@ -219,6 +220,7 @@ let ch=null,room='miro';
  pb.addEventListener('click',e=>{e.stopPropagation();pm.classList.toggle('open')});document.getElementById('newRoom').addEventListener('click',()=>{pm.classList.remove('open');window.__newRoom&&window.__newRoom()});
  document.addEventListener('click',e=>{if(!pm.contains(e.target)&&e.target!==pb)pm.classList.remove('open')})}
  {const sp=document.getElementById('spd'),sv=document.getElementById('spdV');if(sp){const show=()=>{sv.textContent=(+sp.value).toFixed(1)+'× (default 1.5×)'};sp.value=lineSpeed();show();sp.addEventListener('input',()=>{try{localStorage.setItem('line-speed',sp.value)}catch(_){}show()})}}
+ {const ni=document.getElementById('nameIn');if(ni){ni.value=me.name||'';ni.addEventListener('input',()=>{me.name=ni.value.trim().slice(0,14);try{localStorage.setItem('line-name',me.name)}catch(_){}retrack()});ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur()})}}
  for(const id of ['nextT','nextS']){const e=document.getElementById(id);if(e){e.checked=window.nextOn();e.addEventListener('change',()=>{try{localStorage.setItem('line-next',e.checked?'1':'0')}catch(_){}})}}
  const ns=document.getElementById('newRoomS');if(ns)ns.addEventListener('click',()=>window.__newRoom&&window.__newRoom())}
 // Every game is its own session: the room's channel is named after the session's leader (the first phone in the lobby).
@@ -240,7 +242,8 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
 // a tab in the background (another tab, a locked phone, a laptop left open) stops counting as a phone, unless a game is on
 document.addEventListener('visibilitychange',()=>{if(isScreen||qs.has('multitab'))return;if(document.hidden){let on=false;try{on=roundOn&&!finished}catch(_){}if(!on){try{ch&&ch.untrack()}catch(_){}}}else if(!ENDED)retrack()});
 addEventListener('pagehide',()=>{try{ch&&ch.untrack()}catch(_){}});
-function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready})}catch(_){}}
+function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready,name:me.name||''})}catch(_){}}
+const nameOf=id=>{const m=lastSt[id]&&lastSt[id][0];return(m&&m.name)||''};const label=(n,id)=>{const nm=nameOf(id);return nm?`#${n} ${nm}`:`#${n}`}; // names: so people can call each other by name
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
 // during a game the numbers stay fixed: a phone that leaves keeps its place (away), and the line skips it
 function ringOrder(st){lastSt=st;if(locked)return locked.map((id,i)=>({id,n:i+1,ready:true,away:!(st[id]&&!st[id][0].gone)}));return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1,ready:!!st[id][0].ready}))}
@@ -861,7 +864,7 @@ function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)retu
  // every phone is told what its own outlines need (the next in the chain first); the others have to find out by talking
  if(a.t!==myN-1){const mine=goal.list.find((b,k)=>k>goal.ai&&b.t===myN-1&&!b.saved);if(mine)a=mine}
  if(a.t!==myN-1)return;let l1,l2=null;
- if(!holding){l1=`Your phone needs ${an(a.shape)}`;l2=`Ask for the line, carrying ${an(a.shape)}!`}
+ if(!holding){const h=ring.find(o=>o.id===holder);l1=`Your phone needs ${an(a.shape)}`;l2=h&&nameOf(h.id)?`Ask ${nameOf(h.id)} (#${h.n}) for the line, carrying ${an(a.shape)}!`:`Ask for the line, carrying ${an(a.shape)}!`}
  else if(lineShape!==a.shape){l1=`This needs ${an(a.shape)}`;l2=`the line carries ${an(lineShape)}`}else{l1=`Shake here to stamp ${an(a.shape)}`}
  // the words sit right next to the outline they are about, with a little arrow pointing at it
  const sx=f.ox+a.x*f.s,sy=f.oy+a.y*f.s,rr=a.r*f.s,above=sy-rr>200,dir=above?-1:1,py=sy+dir*(rr+(l2?78:52)),tip=sy+dir*(rr+10),t=performance.now()/1000,bob=Math.sin(t*4)*3;
@@ -946,17 +949,18 @@ function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=si
  else{for(let y=12*s;y<H0;y+=30*s){g.moveTo(X,y-9*s);g.lineTo(X+d*15*s,y);g.lineTo(X,y+9*s)}g.stroke()}
  g.restore()}
 function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1,L=(i-1+n)%n+1,R=(i+1)%n+1;X0=X0||0;g.save();g.fillStyle='rgba(20,18,16,.32)';g.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';g.textBaseline='middle';
- g.textAlign='left';g.fillText('‹ '+L,X0+8,Hd/2);g.textAlign='right';g.fillText(R+' ›',X0+Wd-8,Hd/2);g.restore()}
+ g.textAlign='left';g.fillText('‹ '+L,X0+8,Hd/2);g.textAlign='right';g.fillText(R+' ›',X0+Wd-8,Hd/2);
+ {const nl=ring[L-1]&&nameOf(ring[L-1].id),nr=ring[R-1]&&nameOf(ring[R-1].id);g.font='600 13px "Fira Sans Condensed",system-ui,sans-serif';g.fillStyle='rgba(20,18,16,.45)';if(nl){g.textAlign='left';g.fillText(nl.slice(0,10),X0+8,Hd/2+20)}if(nr){g.textAlign='right';g.fillText(nr.slice(0,10),X0+Wd-8,Hd/2+20)}}g.restore()}
 window.__edges=drawEdges;
 function card(g,lines,cy){const w=Math.min(W-36,360);let h=28;lines.forEach(l=>h+=l[1]*1.45);let y=cy-h/2;g.save();g.fillStyle='rgba(247,241,228,.94)';g.beginPath();g.roundRect?g.roundRect(W/2-w/2,y,w,h,22):g.rect(W/2-w/2,y,w,h);g.fill();g.strokeStyle='rgba(20,18,16,.2)';g.lineWidth=1.5;g.stroke();
  g.textAlign='center';g.textBaseline='middle';y+=14;lines.forEach(([t,sz,wt,al])=>{g.globalAlpha=al==null?1:al;g.fillStyle=wt>=800?'#141210':'#3a342c';g.font=`${wt||600} ${sz}px "Fira Sans Condensed",system-ui,sans-serif`;y+=sz*.72;g.fillText(t,W/2,y);y+=sz*.73});g.restore()}
 // before the game: the leader is told what to do; everyone else, what they are waiting for
-function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420);
+function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420);{const who=ring.map(o=>label(o.n,o.id)).join('  ·  ');x.save();x.globalAlpha=.75;x.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';x.fillStyle='#141210';x.textAlign='center';x.fillText(who.length>60?who.slice(0,58)+'…':who,W/2,H*.46+120);x.restore()}
  if(isLead()){const L=[['You are the leader',30,800],[`${n} phone${n===1?'':'s'} in the circle`+(pend?` · ${pend} still on the tutorial`:''),17,600]];
   if(n<2&&!qs.has('alone'))L.push(['Waiting for other people to join…',17,600,pulse]);else{L.push(['When everyone is in,',19,700]);L.push(['shake your phone to start the game.',19,700]);L.push(['After that, nobody else can join.',15,500,.7])}
   card(x,L,H*.46)}
  else card(x,[[`You are #${myN}`,30,800],[`${n} phone${n===1?'':'s'} in the circle`,17,600],['Waiting for the leader',19,700,pulse],['to start the game.',19,700,pulse],['Keep your phone flat.',15,500,.7],['It buzzes when the game starts.',15,500,.7]],H*.46)}
-function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);if(finished&&GAME()){drawCheer(x);return} // the end: nothing but the painting
+function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);document.body.classList.toggle('naming',GAME()&&!roundOn&&!finished&&!!myN&&!outside);if(finished&&GAME()){drawCheer(x);return} // the end: nothing but the painting
 if(GAME()&&!roundOn&&myN&&!outside){waitCard();return}
 drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(GAME()&&roundOn)drawCarry(x,W/2-50,Math.max(52,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+52));gameGuide(f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
@@ -1065,7 +1069,7 @@ function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(on
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
- $('num').innerHTML=`${myN}<small>of ${n+(locked?0:stillOnboarding())}</small>`;
+ $('num').innerHTML=`${myN}<small>${me.name?esc(me.name)+' · ':''}of ${n+(locked?0:stillOnboarding())}</small>`;
  updateButtons();
  if(!roundOn)sayInfo(n>1?'Sit in a circle.':'Waiting for other phones to join…')}
 // a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
