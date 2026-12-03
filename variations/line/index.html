@@ -174,7 +174,7 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  if(!ok||!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}
  const sb=supabase.createClient(SB_URL,SB_KEY);
  ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
- Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>{if(['turn','pts','sync','goal','stamp'].includes(ev))window.__heard=Date.now();fn(payload)}));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
  ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
@@ -771,7 +771,7 @@ let finished=false;
 function updateButtons(){{const e=$('edgeFx');if(e)e.classList.toggle('hold',holding)}$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!GAME()||finished)&&(!clean()||myN===1)?'block':'none';showRule()}
 let holder=null;const sayInfo=t=>say(clean()?'':t);
 function onTurn(p){if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
- if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
+ if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=p.shape||myShape();lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
   sayInfo((p.from?'The line crossed into your phone. ':'You start. ')+'Tilt to draw, shake to stamp the line\'s shape. It keeps a shape for a few seconds, then takes yours. Roll it off the edge to pass it on.')}
@@ -797,9 +797,9 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setInterval(()=>{tries++;if(roundOn||tries>40){clearInterval(autoGo);return}
- if(GAME()&&myN===1&&tries>=3&&!roundOn){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
+ if(window.__heard&&!roundOn){clearInterval(autoGo);return}if(GAME()&&myN===1&&tries>=(ring.length<2?5:3)&&!roundOn){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
