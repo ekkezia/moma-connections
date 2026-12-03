@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pass the brush · MoMA Creative Sprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3ecdd;--paper:#f7f1e4;--ink:#141210;--mute:#6f675b;--line:rgba(20,18,16,.16);--red:#d6332a;--yellow:#f2c230;--blue:#1f4fa8;--green:#2f8a4e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+.slide{position:fixed;inset:0;display:none;padding:6vh 7vw;flex-direction:column;justify-content:center;gap:2.2vh}
+.slide.on{display:flex;animation:in .45s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}}
+h1{font-size:clamp(44px,8.2vw,128px);line-height:.92;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(34px,5.2vw,82px);line-height:.98;margin:0;font-weight:800;max-width:16ch}
+h3{font-size:clamp(20px,2vw,30px);margin:0;font-weight:700}
+p,li{font-size:clamp(18px,1.75vw,28px);line-height:1.38;margin:0;max-width:44ch}
+.kick{font-size:clamp(14px,1.15vw,18px);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.mute{color:var(--mute)}
+.row{display:flex;gap:4vw;align-items:center}
+.col{display:flex;flex-direction:column;gap:2vh}
+.grow{flex:1;min-width:0}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;vertical-align:.08em;margin-right:.25em}
+em{font-style:normal;color:var(--red)}
+canvas.fill{width:100%;height:100%;display:block}
+/* the stage holds the live painting and the camera; it stays alive between slides */
+#stage{position:fixed;inset:0;visibility:hidden;z-index:2;background:#e4d9c2}
+#stage.on{visibility:visible}
+#paint{position:absolute;inset:0;width:100%;height:100%;border:0;background:#e4d9c2;transition:all .4s ease}
+#cam{position:absolute;right:2vw;bottom:2vw;width:26vw;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#222;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:all .4s ease;z-index:3}
+#cam.small{width:18vw}#cam.large{width:38vw}#cam.left{right:auto;left:2vw}#cam.off{display:none}
+#stage.swap #cam{inset:0;width:100%;height:100%;border-radius:0;right:auto;bottom:auto;left:0;top:0;z-index:1}
+#stage.swap #paint{inset:auto;right:2vw;bottom:2vw;width:30vw;height:calc(30vw * .5625);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:3}
+#join{position:absolute;left:2vw;top:2vw;z-index:4;background:rgba(247,241,228,.94);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#join canvas{width:132px;height:132px;image-rendering:pixelated}
+#join b{font-size:22px;display:block}#join span{font-size:15px;color:var(--mute);display:block;max-width:24ch;word-break:break-all}
+#join.hide{display:none}
+#ctl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;align-items:center;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:999px;padding:6px 8px;opacity:.08;transition:opacity .25s}
+#ctl:hover,#ctl:focus-within{opacity:1}
+#ctl button,#ctl select{min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0 12px;font-size:14px;cursor:pointer}
+#wake{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:rgba(20,18,16,.82);color:#f7f1e4;border-radius:999px;padding:14px 22px;font-size:20px;cursor:pointer;border:0}
+#endcard{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:6vh 6vw 5vh;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.95) 55%);display:none;align-items:flex-end;justify-content:space-between;gap:4vw;pointer-events:none}
+#endcard.on{display:flex}#endcard h2{max-width:20ch}#endcard p{max-width:40ch}
+#endcard .qr{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(247,241,228,.94);border-radius:14px;padding:12px}
+#endcard .qr canvas{width:150px;height:150px;image-rendering:pixelated}
+/* chrome */
+#bar{position:fixed;left:0;bottom:0;height:3px;background:var(--ink);z-index:9;transition:width .3s}
+#hint{position:fixed;right:14px;bottom:10px;z-index:9;font-size:13px;color:var(--mute);opacity:.6}
+#notes{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(20,18,16,.92);color:#f7f1e4;padding:16px 22px;font-size:18px;line-height:1.4;display:none}
+#notes.on{display:block}
+.skipTag{position:fixed;top:14px;right:16px;z-index:9;font-size:13px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--paper);display:none}
+#over{position:fixed;inset:0;z-index:30;background:rgba(243,236,221,.97);display:none;padding:4vh 4vw;overflow:auto}
+#over.on{display:block}
+#over .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+#over button{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:84px}
+#over button small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+#over button.cur{outline:3px solid var(--ink)}
+/* slide-specific */
+.gif{border-radius:14px;box-shadow:0 10px 34px rgba(60,40,20,.18);background:#e4d9c2;display:block}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:2.4vh 1.6vw;display:flex;flex-direction:column;gap:1.2vh}
+.card p{font-size:clamp(16px,1.35vw,22px)}
+.sens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2vh 3vw}
+.sens div{display:flex;gap:14px;align-items:flex-start}.sens svg{flex:none;width:54px;height:54px}
+.sens p{font-size:clamp(16px,1.4vw,22px)}
+#ntych input{width:3.2ch;font-size:inherit;font-weight:800;border:0;border-bottom:3px solid var(--ink);background:transparent;text-align:center}
+#drop{border:2px dashed var(--line);border-radius:16px;flex:1;display:flex;align-items:center;justify-content:center;min-height:40vh;position:relative;overflow:hidden}
+#drop video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+/* simulation */
+#simWrap{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#1b1a19}
+#sim{width:100%;height:100%;display:block;cursor:grab}
+#simUI{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;background:rgba(247,241,228,.94);border-radius:12px;padding:12px 14px;font-size:15px;max-width:330px}
+#simUI label{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#simUI input[type=range]{width:140px}
+#simUI .steps{display:flex;gap:6px;flex-wrap:wrap}
+#simUI .steps button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 10px;cursor:pointer;font-size:14px}
+#simUI .steps button.cur{background:var(--ink);color:var(--paper)}
+#verdict{font-weight:600;line-height:1.3}
+#camLbl{position:absolute;right:12px;top:12px;color:#f7f1e4;font-size:13px;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px}
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide" data-title="Pass the brush" data-notes="Hi, we're Kezia and Sofi. Our piece is called Pass the brush.">
+ <div class="kick">MoMA × Anthropic Creative Sprint · Create Connections</div>
+ <h1>Pass<br>the brush</h1>
+ <p class="mute">Elizabeth Kezia Widjaja &amp; Sofía Bernasconi</p>
+ <canvas id="titleArt" style="position:absolute;right:5vw;top:12vh;width:38vw;height:70vh" aria-hidden="true"></canvas>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Digital connection is already served" data-notes="Start with the critique: we don't need another app that connects screen to screen.">
+ <div class="row" style="height:100%">
+  <div class="col grow">
+   <div class="kick">The critique</div>
+   <h2>Digital connection is already served, too well.</h2>
+   <p>Our phones connect us to anyone, anywhere, instantly: messages, feeds, calls, likes. One more screen-to-screen app would solve a problem that is already solved.</p>
+  </div>
+  <canvas id="netArt" style="width:40vw;height:70vh" aria-label="Phones joined by many bright lines; the line from the phones to the people in the room is faint."></canvas>
+ </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="The weak link" data-notes="What is still thin is the bridge between digital and physical, both ways.">
+ <div class="kick">What is missing</div>
+ <h2>The weak link is between the digital and the physical.</h2>
+ <div class="row" style="gap:3vw;margin-top:2vh">
+  <div class="card grow"><h3><span class="dot" style="background:var(--red)"></span>Physical → digital</h3><p>A body, a gesture, the room you stand in: these rarely reach the screen except as a tap.</p></div>
+  <div class="card grow"><h3><span class="dot" style="background:var(--blue)"></span>Digital → physical</h3><p>What happens on the screen rarely comes back into the room: into sound, touch, or people turning to each other.</p></div>
+ </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="Play" data-notes="Sofi: introduce the Chilean game. Name it here.">
+ <div class="row" style="height:100%;align-items:stretch">
+  <div class="col" style="width:38vw;justify-content:center">
+   <div class="kick">Our bridge</div>
+   <h2>Play: the most human connector there is.</h2>
+   <p>We start from a children's game from Chile: standing in a line, passing something forward, hand to hand. Nobody wins alone; the thing only moves if everyone takes part.</p>
+  </div>
+  <canvas id="stickArt" class="grow" style="height:72vh;align-self:center" aria-label="Stick figures in a row pass a red ball from hand to hand; the ball leaves a line behind it."></canvas>
+ </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="Co-creation" data-notes="The goal is not to win; it is what the group makes together.">
+ <div class="kick">The goal</div>
+ <h2>Co-creation, as a goal we pursue together, through play.</h2>
+ <p>Everyone adds a part that no one could make alone. When the game ends, what is left is a picture of how the group connected, and it belongs to all of us.</p>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="The phone in your pocket" data-notes="No app to install: a link. The phone's own sensors do the work.">
+ <div class="kick">The medium</div>
+ <h2>Use what is already in everyone's pocket.</h2>
+ <div class="sens">
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="17" y="6" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5" transform="rotate(-18 27 25)"/><path d="M8 46 Q27 54 46 46" stroke="#d6332a" stroke-width="2.5" fill="none"/></svg><p><b>Gyroscope &amp; accelerometer.</b> Tilt to paint a line, shake to stamp a shape, spin for a spiral.</p></div>
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="17" y="8" width="20" height="38" rx="4" fill="none" stroke="#141210" stroke-width="2.5"/><path d="M9 20v14M45 20v14M4 24v6M50 24v6" stroke="#1f4fa8" stroke-width="2.5" stroke-linecap="round"/></svg><p><b>Vibration.</b> You feel the brush arrive in your hand.</p></div>
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M10 22h8l10-8v26l-10-8h-8z" fill="none" stroke="#141210" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 19q6 8 0 16M39 14q10 13 0 26" stroke="#f2c230" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><p><b>Speaker.</b> Every move plays in one shared band, in one key.</p></div>
+  <div><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="8" y="15" width="38" height="26" rx="5" fill="none" stroke="#141210" stroke-width="2.5"/><circle cx="27" cy="28" r="7" fill="#2f8a4e"/></svg><p><b>Camera.</b> The colour of where you stand becomes your paper.</p></div>
+ </div>
+ <p class="mute">No app to install: everyone opens one link.</p>
+</section>
+
+<!-- 7 (left blank on purpose) -->
+<section class="slide" data-skip data-title="And AI?" data-notes="Left blank on purpose: still deciding if and how AI belongs here.">
+ <div class="kick">Open question</div>
+ <h2>And AI?</h2>
+ <p class="mute" style="min-height:30vh"></p>
+</section>
+
+<!-- 8-10 how it works (skippable) -->
+<section class="slide" data-skip data-title="How it works: painting" data-notes="One brush travels phone to phone. Tilt paints, shake stamps the shape shown top right, roll off the edge to pass it.">
+ <div class="row" style="height:100%">
+  <img class="gif" src="media/phone-paint.gif" alt="A phone screen: tilting draws a black line, a shake stamps a yellow crescent, and near the right edge an arrow reads Pass the brush forward to number 2." style="height:76vh">
+  <div class="col grow">
+   <div class="kick">How it works · 1</div>
+   <h2>One brush travels from phone to phone.</h2>
+   <p><b>Tilt</b> to paint. <b>Shake</b> to stamp the shape shown in the corner. Near the edge an arrow appears: <b>roll the brush off</b> to pass it to your neighbour.</p>
+  </div>
+ </div>
+</section>
+<section class="slide" data-skip data-title="How it works: teaching by doing" data-notes="If someone stops, a ghost phone shows them how to move.">
+ <div class="row" style="height:100%">
+  <img class="gif" src="media/phone-idle.gif" alt="A phone screen where an outline of a phone drifts and tilts, with the words Tilt your phone to paint." style="height:76vh">
+  <div class="col grow">
+   <div class="kick">How it works · 2</div>
+   <h2>The interface teaches by moving.</h2>
+   <p>No instructions to read. If you pause, a ghost phone tilts across your screen; the shape hint shakes itself; the arrow points to the person you pass to.</p>
+  </div>
+ </div>
+</section>
+<section class="slide" data-skip data-title="How it works: one painting" data-notes="Each phone is one panel. Camera colours blend into one continuous ground. Sound follows the brush.">
+ <div class="kick">How it works · 3</div>
+ <h2>Each phone is one panel of a single painting.</h2>
+ <img class="gif" src="media/screen-live.gif" alt="The big screen: three tall panels side by side with soft blended colours; a line with shapes grows from panel to panel." style="width:min(66vw,1000px);max-height:48vh;object-fit:contain;align-self:flex-start">
+ <p>The camera's colours blend into one continuous ground. The music follows the brush: faster movement, faster band.</p>
+</section>
+
+<!-- 11 demo -->
+<section class="slide" data-stage="demo" data-title="Demo" data-notes="J hides the join code. Click the painting once so it can play sound. Controls appear at the bottom on hover.">
+</section>
+
+<!-- 12 recording (optional) -->
+<section class="slide" data-skip data-title="People trying it" data-notes="Optional: drop a recording of people playing here.">
+ <div class="kick">In the wild</div>
+ <h2>People trying it.</h2>
+ <div id="drop"><p class="mute">Drop a video file here to play it.</p></div>
+</section>
+
+<!-- 13 potentials (skippable) -->
+<section class="slide" data-skip data-title="Potentials" data-notes="Three futures: a platform, a performance, a multisensory piece.">
+ <div class="kick">Where it could go at MoMA</div>
+ <h2>Three futures for the piece.</h2>
+ <div class="cards">
+  <div class="card"><h3><span class="dot" style="background:var(--red)"></span>A platform</h3><p>A link anyone can open, in the galleries or at home. Each round takes its textures and its vocabulary of marks from an artist in MoMA's collection, as an invitation to look, not a copy.</p></div>
+  <div class="card"><h3><span class="dot" style="background:var(--yellow)"></span>A performance</h3><p id="ntych">A group with one goal: <input type="number" id="nt" min="2" max="12" value="6" aria-label="Number of people"> people make <b id="ntName">a hexaptych</b>, one panel each, held together at the end.</p></div>
+  <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>Multisensory</h3><p>Sound and touch are part of the drawing: a band that follows the brush, a buzz in your hand when it reaches you. Co-creation you can hear and feel, not only see.</p></div>
+ </div>
+</section>
+
+<!-- 14 ending -->
+<section class="slide" data-stage="ending" data-title="What we made" data-notes="The painting we just made replays with the music it made. Then the invitation.">
+</section>
+
+<!-- 15 appendix: the meta simulation -->
+<section class="slide" data-skip data-sim data-title="Appendix: rehearsal" data-notes="Use the steps to walk through the talk. Adjust camera height and lens until all six are inside the frame.">
+ <div class="row" style="align-items:flex-end;gap:2vw"><div><div class="kick">Appendix</div><h3 style="font-size:clamp(24px,2.6vw,40px)">A rehearsal of this presentation</h3></div><p class="mute" style="font-size:16px;max-width:60ch">Drag to look around, scroll to zoom. The inset is what the overhead camera sees, streamed to the laptop.</p></div>
+ <div id="simWrap"><canvas id="sim"></canvas>
+  <div id="simUI">
+   <div class="steps" role="group" aria-label="Steps"><button data-ph="0">1 Talk</button><button data-ph="1">2 Invite</button><button data-ph="2">3 Line up</button><button data-ph="3">4 Draw</button></div>
+   <label>People in the row <input type="range" id="sN" min="2" max="8" step="1" value="6"><b id="sNv">6</b></label>
+   <label>Space between people <input type="range" id="sSp" min="0.3" max="1.2" step="0.05" value="0.65"><b id="sSpv">0.65 m</b></label>
+   <label>Camera height <input type="range" id="sH" min="1.4" max="3.2" step="0.05" value="1.7"><b id="sHv">1.70 m</b></label>
+   <label>Lens <select id="sL"><option value="62">Laptop webcam (~62°)</option><option value="70" selected>Webcam C920 / iPhone 1× (~70°)</option><option value="108">iPhone ultra-wide 0.5× (~108°)</option></select></label>
+   <div id="verdict"></div>
+  </div>
+  <div id="camLbl">overhead camera → laptop</div>
+ </div>
+</section>
+
+<!-- the live stage (painting + camera), shared by the demo and the ending -->
+<div id="stage">
+ <iframe id="paint" title="The live painting" allow="autoplay; fullscreen; camera; microphone"></iframe>
+ <video id="cam" autoplay playsinline muted></video>
+ <div id="join"><canvas id="qr1"></canvas><div><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div></div>
+ <button id="wake">Click once to wake the sound</button>
+ <div id="endcard"><div class="col"><div class="kick">Pass the brush</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
+ <div id="ctl" role="toolbar" aria-label="Demo controls">
+  <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+  <button id="cSave">Save image</button><button id="cJoin">Join code</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
+  <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cEnd">End card</button>
+ </div>
+</div>
+
+<div id="bar"></div><div class="skipTag" id="skipTag">skippable</div>
+<div id="hint">← → slides · K show skipped · O overview · N notes · F full screen</div>
+<div id="notes"></div>
+<div id="over" role="dialog" aria-label="All slides"><h3 style="margin-bottom:14px">All slides <span class="mute" style="font-weight:400;font-size:16px">(skippable ones are marked)</span></h3><div class="grid" id="overGrid"></div></div>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const room=(qs.get('room')||'moma').replace(/[^\w-]/g,'')||'moma';
+const joinURL=new URL('../b/?room='+room,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
+const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
+// ---------- QR ----------
+function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),s=4,m=2;cv.width=cv.height=(n+m*2)*s;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*s,(r+m)*s,s,s)}
+drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=shortJoin;
+// ---------- the live painting: loaded once, kept alive ----------
+const paint=$('paint');paint.src='../variations/brush/?screen&embed&room='+room;
+const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
+let lastState={};addEventListener('message',e=>{const d=e.data||{};if(d.brushState){lastState=d.brushState;$('phones').textContent=`room "${room}" · ${d.brushState.phones} phone${d.brushState.phones===1?'':'s'} here`}if(d.brushKey)key({key:d.brushKey,preventDefault(){}})});
+paint.addEventListener('load',()=>{try{paint.contentWindow.addEventListener('pointerdown',()=>$('wake').remove(),{once:true})}catch(e){}});
+$('wake').onclick=()=>{$('wake').remove();tell({brush:'unlock'})};
+// ---------- camera: asked for as soon as the page opens ----------
+const cam=$('cam');let stream=null;
+async function startCam(id){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1920},height:{ideal:1080}},audio:false});cam.srcObject=stream;
+  const t=stream.getVideoTracks()[0];try{localStorage.setItem('present-cam',t.getSettings().deviceId||'')}catch(e){}listCams()}catch(e){cam.classList.add('off');console.warn('camera',e)}}
+async function listCams(){const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const sel=$('cDev'),curId=stream&&stream.getVideoTracks()[0].getSettings().deviceId;
+ sel.innerHTML=ds.map((d,i)=>`<option value="${d.deviceId}"${d.deviceId===curId?' selected':''}>${(d.label||'Camera '+(i+1)).replace(/</g,'')}</option>`).join('')}
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){let saved='';try{saved=localStorage.getItem('present-cam')||''}catch(e){}startCam(saved||undefined);navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',listCams)}
+$('cDev').onchange=e=>startCam(e.target.value);
+const sizes=['small','','large'];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si])};
+$('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.classList.toggle('off');$('cSwap').onclick=()=>$('stage').classList.toggle('swap');
+$('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>$('endcard').classList.toggle('on');
+// ---------- slides ----------
+const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');
+ const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('endcard').classList.toggle('on',st==='ending');$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
+ if(st==='ending')tell({brush:'replay',speed:+$('cSpd').value});
+ $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
+ $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
+function step(d){const v=visible(),n=d>0?v.find(i=>i>cur):[...v].reverse().find(i=>i<cur);if(n!=null)go(n)}
+function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName)&&e.key!=='Escape')return;
+ if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();step(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}
+ else if(e.key==='k'||e.key==='K'){showSkipped=!showSkipped;$('hint').textContent=(showSkipped?'showing skipped slides · ':'')+'← → slides · K show skipped · O overview · N notes · F full screen';go(cur)}
+ else if(e.key==='o'||e.key==='O'||e.key==='Escape'){toggleOver(e.key!=='Escape'||$('over').classList.contains('on')?undefined:false)}
+ else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J')$('join').classList.toggle('hide');
+ else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1)}
+addEventListener('keydown',key);
+function toggleOver(on){const o=$('over');on=on??!o.classList.contains('on');o.classList.toggle('on',on);if(on){$('overGrid').innerHTML=slides.map((s,i)=>`<button data-i="${i}" class="${i===cur?'cur':''}">${i+1}. ${s.dataset.title}${s.hasAttribute('data-skip')?'<small>skippable</small>':''}</button>`).join('');$('overGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{toggleOver(false);go(+b.dataset.i)})}}
+// ---------- the n-tych ----------
+const NT={2:'a diptych',3:'a triptych',4:'a tetraptych',5:'a pentaptych',6:'a hexaptych',7:'a heptaptych',8:'an octaptych',9:'an enneaptych',10:'a decaptych'};
+$('nt').oninput=()=>{const n=Math.max(2,Math.min(12,+$('nt').value||2));$('ntName').textContent=NT[n]||'a polyptych'};
+// ---------- a dropped video ----------
+const drop=$('drop');drop.addEventListener('dragover',e=>{e.preventDefault()});drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;drop.innerHTML='';const v=document.createElement('video');v.src=URL.createObjectURL(f);v.controls=true;v.autoplay=true;drop.appendChild(v)});
+// ---------- small animations ----------
+const R=(a,b)=>a+Math.random()*(b-a),PAL=['#d6332a','#f2c230','#1f4fa8','#2f8a4e','#141210'];
+function fit(cv){const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w*d||cv.height!==h*d){cv.width=w*d;cv.height=h*d}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,w,h]}
+// title: a slow Miró-like line with shapes
+(function title(){const cv=$('titleArt');const pts=[];let t=0;
+ (function f(){requestAnimationFrame(f);if(!slides[0].classList.contains('on'))return;const[g,w,h]=fit(cv);t+=.006;g.clearRect(0,0,w,h);
+  g.strokeStyle='#141210';g.lineWidth=3;g.lineCap='round';g.beginPath();for(let k=0;k<=120;k++){const u=k/120,x=w*(.05+.9*u),y=h*(.5+.28*Math.sin(u*6+t)*Math.cos(u*2.3-t*.7));k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  const st=[[.18,'#d6332a',26],[.45,'#f2c230',18],[.7,'#1f4fa8',22],[.88,'#141210',10]];st.forEach(([u,c,r])=>{const x=w*(.05+.9*u),y=h*(.5+.28*Math.sin(u*6+t)*Math.cos(u*2.3-t*.7));g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()});
+  const sx=w*.75,sy=h*.18;g.lineWidth=2.5;for(let k=0;k<4;k++){const a=k*Math.PI/4+t*.3;g.beginPath();g.moveTo(sx+Math.cos(a)*22,sy+Math.sin(a)*22);g.lineTo(sx-Math.cos(a)*22,sy-Math.sin(a)*22);g.stroke()}
+  g.fillStyle='#f2c230';g.beginPath();g.arc(w*.22,h*.2,24,0,7);g.arc(w*.22+10,h*.2-6,21,0,7,true);g.fill('evenodd')})()})();
+// critique: phones densely linked, the line to the people faint
+(function net(){const cv=$('netArt');const N=9,ph=[...Array(N)].map((_,i)=>({a:i/N*Math.PI*2,r:R(.25,.36)}));let t=0;
+ (function f(){requestAnimationFrame(f);if(!slides[1].classList.contains('on'))return;const[g,w,h]=fit(cv);t+=.01;g.clearRect(0,0,w,h);const cx=w*.5,cy=h*.42,S=Math.min(w,h);
+  const P=ph.map(p=>[cx+Math.cos(p.a+t*.05)*S*p.r,cy+Math.sin(p.a+t*.05)*S*p.r*.8]);
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){g.strokeStyle='rgba(31,79,168,.28)';g.lineWidth=1.4;g.beginPath();g.moveTo(...P[i]);g.lineTo(...P[j]);g.stroke();const u=(t*.6+i*.13+j*.07)%1;g.fillStyle='#1f4fa8';g.beginPath();g.arc(P[i][0]+(P[j][0]-P[i][0])*u,P[i][1]+(P[j][1]-P[i][1])*u,2.2,0,7);g.fill()}
+  P.forEach(([x,y])=>{g.fillStyle='#f7f1e4';g.strokeStyle='#141210';g.lineWidth=2;g.beginPath();g.roundRect?g.roundRect(x-9,y-16,18,32,4):g.rect(x-9,y-16,18,32);g.fill();g.stroke()});
+  // the people, and one faint dashed line to them
+  const by=h*.9;for(let k=0;k<5;k++){const x=w*(.2+k*.15);g.strokeStyle='#141210';g.lineWidth=2.5;g.beginPath();g.arc(x,by-46,9,0,7);g.stroke();g.beginPath();g.moveTo(x,by-37);g.lineTo(x,by-12);g.moveTo(x-12,by-28);g.lineTo(x+12,by-28);g.moveTo(x,by-12);g.lineTo(x-9,by+6);g.moveTo(x,by-12);g.lineTo(x+9,by+6);g.stroke()}
+  g.setLineDash([4,9]);g.strokeStyle='rgba(214,51,42,.45)';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy+S*.3);g.lineTo(cx,by-64);g.stroke();g.setLineDash([]);
+  g.fillStyle='#6f675b';g.font='600 14px "Fira Sans Condensed",sans-serif';g.textAlign='left';g.fillText('digital ↔ digital: crowded',8,18);g.fillStyle='#d6332a';g.fillText('digital ↔ physical: faint',cx+8,(cy+S*.3+by-64)/2)})()})();
+// the game: stick figures pass a ball forward; the ball leaves a line
+(function stick(){const cv=$('stickArt');const N=6;let t0=performance.now();const trail=[];
+ function fig(g,x,y,s,reach,hold,bob){g.strokeStyle='#141210';g.lineWidth=3.2*s;g.lineCap='round';const hy=y-110*s+bob;g.beginPath();g.arc(x,hy,14*s,0,7);g.stroke();
+  g.beginPath();g.moveTo(x,hy+14*s);g.lineTo(x,y-40*s);g.moveTo(x,y-40*s);g.lineTo(x-16*s,y);g.moveTo(x,y-40*s);g.lineTo(x+16*s,y);g.stroke();
+  const sh=[x,hy+30*s];const L=[x-26*s,hy+58*s],Rr=reach>0?[x+42*s,hy+18*s-reach*10*s]:hold?[x+30*s,hy+8*s]:[x+24*s,hy+58*s];const Lr=reach<0?[x-42*s,hy+18*s]:L;
+  g.beginPath();g.moveTo(...sh);g.lineTo(...Lr);g.moveTo(...sh);g.lineTo(...Rr);g.stroke()}
+ (function f(){requestAnimationFrame(f);if(!slides[3].classList.contains('on'))return;const[g,w,h]=fit(cv);g.clearRect(0,0,w,h);const s=Math.min(1.9,w/560),gap=w/(N+.5),y=h*.72,per=1.25,T=(performance.now()-t0)/1000,cyc=N*per+1.2,tt=T%cyc,k=Math.floor(tt/per),u=(tt%per)/per;
+  if(tt<.05)trail.length=0;const xs=[...Array(N)].map((_,i)=>gap*(i+.75));
+  let bx,by2;const hand=i=>[xs[i]+30*s,y-110*s+8*s];
+  if(k<N-1){const a=hand(k),b=[xs[k+1]-40*s,y-110*s+18*s],e=u<.35?0:Math.min(1,(u-.35)/.65),ee=e*e*(3-2*e);bx=a[0]+(b[0]-a[0])*ee;by2=a[1]+(b[1]-a[1])*ee-Math.sin(ee*Math.PI)*60*s}
+  else if(k===N-1){const a=hand(N-1);bx=a[0]+u*80*s;by2=a[1]-Math.sin(u*Math.PI)*30*s}else{bx=null}
+  if(bx!=null)trail.push([bx,by2]);g.strokeStyle='rgba(20,18,16,.75)';g.lineWidth=2.4;g.beginPath();trail.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();
+  for(let i=0;i<N;i++){const holding=k===i&&u<.35,reaching=k===i-1&&u>.3,giving=k===i&&u>=.35;fig(g,xs[i],y,s,reaching?-1:giving?1:0,holding,holding||reaching?-6*s:Math.sin(T*2+i)*1.5)}
+  if(bx!=null){g.fillStyle='#d6332a';g.beginPath();g.arc(bx,by2,11*s,0,7);g.fill()}
+  g.strokeStyle='rgba(20,18,16,.2)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,y+3);g.lineTo(w,y+3);g.stroke()})()})();
+// ---------- start ----------
+let simActive=()=>{};window.__setSim=f=>{simActive=f;go(cur)};
+const start=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1))||1)-1));slides[start].classList.add('on');cur=start;go(start);
+})();
+</script>
+
+<script type="module">
+// =================== Appendix: a rehearsal of the presentation in a raked theatre ===================
+import * as THREE from './vendor/three.module.js';
+const $=id=>document.getElementById(id),cv=$('sim');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b1a19);scene.fog=new THREE.Fog(0x1b1a19,24,48);
+const view=new THREE.PerspectiveCamera(48,1,.05,100);
+scene.add(new THREE.HemisphereLight(0xfff1dc,0x2a2420,.75));const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(-4,10,8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const spot=new THREE.SpotLight(0xfff0d8,40,20,.7,.5);spot.position.set(0,8,4);spot.target.position.set(0,0,0);scene.add(spot,spot.target);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,...o});
+// stage (front at z=0, audience toward +z, rising)
+const stageMesh=new THREE.Mesh(new THREE.BoxGeometry(14,.6,6),M(0x6b4b33));stageMesh.position.set(0,.3,-3);stageMesh.receiveShadow=true;scene.add(stageMesh);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),M(0x2b2522));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(20,9),M(0x1f1c1a));wall.position.set(0,4.5,-6);scene.add(wall);
+// projection screen with a live texture (slides, then the painting)
+const scrCv=document.createElement('canvas');scrCv.width=1024;scrCv.height=576;const scrG=scrCv.getContext('2d'),scrTex=new THREE.CanvasTexture(scrCv);scrTex.colorSpace=THREE.SRGBColorSpace;
+const screenMesh=new THREE.Mesh(new THREE.PlaneGeometry(8,4.5),new THREE.MeshBasicMaterial({map:scrTex}));screenMesh.position.set(0,4.2,-5.9);scene.add(screenMesh);
+// raked seating: every row is higher than the one in front
+const seatMat=M(0x7a2a24),stepMat=M(0x3a322d),aud=[];
+for(let r=0;r<11;r++){const z=1.6+r*1.0,y=.15+r*.38;const tier=new THREE.Mesh(new THREE.BoxGeometry(16,.3,1.0),stepMat);tier.position.set(0,y-.15,z);tier.receiveShadow=true;scene.add(tier);
+ for(let c=0;c<14;c++){const x=-6.5+c*1.0+(c>=7?.5:-.5);const seat=new THREE.Group();const s=new THREE.Mesh(new THREE.BoxGeometry(.55,.12,.5),seatMat);s.position.y=.45;const b=new THREE.Mesh(new THREE.BoxGeometry(.55,.6,.08),seatMat);b.position.set(0,.75,.24);seat.add(s,b);seat.position.set(x,y,z);scene.add(seat);
+  if(Math.random()<.55&&!(r===0&&c>=4&&c<8))aud.push({x,y,z,r,c})}}
+// people: simple figures
+function person(color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.75,4,8),M(color));body.position.y=1.0;const head=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),M(0xd9b99a));head.position.y=1.62;
+ const phone=new THREE.Mesh(new THREE.BoxGeometry(.075,.008,.155),M(0x111111));phone.position.set(0,1.18,-.28);const scr=new THREE.Mesh(new THREE.PlaneGeometry(.068,.145),new THREE.MeshBasicMaterial({color:0xe9dcc4}));scr.rotation.x=-Math.PI/2;scr.position.set(0,1.185,-.28);
+ body.castShadow=head.castShadow=true;g.add(body,head,phone,scr);g.userData={phone,scr};return g}
+const seated=aud.map(a=>{const p=person([0x40556b,0x6b5440,0x4a6b40,0x5a4a6b][Math.floor(Math.random()*4)]);p.scale.setScalar(.82);p.position.set(a.x,a.y+.02,a.z-.05);p.rotation.y=0;p.userData.phone.visible=p.userData.scr.visible=false;scene.add(p);return p});
+// presenters + lectern + laptop
+const lect=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.5),M(0x2a2a2a));lect.position.set(-4.5,1.15,-2.2);scene.add(lect);
+const laptop=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.28),M(0x9a9a9a,{metalness:.5}));laptop.position.set(-4.5,1.72,-2.2);scene.add(laptop);
+const kez=person(0x141210),sof=person(0xd6332a);[kez,sof].forEach(p=>{p.position.y=.6;scene.add(p)});
+// the high table with a magic arm and the overhead camera
+const table=new THREE.Group();const top=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.04,24),M(0x8b6b4b));top.position.y=1.05;const leg=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,1.05,12),M(0x333333));leg.position.y=.52;table.add(top,leg);scene.add(table);
+const arm=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,8),M(0x222222,{metalness:.6})),boom=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),M(0x222222,{metalness:.6}));boom.rotation.x=Math.PI/2;scene.add(arm,boom);
+const camBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.08,.08),M(0x111111));scene.add(camBody);
+const ohCam=new THREE.PerspectiveCamera(40,16/9,.05,30);scene.add(ohCam);
+let helper=new THREE.CameraHelper(ohCam);scene.add(helper);
+// the stream: a dashed line from the camera to the laptop
+const streamGeo=new THREE.BufferGeometry(),streamLine=new THREE.Line(streamGeo,new THREE.LineDashedMaterial({color:0xf2c230,dashSize:.15,gapSize:.1}));scene.add(streamLine);
+// the travelling brush (a glowing dot that passes along the row)
+const brush=new THREE.Mesh(new THREE.SphereGeometry(.04,16,12),new THREE.MeshBasicMaterial({color:0xd6332a}));scene.add(brush);
+// state
+const S={phase:0,t:0,n:6,sp:.65,h:1.7,fov:70};let row=[];
+function buildRow(){row.forEach(p=>{if(p!==kez&&p!==sof)scene.remove(p)});seated.forEach(q=>q.visible=true);row=[];const cols=[0x141210,0xd6332a,0x1f4fa8,0x2f8a4e,0xc7962a,0x6b4f8a,0x4a7a8a,0x8a4a4a];
+ for(let i=0;i<S.n;i++){const p=i===0?kez:i===1?sof:person(cols[i%cols.length]);if(i>1)scene.add(p);row.push(p);if(i>1){const k=(i*7)%seated.length;p.userData.seatI=k;seated[k].visible=false;if(p.position.lengthSq()===0){const a=aud[k];p.position.set(a.x,a.y+.02,a.z-.05);p.rotation.y=0}}}}
+const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+function rowX(i){return (i-(S.n-1)/2)*S.sp}
+const PHONE_Y=1.18+.6; // phones held at chest height, on the stage (stage top at .6)
+function layout(dt){S.t+=dt;const ph=S.phase,u=ease(S.t/2.2);
+ row.forEach((p,i)=>{let tx,tz,ty=.6,ry=0;const home=i===0?[-4.9,-2.6]:i===1?[-3.9,-2.6]:null;
+  const line=[rowX(i),-1.4];
+  if(ph===0){if(home){[tx,tz]=home;ry=Math.PI}else{const a=aud[p.userData.seatI];tx=a.x;tz=a.z-.05;ty=a.y+.02;ry=0}}
+  else if(ph===1){if(home){[tx,tz]=home}else{const a=aud[p.userData.seatI],k=ease((S.t-.2*i)/2.4);tx=a.x+(line[0]-a.x)*k;tz=a.z+(line[1]+.9-a.z)*k;ty=(a.y+.02)+(.6-a.y-.02)*k;ry=Math.PI*k}}
+  else{[tx,tz]=line;ry=Math.PI}
+  if(ph===1&&home){tx=home[0];tz=home[1];ry=Math.PI}
+  p.position.x+=(tx-p.position.x)*Math.min(1,dt*3);p.position.z+=(tz-p.position.z)*Math.min(1,dt*3);p.position.y+=(ty-p.position.y)*Math.min(1,dt*3);p.rotation.y+=(ry-p.rotation.y)*Math.min(1,dt*3);
+  p.userData.phone.visible=p.userData.scr.visible=ph>=2||i<2&&ph>=1;
+  p.userData.phone.rotation.x=p.userData.scr.rotation.x=0;})
+ // the brush walks along the row while drawing
+ brush.visible=ph===3;if(ph===3){const per=1.4,k=(S.t/per)%S.n,i=Math.floor(k),f=k-i,a=row[i];if(a){const w=new THREE.Vector3();a.userData.phone.getWorldPosition(w);brush.position.set(w.x+(f-.5)*S.sp*.8,w.y+.03,w.z)}
+  row.forEach((p,j)=>p.userData.scr.material.color.set(j===Math.floor(k)?0xf2c230:0xe9dcc4))}
+ else row.forEach(p=>p.userData.scr.material.color.set(0xe9dcc4))}
+function placeCam(){const cx=0,phz=-1.4+.28,tz=phz+.75;table.position.set(cx,.6,tz);const topY=.6+1.07;const camY=.6+S.h;
+ arm.position.set(cx,(topY+camY)/2,tz);arm.scale.y=Math.max(.01,camY-topY);boom.position.set(cx,camY,(tz+phz)/2);boom.scale.y=Math.abs(tz-phz);
+ camBody.position.set(cx,camY,phz);ohCam.position.set(cx,camY,phz);
+ // look straight down at the phones, with the long side of the frame along the row
+ ohCam.up.set(0,0,1);ohCam.lookAt(cx,PHONE_Y,phz);
+ const hf=S.fov*Math.PI/180,vf=2*Math.atan(Math.tan(hf/2)/ohCam.aspect);ohCam.fov=vf*180/Math.PI;ohCam.updateProjectionMatrix();ohCam.far=camY-.4;ohCam.near=.05;ohCam.updateProjectionMatrix();
+ scene.remove(helper);helper=new THREE.CameraHelper(ohCam);scene.add(helper);
+ // what it covers at the height of the phones
+ const d=Math.max(.05,camY-PHONE_Y),cover=2*d*Math.tan(hf/2),need=(S.n-1)*S.sp+.35,ok=cover>=need;
+ let msg=`At phone height the camera sees <b>${cover.toFixed(2)} m</b> across; the row of phones is <b>${need.toFixed(2)} m</b>. `;
+ if(ok)msg+=`<span style="color:#2f8a4e">All ${S.n} phones are in frame.</span>`;else{const out=Math.max(1,Math.ceil((need-cover)/S.sp));const hNeed=PHONE_Y-.6+need/(2*Math.tan(hf/2));msg+=`<span style="color:#d6332a">About ${out} ${out===1?'person is':'people are'} out of frame.</span> Stand closer, raise the camera to ~${hNeed.toFixed(1)} m, or use the ultra-wide lens.`}
+ $('verdict').innerHTML=msg;
+ streamGeo.setFromPoints([camBody.position.clone(),new THREE.Vector3(-2,1.9,-2.4),laptop.position.clone()]);streamLine.computeLineDistances()}
+// the screen: slides, then the painting, then the end card
+function drawScreen(){const g=scrG,w=1024,h=576,ph=S.phase;g.fillStyle=ph===3?'#e4d9c2':'#f3ecdd';g.fillRect(0,0,w,h);
+ if(ph<2){g.fillStyle='#141210';g.font='800 76px sans-serif';g.fillText(ph===0?'Pass the brush':'Join with your phone',60,140);g.font='400 30px sans-serif';g.fillStyle='#6f675b';g.fillText(ph===0?'MoMA × Anthropic Creative Sprint':'scan the code · stand in a row',60,200);
+  if(ph===1){g.fillStyle='#141210';for(let i=0;i<14;i++)for(let j=0;j<14;j++)if((i*7+j*13+i*j)%3===0)g.fillRect(760+i*14,260+j*14,14,14)}}
+ else{const n=S.n,pw=(w-80)/n;for(let i=0;i<n;i++){const hue=(i*47+20)%360;g.fillStyle=`hsl(${hue},28%,82%)`;g.fillRect(40+i*pw,40,pw-3,h-80)}
+  if(ph===3){g.strokeStyle='#141210';g.lineWidth=4;g.beginPath();const prog=Math.min(1,(S.t/1.4)/n);for(let k=0;k<=200*prog;k++){const x=40+(w-80)*k/200,y=h/2+Math.sin(k/14)*60+Math.sin(k/5)*12;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
+ scrTex.needsUpdate=true}
+// a simple orbit: drag to turn, wheel to zoom
+let az=.55,el=.32,dist=15,target=new THREE.Vector3(0,1.4,-.5),drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,az,el];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;az=drag[2]-(e.clientX-drag[0])*.006;el=Math.max(.05,Math.min(1.35,drag[3]+(e.clientY-drag[1])*.005))});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(4,Math.min(30,dist*(1+e.deltaY*.001)))},{passive:false});
+// UI
+const setPh=p=>{S.phase=p;S.t=0;document.querySelectorAll('#simUI .steps button').forEach(b=>b.classList.toggle('cur',+b.dataset.ph===p));if(p>=2){az=.2;el=.55;dist=9;target.set(0,1.3,-1.8)}};
+document.querySelectorAll('#simUI .steps button').forEach(b=>b.onclick=()=>setPh(+b.dataset.ph));
+const bind=(id,k,fmt)=>{const el=$(id);el.oninput=()=>{S[k]=+el.value;$(id+'v').textContent=fmt(S[k]);if(k==='n')buildRow();placeCam()}};
+bind('sN','n',v=>v);bind('sSp','sp',v=>v.toFixed(2)+' m');bind('sH','h',v=>v.toFixed(2)+' m');$('sL').onchange=()=>{S.fov=+$('sL').value;placeCam()};
+buildRow();placeCam();setPh(0);
+let on=false,last=performance.now();
+window.__setSim&&window.__setSim(a=>{on=a;last=performance.now()});
+function frame(now){requestAnimationFrame(frame);if(!on)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+ const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.floor(w*renderer.getPixelRatio())||cv.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
+ layout(dt);drawScreen();
+ view.aspect=w/h;view.updateProjectionMatrix();view.position.set(target.x+Math.sin(az)*Math.cos(el)*dist,target.y+Math.sin(el)*dist,target.z+Math.cos(az)*Math.cos(el)*dist);view.lookAt(target);
+ helper.visible=true;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.render(scene,view);
+ // inset: what the overhead camera streams to the laptop
+ const iw=Math.min(380,w*.32),ih=iw*9/16;helper.visible=false;camBody.visible=arm.visible=boom.visible=false;renderer.setScissorTest(true);renderer.setScissor(w-iw-12,12,iw,ih);renderer.setViewport(w-iw-12,12,iw,ih);renderer.render(scene,ohCam);renderer.setScissorTest(false);camBody.visible=arm.visible=boom.visible=true;
+ const lbl=$('camLbl');lbl.style.top='auto';lbl.style.bottom=(ih+18)+'px';lbl.style.right='12px'}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -55,6 +55,7 @@ body.scrfull #scr{padding:0;gap:0}body.scrfull #scr .bar{display:none}
 body.scrfull #cap{position:fixed;left:0;right:0;bottom:0;padding:14px 20px 18px;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.92) 45%);pointer-events:none}body.scrfull #cap .btn{pointer-events:auto}
 #fsX{position:fixed;right:12px;top:12px;z-index:5;display:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(20,18,16,.2);background:rgba(247,241,228,.7);font:inherit;font-size:14px;cursor:pointer;opacity:.25;transition:opacity .3s}#fsX:hover,#fsX:focus{opacity:1}body.scrfull #fsX{display:block}
 body.clean #saveRow .btn{min-height:42px;padding:0 16px;border-radius:999px;font-size:15px;background:rgba(247,241,228,.85);flex:none}
+body.embed #fsX{display:none!important}
 </style>
 </head>
 <body>
@@ -436,6 +437,13 @@ if(isScreen){document.body.classList.add('screen');
    if(R.i>=rec.ev.length&&performance.now()-R.lastPts>2500){stopReplay();return}requestAnimationFrame(loop)})()}
  function bindCap(){if($('replayE'))$('replayE').onclick=()=>replay(+$('rSpd').value);if($('saveE'))$('saveE').onclick=savePNG;if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
  $('replayB').onclick=()=>replay(+$('rSpd').value);
+ // embedded in the presentation (/present): the deck can drive the big screen and hear its state
+ const embedded=window.parent!==window;if(qs.has('embed'))document.body.classList.add('embed','scrfull');
+ addEventListener('message',e=>{const d=e.data||{};if(!d.brush)return;SND.unlock();
+  if(d.brush==='replay')replay(d.speed||1);else if(d.brush==='stop')stopReplay();else if(d.brush==='new')$('newP').click();else if(d.brush==='save')savePNG();
+  else if(d.brush==='full')document.body.classList.toggle('scrfull',!!d.on)});
+ if(embedded)addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;try{window.parent.postMessage({brushKey:e.key},'*')}catch(_){}});
+ if(embedded)setInterval(()=>{try{window.parent.postMessage({brushState:{phones:ring.length,holder:!!holder,state,replaying:!!R,hasRec:!!(rec&&rec.ev.length),finished:state==='finished'}},'*')}catch(e){}},700);
  // every live event is recorded (and a live event during a replay ends the replay first)
  for(const k of ['pts','stamp','turn','done','ground']){const f=h[k];h[k]=p=>{if(R)stopReplay();recAdd(k,p);f(p)}}
  {const f=h.clear;h.clear=()=>{if(R)stopReplay();f();recStart()}}
