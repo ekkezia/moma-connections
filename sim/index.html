@@ -45,6 +45,7 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
 </header>
 <canvas id="stage" aria-label="Phones in a circle passing a line"></canvas>
 <div id="cap"></div>
+<script>window.__me={id:'sim'};window.__lobby=['sim'];document.write('<script src="../variations/line/sound.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),cv=$('stage'),x=cv.getContext('2d');
@@ -120,12 +121,12 @@ const pending=t=>goal.list.find((o,k)=>k>=goal.ai&&o.t===t&&!o.filled); // the o
 function needed(){const all=[...new Set(phones.map((_,i)=>pending(i)).filter(Boolean).map(o=>o.shape))];return{act:active()?active().shape:null,all}}
 function pickNext(cur){const n=needed();if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(s=>s!==cur);return o.length?pick(o):pick(SHAPES.filter(s=>s!==cur))}
 function start(){started=true;phones.forEach(p=>p.buzz=.6);L.shape=pickNext(null);L.next=pickNext(L.shape);L.until=T+LIFE;arrive(0,PH/2,0);note(4,.5,'sine',.1)}
-function arrive(i,y,dir){holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
+function arrive(i,y,dir){try{sound&&window.SND&&SND.band&&SND.band.bump(.5)}catch(e){}holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
  const a=active();if(!a)return;caption(a.t===i?`The line is on #${i+1}'s phone. Its outline needs ${an(a.shape)}; the line carries ${an(L.shape)}.`:`The line is on #${i+1}'s phone, carrying ${an(L.shape)}. #${a.t+1} needs ${an(a.shape)} and asks for it out loud.`,'tilt to draw · shake to stamp · roll the line off an edge to pass it to the next person')}
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
 function rain(shape){for(let i=0;i<8;i++)conf.push({s:shape==='mix'?SHAPES[i%4]:shape,c:pick(COLS),x:Math.random()*PW,y:-20-Math.random()*PH*.6,vy:160+Math.random()*160,vx:(Math.random()-.5)*40,rot:Math.random()*6,vr:(Math.random()-.5)*3,r:6+Math.random()*6})}
 
-function fill(o){const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y,rot:(Math.random()-.5)*.9});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;right(o.shape);rain(o.shape);
+function fill(o){try{sound&&window.SND&&SND.band&&SND.band.bump(.35)}catch(e){}const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y,rot:(Math.random()-.5)*.9});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;right(o.shape);rain(o.shape);
  while(active()&&active().filled)goal.ai++;
  if(EMBED&&!active()){addChain(goal.list,2*Math.max(3,N));goal.total=goal.list.length}
  if(!EMBED&&(goal.k>=goal.total||!active())){finish();return}
@@ -186,7 +187,7 @@ function carry(g,cx,cy,k){if(!L.shape)return;const f=Math.max(0,(L.until-T)/LIFE
  g.strokeStyle='rgba(20,18,16,.15)';g.lineWidth=3*k;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.strokeStyle=f<.3?PAL.red:'#141210';g.lineCap='round';g.beginPath();g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*f);g.stroke();
  stamp(g,{shape:L.shape,color:L.col,r:R*.6,x:cx,y:cy,lw:2*k,seed:7});g.fillStyle='#141210';g.font=`600 ${11*k}px "Fira Sans Condensed"`;g.textAlign='left';g.fillText(Math.ceil(L.until-T)+' s',cx+R+7*k,cy-3*k);g.globalAlpha=.6;g.fillText('next →',cx+R+7*k,cy+11*k);g.globalAlpha=.75;
  stamp(g,{shape:L.next,color:'black',r:R*.44,x:cx+R+66*k,y:cy,lw:2*k,seed:7});g.restore()}
-function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;step(dt);
+function draw(now){try{if(sound)bandSync()}catch(e){}const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;step(dt);
  const K=ended?Math.max(0,Math.min(1,(now-ended-2600)/2400)):0;
  if(ended&&K>=1&&!finish.done){finish.done=1;caption(`<b>We drew the line!</b> ${N} phones, one drawing.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newGame}else if(!ended)finish.done=0;
  if(state!=='pause')conf=conf.filter(q=>{q.y+=q.vy*dt;q.x+=q.vx*dt;q.rot+=q.vr*dt;return q.y<PH+30});
@@ -240,6 +241,10 @@ $('take').onclick=()=>{manual=!manual;$('take').classList.toggle('on',manual);se
  caption(manual?'You have the line. Move the mouse over the phone that has the line to tilt it; click to shake (stamp). Roll it off the left or right edge to pass it on.':'Playing by itself.','')};
 $('hide').onclick=()=>{hideOthers=!hideOthers;$('hide').classList.toggle('on',hideOthers)};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').classList.toggle('on',sound);if(sound){ctx();setTimeout(()=>voice('circle',.8),700)}};
+// the game's band (variations/line/sound.js): before the start every phone plays its instrument (drums, bass, piano, sax, guitar…),
+// in the game the leader's drums keep going alone, faster as the line moves faster. Sound off mutes it.
+$('snd').addEventListener('click',()=>{try{if(window.SND){if(sound){SND.unlock();window.__setMute&&window.__setMute(false)}else window.__setMute&&window.__setMute(true)}}catch(e){}});
+function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause';b.classList.toggle('playing',started&&!ended&&!paused);b.classList.toggle('ended',!!ended||(started&&paused));if(!started&&bandSync.n!==N){bandSync.n=N;SND.band.preview(N)}if(started&&bandSync.n){bandSync.n=0;SND.band.preview(0)}}
 $('again').onclick=newGame;
 $('pal').onchange=e=>{COLS=PALETTES[e.target.value]||PALETTES.mix;if(L&&!COLS.includes(L.col))L.col=pick(COLS)};
 $('pen').onchange=e=>{PEN=e.target.value};

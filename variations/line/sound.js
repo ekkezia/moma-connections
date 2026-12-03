@@ -4,6 +4,7 @@
 // ?sound=tape or ?sound=chunghwa in the address picks another engine; the default is the first one below (SND_OLD2).
 (()=>{
 const qs=new URLSearchParams(location.search);
+const SAMPLES=new URL('../brush/samples/',(document.currentScript&&document.currentScript.src)||location.href).href; // the recorded instruments, found from where this file lives (so other pages, like the simulation, can use it)
 const TH=1300; // the panel height, in the same units as the game's (index.html: TH)
 // ---------- sound: a quiet jazz combo made of real recorded notes (MusyngKite samples, CC BY-SA 3.0), worn in like old tape ----------
 // Inspired by Train Jazz: sparse, soft, never the same twice. The line you draw is the melody (vibraphone, its pitch is
@@ -27,7 +28,7 @@ const SND_TAPE=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,l
  // drums: real recorded hits (Versilian Community Sample Library, CC0), on their own quiet, darkened bus
  const DR={};let DB=null;
  function loadDrums(){DB=A.createGain();DB.gain.value=1;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;lp.Q.value=.3;const sh=A.createBiquadFilter();sh.type='highshelf';sh.frequency.value=3500;sh.gain.value=-6;DB.connect(lp);lp.connect(sh);sh.connect(M);
-  ['ride-pp','ride-mp','ride2-pp','bell','chick-1','chick-2','snare-1','snare-2','kick-1','kick-2'].forEach(n=>fetch(`../brush/samples/drums/${n}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>DR[n]=buf).catch(()=>{}))}
+  ['ride-pp','ride-mp','ride2-pp','bell','chick-1','chick-2','snare-1','snare-2','kick-1','kick-2'].forEach(n=>fetch(`${SAMPLES}drums/${n}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>DR[n]=buf).catch(()=>{}))}
  const DRUMS_ON=new URLSearchParams(location.search).has('drums'); // drums are off; add ?drums to the link to hear them
  function drum(n,t,vol,o={}){if(!DRUMS_ON)return;const buf=DR[n];if(!buf||!DB)return;const s=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner?A.createStereoPanner():null;s.buffer=buf;s.playbackRate.value=J(o.rate||1,.015);
   const dur=Math.min(buf.duration,o.dur||buf.duration);g.gain.setValueAtTime(vol*J(1,.12),t);g.gain.setTargetAtTime(0,t+dur*.7,dur*.15);s.connect(g);if(p){p.pan.value=o.pan||0;g.connect(p);p.connect(DB)}else g.connect(DB);s.start(t);s.stop(t+dur+.2)}
@@ -138,8 +139,8 @@ const SND_CHUNGHWA=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=nu
    const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=60;M.connect(sat);sat.connect(hp);hp.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
   if(A&&A.state==='suspended')A.resume();return A}
  const dec=(url,key,fam,midi)=>fetch(url).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{B[key]=buf;if(fam)(FAM[fam]=FAM[fam]||[]).push({key,midi});if(key==='bed-0')startBed()}).catch(()=>{});
- function load(){fetch('../brush/samples/chunghwa/kit.json').then(r=>r.json()).then(k=>{KIT=k;for(const fam in k)k[fam].forEach(it=>dec(`../brush/samples/chunghwa/${it.name}.mp3`,it.name,it.midi!=null?'rec-'+fam:null,it.midi))}).catch(()=>{});
-  Object.entries(MK).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>dec(`../brush/samples/${inst}/${n}${o}.mp3`,inst+n+o,inst,12*(o+1)+k*3))})}
+ function load(){fetch(SAMPLES+'chunghwa/kit.json').then(r=>r.json()).then(k=>{KIT=k;for(const fam in k)k[fam].forEach(it=>dec(`${SAMPLES}chunghwa/${it.name}.mp3`,it.name,it.midi!=null?'rec-'+fam:null,it.midi))}).catch(()=>{});
+  Object.entries(MK).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>dec(`${SAMPLES}${inst}/${n}${o}.mp3`,inst+n+o,inst,12*(o+1)+k*3))})}
  function rev(key){if(!REV[key]&&B[key]){const b=B[key],r=A.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=r.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}REV[key]=r}return REV[key]}
  function play(key,t,vol,o={}){const buf=o.rev?rev(key):B[key];if(!buf||!A)return;const s=A.createBufferSource(),lp=A.createBiquadFilter(),g=A.createGain(),p=A.createStereoPanner?A.createStereoPanner():null;
   const rate=(o.rate||1)*Math.pow(2,rnd(-5,5)/1200);s.buffer=buf;s.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=o.lp||5000;lp.Q.value=.3;
@@ -210,7 +211,7 @@ const SND_OLD=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,la
   if(A&&A.state==='suspended')A.resume();return A}
  window.__setMute=v=>{window.__muted=!!v;try{if(M&&A)M.gain.setTargetAtTime(v?0:2.4,A.currentTime,.05)}catch(_){}}; // Sound on/off (Settings), any time
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
-   fetch(`../brush/samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}
+   fetch(`${SAMPLES}${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}
  function nearest(inst,m){const B=BUF[inst];if(!B)return null;let best=null,bd=99;for(const k in B){const d=Math.abs(k-m);if(d<bd){bd=d;best=+k}}return best==null?null:{base:best,buf:B[best]}}
  function reversed(inst,base,buf){const key=inst+base;if(!REV[key]){const r=A.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c),d=r.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}REV[key]=r}return REV[key]}
  // play one recorded note: nearest sample, re-pitched, softened, a few cents off, a little late or early, somewhere in the stereo field
@@ -298,8 +299,8 @@ const BAND=(()=>{
    DRY=A.createGain();DRY.gain.value=0;DRY.connect(comp);FXDRY=A.createGain();FXDRY.gain.value=window.__muted?0:1;FXDRY.connect(comp); // the drums stay dry: no room, no echo
   OUT.connect(warm);warm.connect(comp);OUT.connect(rv);rv.connect(wet);wet.connect(comp);comp.connect(A.destination);load()}catch(e){A=null}return A}
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
-   fetch(`../brush/samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})});
-  KIT.forEach(k=>fetch(`../brush/samples/drums/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{DR[k]=buf}).catch(()=>{}))}
+   fetch(`${SAMPLES}${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})});
+  KIT.forEach(k=>fetch(`${SAMPLES}drums/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{DR[k]=buf}).catch(()=>{}))}
  function nearest(inst,m){const B=BUF[inst];if(!B)return null;let best=null,bd=99;for(const k in B){const d=Math.abs(k-m);if(d<bd){bd=d;best=+k}}return best==null?null:{base:best,buf:B[best]}}
  // one recorded note, re-pitched from the nearest sample
  function note(inst,m,t,vol,o={}){if(!A)return;const n=nearest(inst,m);if(!n)return;const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():null;
