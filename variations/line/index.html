@@ -657,7 +657,7 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math
  const list=phones.map(t=>{let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==last);if(!opts.length)opts=SHAPES.filter(sh=>sh!==last);{const fresh=opts.filter(sh=>!used.has(sh));if(fresh.length)opts=fresh}const shape=opts[Math.random()*opts.length|0];last=shape;used.add(shape);
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
  list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
- const g={list,ai:0,k:0,n,total:CHAINS*Math.max(3,n)};send('goal',g);onGoal(g)}
+ const g={list,ai:0,k:0,n,total:qs.has('chains')?CHAINS*Math.max(3,n):8+2*n}; /* how long a game is: 8 outlines plus 2 for every phone (3 phones: 14, 8 phones: 24) */send('goal',g);onGoal(g)}
 function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
 let arriveT=0;
 function edgeFx(c){if(c==='in')arriveT=performance.now();const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
