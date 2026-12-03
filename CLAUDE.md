@@ -1,0 +1,46 @@
+# Notes for Claude sessions working in this repo
+
+Two people work here at the same time, each with their own Claude: **Sofi** (the game and the simulation) and **Kezia** (the sound and the presentation). Read this before editing. Pull before every push and merge with `git pull --no-rebase`; never reset or force-push.
+
+## Who edits what
+
+| Area | Files | Owner |
+|---|---|---|
+| The game (phones and big screen) | `variations/line/index.html`, `variations/line/onboard.js` | Sofi |
+| The simulations | `sim/index.html`, `ui/index.html` | Sofi |
+| **All sound** | `variations/line/sound.js` | Kezia |
+| The presentation | `present/` (short link `/talk`) | Kezia |
+
+Short links: `/l` phones, `/ls` big screen, `/sim` automatic simulation, `/ui` full interface, `/talk` presentation.
+
+## Sound lives in `variations/line/sound.js` (since 3 Dec)
+
+The sound used to be inside `variations/line/index.html`. It is now its own file, so Kezia can change the sound without touching the game.
+
+- `index.html` loads it near the top, with a cache-busting version, before the game script:
+  `<script>document.write('<script src="sound.js?v='+...+'"><\/script>')</script>`
+  The game then uses `const SND=window.SND;`. **Don't paste sound code back into `index.html`**; call `SND.something()` and leave the sound itself to `sound.js`.
+- `sound.js` finds its recorded instruments (`variations/brush/samples/`) from its own location, so any page can load it with `<script src="../variations/line/sound.js"></script>`.
+- What the sound needs from the game, and where it gets it:
+  - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays.
+  - The `playing` and `ended` classes on `<body>` (already set by the game): the waiting band plays before the game, only the leader's drums play during it, and everything is silent after the end.
+  - **Three one-line hooks. Please keep them when editing:**
+    1. `onboard.js`, at the start of `go(n)`: `window.SND.step(n,step)`. Each tutorial step plays a jazz turnaround that rises going forward and falls going back.
+    2. `index.html`, the shake handler before the game (`if(GAME()&&!roundOn){…`): `SND.lobbyShake(isLeaderStarting)`. A shake in the circle plays your instrument; the leader's start plays a count-off.
+    3. The game's existing calls `SND.setChord`, `SND.shape` and `SND.right` also set the pace of the leader's drums. Keep calling them as before.
+- URL switches: `?band=5` plays five instruments on one phone, to hear the whole band. `?nodrums` turns off the drums during the game. `?noband` turns off the waiting band.
+
+## The simulation has sound (`/sim/?v=8` and later)
+
+- **Sound on** in `/sim` now also plays the game's band from `sound.js`. Before the start, every simulated phone adds its instrument. During the game, only the leader's drums play, and they speed up as the line passes and outlines fill.
+- The parts in `sim/index.html` that connect it, which need to stay working:
+  - the `<script>` that sets `window.__me` and `window.__lobby` and loads `../variations/line/sound.js`;
+  - `bandSync()`, called from `draw()`, which sets `body.playing` and `body.ended` and how many instruments play;
+  - `SND.band.bump(...)` at the start of `arrive()` (a pass) and `fill()` (an outline filled).
+  - If you rename these functions or change how the game starts, ends or pauses, keep `bandSync()` setting those two body classes.
+- **From the welcome** button (or `?journey`):
+  - The simulation starts at the welcome screen. Phones arrive one by one, each goes through the cover and the four tutorial steps, then waits in the circle.
+  - Phone #1 plays the step chords, and the band grows with each arrival.
+  - When everyone is in, the leader shakes (the count-off) and the game starts.
+  - The code is `jStep`, `jScreen`, `jPhase` and `jArrived`, just above `// ---------- a game ----------`. If you change the tutorial's steps or wording in `onboard.js`, update `J.steps` and `J.subs` to match.
+- With `?embed` (the presentation's demo slide), Sound stays off, so the simulation is silent there.

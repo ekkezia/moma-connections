@@ -35,6 +35,7 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
   <button id="take">Take the line</button>
   <button id="hide">Only one screen</button>
   <button id="snd">Sound off</button>
+  <button id="journey" title="Start from the welcome screen: phones arrive one by one, do the tutorial, wait in the circle, then play">From the welcome</button>
   <button id="again">↺ Restart</button>
   <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary" selected>Primary</option><option value="poster">Poster</option><option value="moma">Rainbow</option><option value="pastel">Pastel</option><option value="grey">Grey scale</option></select></label>
   <label>Line <select id="pen"><option value="even">Uniform</option><option value="pen" selected>Pen</option></select></label>
@@ -58,7 +59,7 @@ const PALETTES={mix:['red','blue','yellow','green','black','orange','sky','pink'
 const SHAPES=['circle','triangle','eye','star'];let COLS=PALETTES.primary;
 const an=s=>(s==='eye'?'an ':'a ')+s,cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pick=a=>a[Math.random()*a.length|0];
-let GROUND=null,N=4,phones=[],holder=0,L=null,goal=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,started=false,lobbyT=0,T=0,mouse=null,sound=false,ac=null,conf=[];
+let journey=new URLSearchParams(location.search).has('journey'),jt=0,jStep0=0,jShook=false,GROUND=null,N=4,phones=[],holder=0,L=null,goal=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,started=false,lobbyT=0,T=0,mouse=null,sound=false,ac=null,conf=[];
 
 // ---------- sound: the game's own jazz band (the same recorded instruments), one voice per shape ----------
 const SAMPLES='https://ekkezia.github.io/moma-connections/variations/brush/samples/';
@@ -99,8 +100,30 @@ function ghost(g,o,active){g.save();g.translate(o.x,o.y);g.setLineDash([7,6]);g.
  else for(let i=0;i<4;i++){const a=i*Math.PI/4;g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r)}
  g.stroke();g.restore()}
 
+// ---------- from the welcome: phones arrive one by one, each goes through the cover and the four tutorial steps, then waits in the circle ----------
+// The sound follows: every phone that arrives adds its instrument to the waiting band; phone #1 ("you") plays the tutorial's step chords;
+// when everyone is in, the leader shakes (the count-off) and the game starts.
+const J={cover:3,step:3,steps:['Tilt to draw','Shake to stamp your shape','The line carries a shape','Roll the line off the edge'],subs:['Keep your phone flat','','for a few seconds, then takes yours','to pass it. Then join']};
+const jArr=()=>N>6?2:3,jJoin=i=>i*jArr()+J.cover+4*J.step;
+function jPhase(i){const u=jt-i*jArr();if(u<0)return{k:'off'};if(u<J.cover)return{k:'cover'};const s=Math.floor((u-J.cover)/J.step)+1;return s<=4?{k:'step',s}:{k:'lobby'}}
+function jArrived(){let n=0;for(let i=0;i<N;i++)if(jt>=i*jArr())n++;return n}
+function jStep(sdt){jt+=sdt;const p0=jPhase(0),s0=p0.k==='step'?p0.s:p0.k==='lobby'?5:0;
+ if(s0!==jStep0){if(sound&&window.SND&&SND.step&&s0>=1)try{SND.step(s0,jStep0)}catch(e){}jStep0=s0;
+  if(s0===1)caption('You are #1. Every tutorial step plays a jazz turnaround on piano and bass.','going on, the key rises: C, D, E, then F when you join');
+  if(s0===5)caption('#1 joined the circle and waits. More phones arrive: each one adds its instrument to the band.','1 drums · 2 bass · 3 piano · 4 tenor sax · 5 guitar · 6 vibraphone · 7 marimba')}
+ const last=jJoin(N-1);
+ if(!jShook&&jt>=last+3){jShook=true;phones[0].buzz=1;if(sound&&window.SND&&SND.lobbyShake)try{SND.lobbyShake(true)}catch(e){}lobbyT=.75;caption('Everyone is in. The leader shakes: the count-off.','the band stops; the leader\'s drums keep going, faster as the line moves faster')}
+ if(jShook){lobbyT-=sdt;if(lobbyT<=0){start()}}}
+function jScreen(g,i){const ph=jPhase(i);g.textAlign='center';
+ if(ph.k==='off'){g.fillStyle='rgba(28,26,24,.92)';g.fillRect(0,0,PW,PH);g.fillStyle='rgba(246,240,227,.45)';g.font='600 16px "Fira Sans Condensed"';g.fillText('not here yet',PW/2,PH/2);return true}
+ if(ph.k==='cover'){g.fillStyle='#141210';g.font='800 34px "Fira Sans Condensed"';g.fillText('Take the Line',PW/2,PH*.2);g.font='700 19px "Fira Sans Condensed"';g.fillText('It brings us closer.',PW/2,PH*.72);g.globalAlpha=.5;g.font='500 15px "Fira Sans Condensed"';g.fillText('tap once to try it',PW/2,PH*.72+30);g.globalAlpha=1;
+  g.strokeStyle='#141210';g.lineWidth=2.5;g.beginPath();for(let k=0;k<=40;k++){const xx=PW*.1+k*PW*.02,yy=PH*.45-Math.sin(k/40*Math.PI)*PH*.12+Math.sin(k*.6+jt*2)*4;k?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.stroke();return true}
+ if(ph.k==='step'){for(let k=1;k<=4;k++){g.beginPath();g.arc(PW/2+(k-2.5)*26,46,k===ph.s?8:5,0,7);g.fillStyle=k<=ph.s?'#141210':'rgba(20,18,16,.25)';g.fill()}
+  g.fillStyle='#141210';g.font='800 24px "Fira Sans Condensed"';g.fillText(J.steps[ph.s-1],PW/2,PH*.38);g.globalAlpha=.7;g.font='600 15px "Fira Sans Condensed"';g.fillText(J.subs[ph.s-1],PW/2,PH*.38+26);g.globalAlpha=1;
+  g.fillStyle=PAL.red||'#d0281c';g.beginPath();g.arc(PW/2+Math.sin(jt*1.7+i)*60,PH*.62+Math.cos(jt*1.3+i)*40,9,0,7);g.fill();return true}
+ return false}
 // ---------- a game ----------
-function newGame(){N=+$('n').value;ended=0;started=false;lobbyT=2.6;T=0;holder=0;conf=[];state=manual?'manual':'play';
+function newGame(){N=+$('n').value;ended=0;started=false;lobbyT=2.6;jt=0;jStep0=0;jShook=false;T=0;holder=0;conf=[];state=manual?'manual':'play';
  phones=Array.from({length:N},()=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
   return{c,g,buzz:0,msg:null,msgT:0,hold:0}});
  {GROUND=document.createElement('canvas');GROUND.width=PW*2;GROUND.height=PH*2;const g=GROUND.getContext('2d');g.scale(2,2);g.fillStyle='#f1eee6';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}}
@@ -140,7 +163,7 @@ function finish(){ended=performance.now();rain('mix');rain('mix');fanfare();capt
 
 // ---------- the line moves ----------
 function step(dt){if(ended||state==='pause')return;const sdt=dt*speed;T+=sdt;
- if(!started){lobbyT-=sdt;if(lobbyT<=0)start();return}
+ if(!started){if(journey){jStep(sdt);return}lobbyT-=sdt;if(lobbyT<=0)start();return}
  // the carried shape: 10 s, then one that is still missing; a shape nobody needs leaves within 3 s
  const n=needed();if(n.all.length&&!n.all.includes(L.shape))L.until=Math.min(L.until,T+3);
  if(T>=L.until){L.shape=L.next&&L.next!==L.shape?L.next:pickNext(L.shape);L.next=pickNext(L.shape);L.until=T+LIFE;note(3,.15,'square',.03)}
@@ -194,7 +217,7 @@ function draw(now){try{if(sound)bandSync()}catch(e){}const dt=Math.min(.05,(now-
  const f=layout(),{bez}=f;if(f.W<60||f.H<60){requestAnimationFrame(draw);return} // hidden (e.g. inside the presentation before the demo slide): keep the loop alivex.clearRect(0,0,f.W,f.H);
  if(K<1){x.save();x.globalAlpha=1-K;x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([6,8]);x.lineDashOffset=now/50;x.beginPath();x.arc(f.cx,f.cy,f.R,0,7);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.fillStyle='rgba(20,18,16,.6)';
-  if(!started){x.font='600 15px "Fira Sans Condensed"';x.fillText('waiting for the leader to shake…',f.cx,f.cy+5)}
+  if(!started){x.font='600 15px "Fira Sans Condensed"';x.fillText(journey&&!jShook?(jArrived()<N?`${jArrived()} of ${N} phones here…`:'waiting for the leader to shake…'):'waiting for the leader to shake…',f.cx,f.cy+5)}
   else if(!ended){carry(x,f.cx-42,f.cy-10,1.15);x.fillStyle='rgba(20,18,16,.6)';x.font='600 14px "Fira Sans Condensed"';x.textAlign='center';if(!EMBED)x.fillText(`${goal.k} of ${goal.total} outlines filled`,f.cx,f.cy+42)}
   else{x.font='800 26px "Fira Sans Condensed"';x.fillStyle='#141210';x.fillText('We drew the line!',f.cx,f.cy+8)}
   x.restore()}
@@ -207,7 +230,8 @@ function draw(now){try{if(sound)bandSync()}catch(e){}const dt=Math.min(.05,(now-
   if(p.dim>.01){x.fillStyle=`rgba(128,122,112,${.2*p.dim})`;x.fillRect(sx,sy,PW*s,PH*s)}x.save();x.globalAlpha=1-.4*(p.dim||0);x.drawImage(p.c,sx,sy,PW*s,PH*s);x.restore(); // a soft light where the line is; the other phones go quiet
   const hidden=hideOthers&&!ended&&started&&i!==(manual?holder:0);
   x.save();x.translate(sx,sy);x.scale(s,s); // from here: the phone's own screen, in panel units
-  if(!started){x.textAlign='center';x.fillStyle='#141210';x.font='800 26px "Fira Sans Condensed"';x.fillText(i===0?'You are the leader':'You are #'+(i+1),PW/2,PH*.42);x.font='600 17px "Fira Sans Condensed"';x.globalAlpha=.75;
+  if(!started&&journey&&jScreen(x,i)){}
+  else if(!started){x.textAlign='center';x.fillStyle='#141210';x.font='800 26px "Fira Sans Condensed"';x.fillText(i===0?'You are the leader':'You are #'+(i+1),PW/2,PH*.42);x.font='600 17px "Fira Sans Condensed"';x.globalAlpha=.75;
    (i===0?['When everyone is in,','shake to start the game.']:['Waiting for the leader','to start the game.']).forEach((t,k)=>x.fillText(t,PW/2,PH*.42+34+k*24));x.globalAlpha=1}
   else if(!ended&&!hidden){
    const o=pending(i);if(o)ghost(x,o,o===a);
@@ -232,7 +256,7 @@ cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),mx=e.clie
  phones.forEach((p,i)=>{const b=p.box;if(!b)return;const dx=mx-b.cx,dy=my-b.cy,c=Math.cos(-b.rot),sn=Math.sin(-b.rot),lx=(dx*c-dy*sn)/b.s+PW/2,ly=(dx*sn+dy*c)/b.s+PH/2;
   if(lx>=-40&&lx<=PW+40&&ly>=0&&ly<=PH)mouse={i,x:lx,y:ly}});cv.style.cursor=manual&&mouse&&mouse.i===holder?'crosshair':'default'});
 cv.addEventListener('mouseleave',()=>mouse=null);
-cv.addEventListener('click',()=>{if(manual&&!ended){if(!started){lobbyT=0;return}shake()}});
+cv.addEventListener('click',()=>{if(manual&&!ended){if(!started){if(journey&&!jShook)jt=Math.max(jt,jJoin(N-1)+3);else lobbyT=0;return}shake()}});
 
 // ---------- controls ----------
 function setPlay(on){state=on?(manual?'manual':'play'):'pause';$('play').textContent=on?'❚❚ Pause':'▶ Play';$('play').classList.toggle('on',on)}
@@ -244,8 +268,11 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound 
 // the game's band (variations/line/sound.js): before the start every phone plays its instrument (drums, bass, piano, sax, guitar…),
 // in the game the leader's drums keep going alone, faster as the line moves faster. Sound off mutes it.
 $('snd').addEventListener('click',()=>{try{if(window.SND){if(sound){SND.unlock();window.__setMute&&window.__setMute(false)}else window.__setMute&&window.__setMute(true)}}catch(e){}});
-function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause';b.classList.toggle('playing',started&&!ended&&!paused);b.classList.toggle('ended',!!ended||(started&&paused));if(!started&&bandSync.n!==N){bandSync.n=N;SND.band.preview(N)}if(started&&bandSync.n){bandSync.n=0;SND.band.preview(0)}}
+function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause';b.classList.toggle('playing',started&&!ended&&!paused);const want=journey&&!started?jArrived():N;b.classList.toggle('ended',!!ended||(started&&paused)||(!started&&(paused||want===0)));if(!started&&want&&bandSync.n!==want){bandSync.n=want;SND.band.preview(want)}if(started&&bandSync.n){bandSync.n=0;SND.band.preview(0)}}
 $('again').onclick=newGame;
+$('journey').classList.toggle('on',journey);
+$('journey').onclick=()=>{journey=!journey;$('journey').classList.toggle('on',journey);if(journey&&!sound)$('snd').click();setPlay(true);newGame();
+ if(journey)caption('From the welcome. Phones arrive one by one; each opens the cover, does the tutorial, and joins the circle.','turn the sound on to hear the band build up')};
 $('pal').onchange=e=>{COLS=PALETTES[e.target.value]||PALETTES.mix;if(L&&!COLS.includes(L.col))L.col=pick(COLS)};
 $('pen').onchange=e=>{PEN=e.target.value};
 $('lw').oninput=e=>{lineW=+e.target.value;$('lwV').textContent=lineW.toFixed(1)};
