@@ -170,7 +170,7 @@ const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createE
  return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
-const SHAPES=['circle','triangle','eye'];
+const SHAPES=['circle','triangle','eye','spiral','star'];
 const SIZES={small:26,medium:48,large:80};
 let ch=null,room='miro';
 
@@ -513,10 +513,11 @@ function inkSeg(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;return}const pv=
  prevPt[sid]=a;lastPt[sid]=p}
 function drawPts(sid,pts,w){if(!pts.length)return;if(!ETCH){pts.forEach(p=>inkSeg(sid,p));return}if(ETCH){let q=lastPt[sid]||pts[0];pts.forEach(p=>{etchSeg(q,p);q=p});lastPt[sid]=pts[pts.length-1];return}pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
  const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
+function blobPath(g,r,seed){const k=(seed*997)%6.283;g.beginPath();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=r*(1+.05*Math.sin(3*a+k)+.03*Math.sin(5*a+k*2.1)+.025*Math.sin(2*a+k*.7));i?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(q,0)}g.closePath()}
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=4;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
  const seed=o.rot||1;
  switch(o.shape){
-  case 'circle':g.beginPath();g.arc(0,0,r,0,7);g.fill();break;
+  case 'circle':blobPath(g,r,seed);g.fill();break;
   case 'triangle':g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
   case 'star':g.strokeStyle=c;g.lineWidth=Math.max(4,r*.09);for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
   case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
@@ -531,7 +532,7 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o
 // ---- intersect: where two people's shapes overlap, the overlap becomes its own region (a third colour, both outlines kept), like a Venn diagram, instead of one shape painting over the other. ?flat turns it off.
 const INTERSECT=!qs.has('flat'),CLOSED={circle:1,triangle:1,crescent:1,eye:1};
 function shapeTrace(g,o,second){const r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();
- if(o.shape==='circle')g.arc(0,0,r,0,7);
+ if(o.shape==='circle')blobPath(g,r,o.rot||1);
  else if(o.shape==='triangle'){g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}
  else if(o.shape==='eye'){g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0)}
  else if(o.shape==='crescent'){if(second){g.rect(-r-4,-r-4,2*r+8,2*r+8);g.moveTo(r*.45+r*.85,-r*.12);g.arc(r*.45,-r*.12,r*.85,0,7)}else g.arc(0,0,r,0,7)}
@@ -540,9 +541,9 @@ function shapeClip(g,o){shapeTrace(g,o,false);g.clip();if(o.shape==='crescent'){
 function shapeOutline(g,o){shapeTrace(g,o,false);g.stroke();if(o.shape==='crescent'){g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();g.arc(o.r*.45,-o.r*.12,o.r*.85,0,7);g.restore();g.stroke()}}
 const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
 function mixCol(a,b){const A=hexRGB(PAL[a]||PAL.black),B=hexRGB(PAL[b]||PAL.black),C=[247,241,228];return'rgb('+[0,1,2].map(i=>Math.round((A[i]+B[i])/2*.78+C[i]*.22)).join(',')+')'}
-function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){if(!CLOSED[e.shape])continue;if(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color))continue;
+function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){if(!CLOSED[e.shape])continue;if(!GAME()&&(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color)))continue;
   const dx=o.x-e.x,dy=o.y-e.y,rr=(o.r+e.r)*1.05;if(dx*dx+dy*dy>rr*rr)continue;
-  pg.save();shapeClip(pg,e);shapeClip(pg,o);pg.fillStyle=mixCol(o.color,e.color);const q=Math.max(o.r,e.r)*2.2;pg.fillRect((o.x+e.x)/2-q,(o.y+e.y)/2-q,q*2,q*2);
+  pg.save();shapeClip(pg,e);shapeClip(pg,o);pg.fillStyle=GAME()?(o.color==='black'||e.color==='black'?(o.color==='yellow'||e.color==='yellow'?PAL.red:PAL.yellow):o.color===e.color?(o.color==='red'?PAL.blue:PAL.red):PAL.black):mixCol(o.color,e.color);const q=Math.max(o.r,e.r)*2.2;pg.fillRect((o.x+e.x)/2-q,(o.y+e.y)/2-q,q*2,q*2);
   pg.lineWidth=4;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
  shapesLog.push(o)}
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
@@ -555,10 +556,13 @@ let MODE=qs.get('mode')||(qs.has('solo')?'solo':(()=>{try{return localStorage.ge
 function setMode(m){if(!m||m===MODE)return;MODE=m;TOGETHER=m==='multi';try{localStorage.setItem('line2-mode',m)}catch(e){}for(const id of ['mode','modeS']){const e=document.getElementById(id);if(e)e.value=m==='solo'?'game':m}}
 let goal=null,score=0; // goal = a chain: {list:[{t: which phone, shape, x, y, r}], ai: the next one to fill, k: chains finished}
 const LIFE=(+qs.get('life')||10)*1000,CHAINS=+qs.get('chains')||2; // how long the line keeps a shape; how many chains make a painting
-const SHAPE_COL={circle:'red',triangle:'blue',eye:'yellow'};const shapeOfPhone=i=>SHAPES[((i%SHAPES.length)+SHAPES.length)%SHAPES.length];
+const SHAPE_COL={circle:'red',triangle:'blue',eye:'yellow',spiral:'green',star:'black'};const shapeOfPhone=i=>SHAPES[((i%SHAPES.length)+SHAPES.length)%SHAPES.length];
+function ghostTrace(x,o){if(o.shape==='spiral'){x.save();x.translate(o.x,o.y);x.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*o.r;t?x.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):x.moveTo(0,0)}x.stroke();x.restore();return}
+ if(o.shape==='star'){x.save();x.translate(o.x,o.y);for(let i=0;i<4;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*o.r,Math.sin(a)*o.r);x.lineTo(-Math.cos(a)*o.r,-Math.sin(a)*o.r);x.stroke()}x.restore();return}
+ shapeOutline(x,o)}
 function drawGhost(x,panel){if(!GAME()||!goal||!goal.list)return;const t=performance.now()/1000;
  goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
-  x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';shapeOutline(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';shapeOutline(x,o);
+  x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';ghostTrace(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
   if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
   x.setLineDash([]);x.fillStyle=x.strokeStyle;for(let d=0;d<=i;d++){x.beginPath();x.arc(gx+(d-i/2)*14,g0.y+g0.r+24,4.5,0,7);x.fill()} // one, two or three dots: the order
   x.restore()})}
@@ -741,10 +745,10 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
 const goalName=sh=>sh==='dots'?'constellation':sh;
 // a chain of three outlines (circle, triangle, eye in a shuffled order), each on a phone whose own shape is a different one:
 // so the shape has to be brought there from someone else's phone before it runs out
-function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...SHAPES].sort(()=>Math.random()-.5),used=[];
+function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...SHAPES].sort(()=>Math.random()-.5).slice(0,3),used=[];
  const list=sh.map(shape=>{let opts=[...Array(n).keys()].filter(i=>n<2||shapeOfPhone(i)!==shape);const fresh=opts.filter(i=>!used.includes(i));if(fresh.length)opts=fresh;const t=opts[Math.random()*opts.length|0];used.push(t);
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
- list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*NEAR*2.1))break;a.x=Math.round(TW*(.3+Math.random()*.4));a.y=Math.round(TH*(.28+Math.random()*.44))}});
+ list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
  const g={list,ai:0,k:k||0,n};send('goal',g);onGoal(g)}
 function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
