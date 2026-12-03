@@ -5,6 +5,10 @@
 (()=>{
 const qs=new URLSearchParams(location.search);
 const SAMPLES=new URL('../brush/samples/',(document.currentScript&&document.currentScript.src)||location.href).href; // the recorded instruments, found from where this file lives (so other pages, like the simulation, can use it)
+// the two volume sliders in Settings: music (the band) and effects (stamps, passes, the line…), 0 to 1, remembered on this phone
+const VOL=(()=>{const rd=(k,d)=>{try{const v=parseFloat(localStorage.getItem(k));return v>=0&&v<=1?v:d}catch(_){return d}};const v={music:rd('line-vol-music',1),fx:rd('line-vol-fx',1)},subs=[];
+ return{get music(){return v.music},get fx(){return v.fx},set(k,x){v[k]=Math.max(0,Math.min(1,+x||0));try{localStorage.setItem('line-vol-'+k,String(v[k]))}catch(_){}subs.forEach(f=>{try{f()}catch(_){}})},on(f){subs.push(f)}}})();
+window.__vol=VOL;
 const TH=1300; // the panel height, in the same units as the game's (index.html: TH)
 // ---------- sound: a quiet jazz combo made of real recorded notes (MusyngKite samples, CC BY-SA 3.0), worn in like old tape ----------
 // Inspired by Train Jazz: sparse, soft, never the same twice. The line you draw is the melody (vibraphone, its pitch is
@@ -197,7 +201,7 @@ const SND_CHUNGHWA=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=nu
      const s=a.createBufferSource();s.buffer=nb;s.loop=true;rubF=a.createBiquadFilter();rubF.type='bandpass';rubF.frequency.value=900;rubF.Q.value=.5;rubG=a.createGain();rubG.gain.value=0;s.connect(rubF);rubF.connect(rubG);rubG.connect(M);s.start()}catch(e){return}}
    rubG.gain.setTargetAtTime(v*v*.06,a.currentTime,.2);rubF.frequency.setTargetAtTime(700+v*900,a.currentTime,.25)}}})();
 // which sound: the tape-treated acoustic combo (default), or ?sound=chunghwa for the field-recording version
-const SND_OLD=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLine=null,lastNote=0;
+const SND_OLD=(()=>{const FXLOUD=2.2; /* the effects' output level at full slider, into a limiter */VOL.on(()=>{try{if(MO&&A)MO.gain.setTargetAtTime(FXLOUD*VOL.fx,A.currentTime,.05)}catch(_){}});let MO=null,A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLine=null,lastNote=0;
  const CH=[{n:'Gm9',root:43,v:[70,74,77,81]},{n:'C13',root:48,v:[70,76,81,86]},{n:'Fmaj9',root:41,v:[69,72,76,79]},{n:'Dm9',root:50,v:[65,69,72,76]}];
  // the chord for every effect (the line's notes, right, wrong, the spiral): the one the band's song is on right now, so effects and band agree;
  // the old four chords only if the band isn't there
@@ -209,7 +213,7 @@ const SND_OLD=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,la
    const rv=A.createConvolver();rv.buffer=ir;const pre=A.createBiquadFilter();pre.type='lowpass';pre.frequency.value=3500;const wet=A.createGain();wet.gain.value=.42;
    const sat=A.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}sat.curve=cv;sat.oversample='2x';
    const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const tone=A.createBiquadFilter();tone.type='lowpass';tone.frequency.value=5200;tone.Q.value=.4;
-   M.connect(sat);sat.connect(hp);hp.connect(tone);tone.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
+   M.connect(sat);sat.connect(hp);hp.connect(tone);tone.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);MO=A.createGain();MO.gain.value=FXLOUD*VOL.fx;const lim=A.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;c.connect(MO);MO.connect(lim);lim.connect(A.destination);load()}catch(e){}}
   if(A&&A.state==='suspended')A.resume();return A}
  window.__setMute=v=>{window.__muted=!!v;try{if(M&&A)M.gain.setTargetAtTime(v?0:2.4,A.currentTime,.05)}catch(_){}}; // Sound on/off (Settings), any time
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
@@ -325,7 +329,7 @@ const BAND=(()=>{
   if(lat>.25){k+=lat-.25;lat=.25} // never reach further ahead than a quarter second (a Bluetooth speaker can't be made up for)
   if(aK==null||Math.abs(k-aK)>.06)aK=k;else aK+=(k-aK)*.08;aLat=lat;return aK}
  const toA=w=>w-off+(aK==null?audioK():aK)+TRIM; // the audio time at which to play something meant for room-clock time w
- const BPM=112,SW=.64,DRUMS=.5,GAMEV=.9,STAGEV=[.3,.55,.8],ROOM=.34,ECHOW=.26,LOUD=Math.max(.2,Math.min(5,+qs.get('loud')||2.4)); // LOUD: the band's overall level into a limiter (?loud=3 to try another); GAMEV: the band during the game (it was .5) // ROOM: how much hall; ECHOW: how loud the echo (drums stay dry)
+ const BPM=112,SW=.64,DRUMS=.5,GAMEV=.9,STAGEV=[.3,.55,.8],ROOM=.34,ECHOW=.26,LOUD=Math.max(.2,Math.min(5,+qs.get('loud')||3.6)); // LOUD: the band's overall level into a limiter (?loud=3 to try another); GAMEV: the band during the game (it was .5) // ROOM: how much hall; ECHOW: how loud the echo (drums stay dry)
  let ECHOD=null;
  const TRY=!qs.has('old'); // the current sound (song changes, chord per move, hall and echo, chimes, random band). ?old brings back the earlier one // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
 let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
@@ -352,13 +356,13 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    const comp=A.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=3;comp.knee.value=20;
    const len=A.sampleRate*1.6,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.5)}
    const rv=A.createConvolver();rv.buffer=ir;const wet=A.createGain();wet.gain.value=.18;const warm=A.createBiquadFilter();warm.type='lowpass';warm.frequency.value=6000;
-   FX=A.createGain();FX.gain.value=window.__muted?0:1;FX.connect(warm);
+   FX=A.createGain();FX.gain.value=window.__muted?0:VOL.fx;FX.connect(warm);
    // the room for everything but the drums: a longer hall, and a soft echo in time with the band (a dotted eighth), darker on every repeat
    if(TRY)/* still being tried in /sim */{const L2=A.sampleRate*2.8,ir2=A.createBuffer(2,L2,A.sampleRate);for(let c=0;c<2;c++){const d=ir2.getChannelData(c);for(let i=0;i<L2;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L2,2.6)*(i<A.sampleRate*.015?i/(A.sampleRate*.015):1)}
     const hall=A.createConvolver();hall.buffer=ir2;const hw=A.createGain();hw.gain.value=ROOM;FX.connect(hall);OUT.connect(hall);hall.connect(hw);hw.connect(comp);
     ECHOD=A.createDelay(2);ECHOD.delayTime.value=.75*60/BPM;const fb=A.createGain();fb.gain.value=.32;const elp=A.createBiquadFilter();elp.type='lowpass';elp.frequency.value=2200;const ew=A.createGain();ew.gain.value=ECHOW;
     FX.connect(ECHOD);OUT.connect(ECHOD);ECHOD.connect(elp);elp.connect(fb);fb.connect(ECHOD);elp.connect(ew);ew.connect(comp);ew.connect(hall)}
-   DRY=A.createGain();DRY.gain.value=0;DRY.connect(comp);FXDRY=A.createGain();FXDRY.gain.value=window.__muted?0:1;FXDRY.connect(comp); // the drums stay dry: no room, no echo
+   DRY=A.createGain();DRY.gain.value=0;DRY.connect(comp);FXDRY=A.createGain();FXDRY.gain.value=window.__muted?0:VOL.fx;FXDRY.connect(comp); // the drums stay dry: no room, no echo
   OUT.connect(warm);warm.connect(comp);OUT.connect(rv);rv.connect(wet);wet.connect(comp);const up=A.createGain();up.gain.value=LOUD;const lim=A.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;comp.connect(up);up.connect(lim);lim.connect(A.destination);load()}catch(e){A=null}return A}
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
    fetch(`${SAMPLES}${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})});
@@ -489,14 +493,14 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
     if(m>=hi-2||m<=lo+2)P.dir=-P.dir;P.last=m;note(inst,m,t+BEAT*SW+rnd(-.006,.01),vol*v*(pos%2?.8:1)*rnd(.85,1.1),{dur:BEAT*.4,lp,pan:.45})}};
   return PL[role]=P}
  // ---- the scheduler: looks a little ahead, plays whatever falls in the window ----
-  function tick(){if(!A)return;audioK();FX.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);
+  function tick(){if(!A)return;audioK();FX.gain.setTargetAtTime(window.__muted?0:VOL.fx,A.currentTime,.05);
   const b=document.body,ended=!!b&&b.classList.contains('ended'),game=!!b&&b.classList.contains('playing'),paused=!!b&&b.classList.contains('paused'),S=seat(),lead=S.i===0;
-  if(paused){OUT.gain.setTargetAtTime(0,A.currentTime,.2);DRY.gain.setTargetAtTime(0,A.currentTime,.2);next=-1;return}
+  if(paused){OUT.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.2);DRY.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.2);next=-1;return}
   // THE ENDING: the game is over, so everyone plays: one chorus of the song, every phone on its own instrument, all in time from the clock
   // (they start together on the next two-bar line), then the last chord rings and the band stops.
   if(ended&&on&&!window.__muted&&TRY&&!qs.has('noend')){
    const EB=60/ENDBPM,bar=EB*4,nowW=nowS();if(endStart==null){endStart=Math.ceil((nowW+.4)/(bar*2))*bar*2;endNext=Math.round(endStart/EB)}
-   const len=song().ch.length,total=(len+2)*4;OUT.gain.setTargetAtTime(1,A.currentTime,.3);DRY.gain.setTargetAtTime(DRUMS,A.currentTime,.3);
+   const len=song().ch.length,total=(len+2)*4;OUT.gain.setTargetAtTime(VOL.music*(1),A.currentTime,.3);DRY.gain.setTargetAtTime(VOL.music*(DRUMS),A.currentTime,.3);
    while(endNext*EB<nowW+LOOK){const t=toA(endNext*EB),k=endNext-Math.round(endStart/EB);
     if(k>=0&&k<total&&t>A.currentTime){const barI=Math.floor(k/4),pos=k%4,c=hchord(Math.min(barI,len-1)),nx=hchord(Math.min(barI+1,len-1));BEAT=EB;
      const roles=preview?[...Array(preview).keys()]:[S.i];
@@ -509,10 +513,10 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
      BEAT=60/BPM}endNext++}return}
   if(!ended)endStart=null;
   if(game&&INTIME()){clockStart();const nowW=nowS();
-   if(!on||window.__muted){OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(0,A.currentTime,.3);next=-1;return}
+   if(!on||window.__muted){OUT.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.3);DRY.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.3);next=-1;return}
    // THE GAME: every phone keeps playing its own part, softly (the piano comps, the bass walks, the leader keeps time on the drums…),
    // all on the song's clock; what people do (stamps, passes) is the melody and the accents on top.
-   OUT.gain.setTargetAtTime(GAMEV,A.currentTime,.4);DRY.gain.setTargetAtTime(qs.has('nodrums')?0:DRUMS,A.currentTime,.4);next=-1;
+   OUT.gain.setTargetAtTime(VOL.music*(GAMEV),A.currentTime,.4);DRY.gain.setTargetAtTime(VOL.music*(qs.has('nodrums')?0:DRUMS),A.currentTime,.4);next=-1;
    if(!gameT){const B=beatAt(nowW);gameT=1;gk=B.b+1;gW=B.t0+B.len}
    const roles=preview?[...Array(preview).keys()]:[S.i];
    while(gW<nowW+LOOK){const L=60/bpmAt(gW-clock0),t=toA(gW);curBpm=60/L;heat=Math.max(0,Math.min(1,(curBpm-BPM)/40));BEAT=L;
@@ -520,14 +524,14 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(ECHOD)ECHOD.delayTime.setTargetAtTime(.75*60/curBpm,A.currentTime,.5);BEAT=60/BPM;return}
   if(!game&&!ended)clock0=null;
   if(game&&on&&!ended&&!window.__muted&&lead&&!qs.has('nodrums')){ // the game: the leader is the drummer and keeps playing, alone
-   OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(DRUMS,A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
+   OUT.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.3);DRY.gain.setTargetAtTime(VOL.music*(DRUMS),A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
    if(!gameT){gameT=now+.08;gk=0;gameStart=now;energy=0;curBpm=BPM}
    energy*=Math.exp(-dt/9);const mins=(now-gameStart)/60,target=Math.min(168,BPM+7*Math.min(4,mins)+13*Math.min(2.5,energy));curBpm+=(target-curBpm)*Math.min(1,dt/2.5); // passes and stamps push the pace; it settles back when things calm down
    heat=Math.max(0,Math.min(1,(curBpm-BPM)/45));if(ECHOD)ECHOD.delayTime.setTargetAtTime(.75*60/curBpm,now,.5);
    while(gameT<now+.3){BEAT=60/curBpm;const pos=gk%4,bar=Math.floor(gk/4);try{PART.drums(gk,gameT,chord(bar),chord(bar+1),pos,bar,1)}catch(e){}gameT+=BEAT;gk++}
    BEAT=60/BPM;return}
   gameT=0;lastTick=0;heat=0;
-  const want=on&&!game&&!ended&&!window.__muted,stg=preview?2:!document.getElementById('ob')&&document.body&&!document.body.classList.contains('ob')?Math.max(stage,2):stage,lv=STAGEV[stg];OUT.gain.setTargetAtTime(want?lv:0,A.currentTime,want?.8:.25);DRY.gain.setTargetAtTime(want?DRUMS*lv:0,A.currentTime,want?.8:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2,A.currentTime,.05);if(!want){next=-1;return}
+  const want=on&&!game&&!ended&&!window.__muted,stg=preview?2:!document.getElementById('ob')&&document.body&&!document.body.classList.contains('ob')?Math.max(stage,2):stage,lv=STAGEV[stg];OUT.gain.setTargetAtTime(VOL.music*(want?lv:0),A.currentTime,want?.8:.25);DRY.gain.setTargetAtTime(VOL.music*(want?DRUMS*lv:0),A.currentTime,want?.8:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2*VOL.fx,A.currentTime,.05);if(!want){next=-1;return}
   const nowW=nowS(),k0=Math.floor(nowW/BEAT);if(next<k0)next=k0+1;
   while(next*BEAT<nowW+LOOK){const t=toA(next*BEAT);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=hchord(bar),nx=hchord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[roleOf(r)](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
  function bump(x){energy=Math.min(3,energy+x)}
@@ -707,6 +711,15 @@ wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
 if(PURE_MODE()){const keep=new Set(['unlock','chordIdx','setChord','setActive','band','muted']);for(const k of Object.keys(BASE))if(typeof BASE[k]==='function'&&!keep.has(k))BASE[k]=function(){};} // pure: the band only
 const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:PURE_MODE()?function(){}:BAND.step,lobbyShake:PURE_MODE()?function(){}:BAND.lobbyShake,band:BAND});
 window.SND=SND; // handy for trying sounds from the console
+// Settings: two sliders under the Sound switch, Music (the band) and Effects. Added from here so the game's file stays untouched.
+(()=>{if(qs.has('screen'))return;let tries=0;const add=()=>{const st=document.getElementById('sndT'),lab=st&&st.closest('label');if(!lab){if(tries++<60)setTimeout(add,500);return}if(document.getElementById('volM'))return;
+ const row=(id,name,key)=>{const l=document.createElement('label');l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700';l.className='mine';
+  l.innerHTML=name+' <span style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="'+id+'" min="0" max="100" step="5" style="width:100%">';
+  const r=l.querySelector('input'),sp=l.querySelector('span'),show=()=>{sp.textContent=r.value+'%'};r.value=Math.round(VOL[key]*100);show();
+  ['input','change'].forEach(ev=>r.addEventListener(ev,e=>{e.stopPropagation();VOL.set(key,r.value/100);show()})); // not one of the leader's shared settings: it stays on this phone
+  return l};
+ const m=row('volM','Music volume','music'),f=row('volF','Effects volume','fx');lab.insertAdjacentElement('afterend',m);m.insertAdjacentElement('afterend',f)};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add()})();
 ['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{try{SND.unlock()}catch(e){}},{capture:true,once:true,passive:true}));
 // ---------- the welcome gate (phones only) ----------
 // A small card over the cover, before anything else: it takes the first touch, so that touch starts the sound and asks for the motion
