@@ -13,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input{font:inherit;color:var(--ink)}
-#tela{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
 .top b{font-size:19px}.top small{display:block;color:var(--mute);font-size:13px}
 .pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
@@ -784,7 +784,7 @@ function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Mat
   if(n<2&&!qs.has('alone'))L.push(['Waiting for other people to join…',17,600,pulse]);else{L.push(['When everyone is in,',18,700]);L.push(['shake your phone to start the game.',18,700]);L.push(['After that, nobody else can join.',14,500,.7])}}
  else L=[[`You are #${myN}`,28,800],['Waiting for the leader',18,700,pulse],['to start the game.',18,700,pulse]];
  let h=28;L.forEach(l=>h+=l[1]*1.45);const cy=Math.max(H*.46,top+h/2); /* always below the circle and its caption: nothing overlaps on short screens */card(x,L,cy);
- const wy=cy+h/2+16;if(wy<H-185){const who=ring.map(o=>label(o.n,o.id)).join('  ·  ');x.save();x.globalAlpha=.75;x.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';x.fillStyle='#141210';x.textAlign='center';x.fillText(who.length>60?who.slice(0,58)+'…':who,W/2,wy);x.restore()}}
+ {const nb=document.getElementById('nameBox'),r=cv.getBoundingClientRect(),k=(document.documentElement.classList.contains('fakeport')?H:r.height)/H||1,top=Math.round(Math.min(H-96,cy+h/2+14)*k);if(nb&&nb._top!==top){nb._top=top;nb.style.top=top+'px';nb.style.bottom='auto'}}} /* the name box sits right under the text, wherever that ends: nothing covers anything */
 function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);document.body.classList.toggle('naming',GAME()&&!roundOn&&!finished&&!!myN&&!outside);if(finished&&GAME()){drawCheer(x);return} // the end: nothing but the painting
 if(GAME()&&!roundOn&&myN&&!outside){waitCard();return}
 drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(GAME()&&roundOn)drawCarry(x,W/2-50,Math.max(52,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+52));gameGuide(f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
