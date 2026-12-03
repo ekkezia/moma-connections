@@ -35,6 +35,7 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
   <button id="take">Take the line</button>
   <button id="hide">Only one screen</button>
   <button id="snd">Sound off</button>
+  <label>Pass <select id="passm" title="What a pass sounds like (sound.js)"><option value="chords" selected>Two chords</option><option value="unison">Unison + echo</option><option value="duet">Question &amp; answer</option></select></label>
   <button id="journey" title="Start from the welcome screen: phones arrive one by one, do the tutorial, wait in the circle, then play">From the welcome</button>
   <button id="again">↺ Restart</button>
   <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary" selected>Primary</option><option value="poster">Poster</option><option value="moma">Rainbow</option><option value="pastel">Pastel</option><option value="grey">Grey scale</option></select></label>
@@ -272,6 +273,7 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound 
 $('snd').addEventListener('click',()=>{try{if(window.SND){if(sound){SND.unlock();window.__setMute&&window.__setMute(false)}else window.__setMute&&window.__setMute(true)}}catch(e){}});
 function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause';b.classList.toggle('playing',started&&!ended&&!paused);const want=journey&&!started?jArrived():N;b.classList.toggle('ended',!!ended||(started&&paused)||(!started&&(paused||want===0)));if(!started&&want&&bandSync.n!==want){bandSync.n=want;SND.band.preview(want)}if(started&&bandSync.n){bandSync.n=0;SND.band.preview(0)}}
 $('again').onclick=newGame;
+window.__passMode=$('passm').value;$('passm').onchange=e=>{window.__passMode=e.target.value};
 $('journey').classList.toggle('on',journey);
 $('journey').onclick=()=>{journey=!journey;$('journey').classList.toggle('on',journey);if(journey&&!sound)$('snd').click();setPlay(true);newGame();
  if(journey)caption('From the welcome. Phones arrive one by one; each opens the cover, does the tutorial, and joins the circle.','turn the sound on to hear the band build up')};

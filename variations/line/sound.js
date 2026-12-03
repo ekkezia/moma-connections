@@ -415,8 +415,32 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
  // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
  function duet(kind,si,ci){if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
+ // Three ways to sound a pass (window.__passMode or ?pass=…, while we choose):
+ //  'duet'   – question and answer: the passer's instrument asks, the receiver's answers (the first version)
+ //  'chords' – two chords of the progression, one per phone: the passer plays the chord the line leaves, the receiver the chord it arrives on
+ //  'unison' – one short melody both instruments play together (each phone the same notes, in its own register), with an echo
+ const passMode=()=>window.__passMode||qs.get('pass')||'duet';
+ let ECHO=null;
+ function echoBus(){if(ECHO)return ECHO;const d=A.createDelay(1),fb=A.createGain(),lp=A.createBiquadFilter(),wet=A.createGain();ECHO=A.createGain();
+  d.delayTime.value=.27;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=2400;wet.gain.value=.55;
+  ECHO.connect(FX);ECHO.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(FX);return ECHO}
+ function seeded(n){let x=(n*2654435761)>>>0;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+ function passChords(kind,role,c,bl,t){const v=DUET;
+  if(role==='drums'){if(kind==='call'){hit('kick-1',t,.1*v/DRUMS*.5,{f:500});brushTap(t,.18*v/DRUMS*.5,{body:.6,dec:.1})}else{hit('ride-pp',t,.1*v/DRUMS*.5,{f:7000,cut:.8});tom(118,t,.2*v/DRUMS*.5,0)}return}
+  const [inst,lo,hi,vol,lp]=REG[role]||REG.piano,tones=[...c.v].map(m=>fold(m,lo,hi)).sort((a,b)=>a-b),dur=kind==='call'?bl*1.1:bl*2.2;
+  if(role==='bass'){note(inst,fold(c.root,lo,hi),t,vol,{dur:bl*.9,lp});note(inst,fold(c.root+7,lo,hi),t+bl,vol*.8,{dur:dur*.6,lp});return}
+  if(role==='sax'){tones.forEach((m,i)=>note(inst,m,t+i*bl*.18,vol*(.8+i*.07),{dur:i===3?dur:bl*.2,atk:.03,rel:.2,lp}));return} // a horn can't play a chord: it sings it, quickly
+  const roll=role==='vibes'||role==='marimba'?.05:.012;tones.forEach((m,i)=>note(inst,m,t+i*roll,vol*.8,{dur,rel:.5,lp}));note(inst,tones[0]-12,t,vol*.5,{dur,rel:.5,lp})}
+ function passUnison(kind,role,ci,bl,t){const r=seeded(ci*7+3),c=chord(ci),scale=[...c.v,c.v[0]+12,c.v[1]+12].sort((a,b)=>a-b),len=5;
+  let j=r()*3|0;const mel=[];for(let i=0;i<len;i++){mel.push(scale[j]);j=Math.max(0,Math.min(scale.length-1,j+(r()<.55?1:-1)*(r()<.3?2:1)))} // the same notes on both phones (the seed is the chord the line arrives on)
+  mel[len-1]=scale[r()<.5?0:2];const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl,E=echoBus();bus=E;
+  try{if(role==='drums'){mel.forEach((m,i)=>tom(90+(m-scale[0])*4,at(i),.18*DUET/DRUMS*.5,(i%2?.2:-.2)));return}
+   const [inst,lo,hi,vol,lp]=REG[role]||REG.piano,base=fold(mel[0],lo,hi)-mel[0];
+   mel.forEach((m,i)=>{const last=i===len-1;note(inst,m+base,at(i),vol*(i%2?.8:1),{dur:last?bl*1.5:bl*.45,atk:role==='sax'?.035:.008,rel:last?.4:.06,lp})})}finally{bus=FX}}
  function duetIn(kind,si,cix){const role=si!=null?ROLES[si%ROLES.length]:seat().role,bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
-  const ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci);
+  const ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci),mode=passMode();
+  if(mode==='chords')return passChords(kind,role,c,bl,kind==='answer'?A.currentTime+bl*.4:A.currentTime+.02);
+  if(mode==='unison')return passUnison(kind,role,kind==='call'?ci+1:ci,bl,A.currentTime+.02); // the passer plays over the chord the line is moving to, so both phones play the same notes
   const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl; // swung eighths
   if(role==='drums'){ // the drummer talks with the drums: brushes, then toms
    const v=DUET*1.6/DRUMS*.5; // the drummer's duet stands out from the drum groove
