@@ -1,0 +1,135 @@
+// Onboarding for phones: you learn each gesture by doing it, on a practice paper, then shake to begin on a fresh canvas.
+// Self-contained: it only needs the page's Start button (#start) and, for sound, window.SND.unlock().
+(()=>{
+const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('classic'))return;
+const sheet=document.getElementById('sheet'),startBtn=document.getElementById('start');if(!sheet||!startBtn)return;
+// ---------- elements ----------
+const css=document.createElement('style');css.textContent=`
+#ob{position:fixed;inset:0;z-index:12;background:#e9dfca;touch-action:none}
+#ob canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ob button{position:absolute;font:600 16px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;background:rgba(255,252,244,.5);border:1.5px solid rgba(20,18,16,.55);min-height:44px;min-width:64px;padding:0 16px;cursor:pointer;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}
+#ob button:focus-visible{outline:3px solid #1d4aa6;outline-offset:2px}
+#obSkip{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#obNext{right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#obMore{right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);border:0!important;background:transparent!important;font-weight:400!important;font-size:14px!important;opacity:.6;min-width:44px!important}
+#obReload{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);border:0!important;background:transparent!important;min-width:44px!important;padding:0!important;opacity:.55}
+#obReload svg{width:22px;height:22px;fill:none;stroke:#141210;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#obLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.appendChild(css);
+const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><button id="obReload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button><button id="obMore" type="button" aria-label="Settings and credits">settings</button><button id="obSkip" type="button">Skip</button><button id="obNext" type="button">Next</button>';
+document.body.appendChild(ob);const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive');
+// ---------- a boiling, hand-drawn line ----------
+const N=x=>{const i=Math.floor(x),f=x-i,h=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s)},u=f*f*(3-2*f);return h(i)*(1-u)+h(i+1)*u};
+let BO=0;const jit=(seed,amp)=>(N(seed+BO*17.3)-.5)*2*amp,INK='#141210',PAL=['#d0281c','#f3c21f','#1d4aa6','#2e8b4a','#141210'],KINDS=['circle','triangle','eye'];
+function wline(pts,o={}){const{amp=1.4,seed=1,w=3,col=INK,close=false}=o;g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();let k=0;const P=close?[...pts,pts[0]]:pts;
+ for(let i=0;i<P.length-1;i++){const[x0,y0]=P[i],[x1,y1]=P[i+1],L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/8));for(let j=i?1:0;j<=n;j++){const u=j/n,x=x0+(x1-x0)*u+jit(seed+k*.37,amp),y=y0+(y1-y0)*u+jit(seed+50+k*.37,amp);k++;k>1?g.lineTo(x,y):g.moveTo(x,y)}}g.stroke()}
+function rrect(w,h,r){const p=[];[[w/2-r,-h/2+r,-90],[w/2-r,h/2-r,0],[-w/2+r,h/2-r,90],[-w/2+r,-h/2+r,180]].forEach(([cx,cy,a0])=>{for(let a=0;a<=90;a+=30){const t=(a0+a)*Math.PI/180;p.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}});return p}
+function phone(cx,cy,s,rot,seed,col){g.save();g.translate(cx,cy);g.rotate(rot);g.fillStyle='rgba(255,252,244,.6)';g.beginPath();rrect(34*s,62*s,7*s).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();
+ wline(rrect(34*s,62*s,7*s),{close:true,seed,w:2.6*s,amp:1.1*s,col});wline([[-5*s,-25*s],[5*s,-25*s]],{seed:seed+7,w:2.2*s,amp:.6*s,col});g.restore()}
+function marks(cx,cy,s,seed){[-1,1].forEach(d=>{for(let k=0;k<2;k++){const x=cx+d*(28+k*9)*s;wline([[x,cy-(12-k*4)*s],[x+d*3*s,cy],[x,cy+(12-k*4)*s]],{seed:seed+k+d*3,w:2*s,amp:.9*s})}})}
+function shape(kind,x,y,r,col,seed,still){if(!(r>1.5))return;const j=still?()=>0:jit;g.save();g.translate(x+j(seed,.8),y+j(seed+1,.8));g.fillStyle=col;
+ if(kind==='star'){g.strokeStyle=col;g.lineWidth=Math.max(2,r*.14);g.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}}
+ else if(kind==='crescent'){g.beginPath();g.arc(0,0,r,0,7);g.arc(r*.42,-r*.12,r*.85,0,7,true);g.fill('evenodd')}
+ else if(kind==='triangle'){g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill()}
+ else if(kind==='eye'){g.fillStyle='#f7f1e4';g.strokeStyle=INK;g.lineWidth=Math.max(1.5,r*.12);g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();g.fillStyle=col;g.beginPath();g.arc(0,0,r*.36,0,7);g.fill();g.fillStyle=INK;g.beginPath();g.arc(0,0,r*.14,0,7);g.fill()}
+ else{g.beginPath();g.arc(0,0,r*.8,0,7);g.fill()}g.restore()}
+function arrow(x0,y,x1,s,seed){const P=[];for(let u=0;u<=1;u+=.1)P.push([x0+(x1-x0-10*s)*u,y+Math.sin(u*Math.PI*2)*7*s*(1-u)]);wline(P,{w:5*s,amp:.9*s,seed});
+ g.fillStyle=INK;g.beginPath();g.moveTo(x1+4*s,y);g.lineTo(x1-14*s,y-11*s);g.lineTo(x1-10*s,y);g.lineTo(x1-14*s,y+11*s);g.closePath();g.fill();g.fillStyle=PAL[0];g.beginPath();g.arc(x0,y,6*s,0,7);g.fill()}
+function txt(str,x,y,size,o={}){const{weight=800,seed=3,align='center',alpha=1}=o;g.save();g.globalAlpha=alpha;g.translate(x+jit(seed,.7),y+jit(seed+9,.7));g.rotate(jit(seed+3,.012));g.font=`${weight} ${size}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';g.fillStyle=INK;g.fillText(str,0,0);g.restore()}
+const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+// ---------- the practice paper: what you draw while learning stays until you begin ----------
+const paper=document.createElement('canvas'),pg=paper.getContext('2d');let W=0,H=0,D=1;
+function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHeight;cv.width=W*D;cv.height=H*D;const old=paper.width?paper:null,keep=old&&document.createElement('canvas');if(keep){keep.width=old.width;keep.height=old.height;keep.getContext('2d').drawImage(old,0,0)}
+ paper.width=W*D;paper.height=H*D;if(keep)pg.drawImage(keep,0,0,paper.width,paper.height);if(!brush.x){brush.x=W/2;brush.y=H*.5}}
+const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let mat=0,drawn=0,lastP=null;
+// ---------- the lobby: phones see each other as soon as the page opens (before the game starts) ----------
+// Everyone computes the same wandering lines from the shared clock, so a line that leaves one phone enters the next at the same height.
+let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random().toString(36).slice(2,8),t:Date.now()};
+(async()=>{try{if(!window.supabase)await window.sbReady;if(!window.supabase||!window.__sb)return;const room=(qs.get('room')||(document.getElementById('room')||{}).value||'miro');
+ lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby-'+room,{config:{presence:{key:meInfo.id}}});
+ lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);if(i>=0){LN=ids.length;LME=i;liveRow=true}});
+ lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
+function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
+// ---------- steps: each one is passed by doing the gesture (or with Next) ----------
+const STEPS=[{k:'wake',say:'What you draw travels. What others draw finds you. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake for a new shape'},{k:'flip',say:'Flip it face down to stamp'},{k:'begin',say:'Shake to begin'}];
+let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
+const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
+function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
+function go(n){if(done)return;if(n>4){begin();return}step=n;stepT=performance.now();flash=performance.now();if(step===1){drawn=0}announce();if(navigator.vibrate&&n>1)try{navigator.vibrate(25)}catch(e){}}
+async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}catch(e){}
+ try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).catch(()=>{})}catch(e){}
+ try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>0)))}catch(e){}
+ go(1)}
+function begin(){if(done)return;done=true; /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
+ if(navigator.vibrate)try{navigator.vibrate([40,40,80])}catch(e){}ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
+function shook(){if(step===0)return;const now=performance.now();if(step===4&&now-stepT>700){begin();return}
+ mat++;flash=performance.now();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}try{window.SND&&window.SND.shape(40,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
+ if(step===2)go(3)}
+function flipped(){if(step===0||step===4)return;const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}try{window.SND&&window.SND.shape(r*2,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
+ if(step===3)go(4)}
+function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%3],col=PAL[mat%5];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
+ if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
+ else if(kind==='crescent'){c.beginPath();c.arc(0,0,r,0,7);c.arc(r*.42,-r*.12,r*.85,0,7,true);c.fill('evenodd')}
+ else if(kind==='triangle'){c.beginPath();c.moveTo(0,-r);c.lineTo(r*.95,r*.75);c.lineTo(-r*.95,r*.75);c.closePath();c.fill()}
+ else if(kind==='eye'){c.fillStyle='#f7f1e4';c.strokeStyle=INK;c.lineWidth=Math.max(1.5,r*.12);c.beginPath();c.moveTo(-r,0);c.quadraticCurveTo(0,-r*.95,r,0);c.quadraticCurveTo(0,r*.95,-r,0);c.fill();c.stroke();c.fillStyle=col;c.beginPath();c.arc(0,0,r*.36,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(0,0,r*.14,0,7);c.fill()}
+ else{c.beginPath();c.arc(0,0,r*.8,0,7);c.fill()}c.restore()}
+
+// ---------- sensors (and keys, for a laptop: arrows tilt, space shakes, S spins) ----------
+let lastShake=0,spinCount=0,lastSpin=0;
+function onMotion(e){const now=performance.now(),a=e.acceleration,gg=e.accelerationIncludingGravity||{};const m=a&&a.x!=null?Math.hypot(a.x,a.y,a.z):Math.abs(Math.hypot(gg.x||0,gg.y||0,gg.z||0)-9.81);
+ const gz=gg.z;if(gz!=null){if(!upS&&Math.abs(gz)>8)upS=Math.sign(gz);if(upS){const up=gz*upS;if(up<6.5&&!fS&&!fD)fS=now;if(up<-6&&!fD&&fS){fD=true;if(now-fS<900){blockS=now+800;clearTimeout(pend);flipped()}}if(up>7.5){fS=0;fD=false}}}
+ if(m>15&&now-lastShake>850&&now>blockS){lastShake=now;clearTimeout(pend);pend=setTimeout(()=>{if(!fS&&performance.now()>blockS)shook()},260)}}
+let upS=0,fS=0,fD=false,blockS=0,pend=0;
+function onOri(e){if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))}
+function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}else if(e.key==='s'||e.key==='S'||e.key==='f'||e.key==='F'){e.stopPropagation();flipped()}}
+function onKeyUp(e){keys[e.key]=0}
+addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOri);addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
+cv.addEventListener('pointerdown',()=>{if(step===0)wake()});
+next.onclick=()=>{if(step===0)wake();else go(step+1)};
+skip.onclick=()=>{try{window.SND&&window.SND.unlock()}catch(e){}begin()};
+ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('reload');if(r)r.click();else location.reload()};
+ob.querySelector('#obMore').onclick=()=>{done=true;cancelAnimationFrame(raf);ob.remove()}; // falls back to the full start sheet (room, sensitivity, credits)
+// ---------- drawing ----------
+function move(){if(step===0)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
+ brush.vx=(brush.vx+tx*.55)*.9;brush.vy=(brush.vy+ty*.55)*.9;const sp=Math.hypot(brush.vx,brush.vy);
+ const nx=Math.max(14,Math.min(W-14,brush.x+brush.vx)),ny=Math.max(110,Math.min(H-150,brush.y+brush.vy));
+ if(sp>.35){pg.save();pg.setTransform(D,0,0,D,0,0);pg.strokeStyle=INK;pg.lineWidth=3.2;pg.lineCap='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=Math.hypot(nx-brush.x,ny-brush.y)}
+ if(nx===14||nx===W-14)brush.vx*=-.3;if(ny===110||ny===H-150)brush.vy*=-.3;brush.x=nx;brush.y=ny;
+ if(step===1&&drawn>Math.min(W,H)*.9)go(2)}
+function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getComputedStyle(ob).paddingTop)||0)+58*s,gap=34*s;
+ wline([[cx-gap*1.5,y],[cx+gap*1.5,y]],{seed:400,w:1.6*s,amp:.8*s,col:'rgba(20,18,16,.35)'});
+ for(let i=1;i<=n;i++){const x=cx+(i-2.5)*gap,r=(i===cur?8:5.5)*s;g.beginPath();g.arc(x+jit(410+i,.5),y+jit(420+i,.5),r,0,7);g.fillStyle=i<cur?INK:'#f1e8d6';g.fill();g.lineWidth=2*s;g.strokeStyle=INK;g.stroke();
+  if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
+function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
+ if(step===0){// overview, not a lesson: everyone's line sets off from their own phone and wanders through the others'
+  const NP=LN,ME=LME,T=16,tt=(Date.now()/1000)%T,C5=['#d0281c','#141210','#f3c21f','#1d4aa6','#2e8b4a'],K4=['dot','triangle','star','crescent'],COL=[...Array(NP)].map((_,i)=>C5[i%5]),KD=[...Array(NP)].map((_,i)=>K4[i%4]),DIR=[...Array(NP)].map((_,i)=>i<NP/2?1:-1),SPD=[...Array(NP)].map((_,i)=>.24+.03*((i*7)%4)),top=130*s,bot=H-310*s;
+  const refl=x=>{const m=((x%(2*NP))+2*NP)%(2*NP);return m<NP?m:2*NP-m},gx=(i,q)=>refl(i+.5+DIR[i]*SPD[i]*q),gy=(i,q)=>.5+.4*(N(q*.55+i*31.7)-.5)*1.8;
+  const fade=tt>T-1.2?(T-tt)/1.2:1,gap=8*s,mw=Math.min(46*s,(W-36*s)/NP-gap),mh=mw*84/46,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-150*s-mh;g.globalAlpha=a*fade;
+  for(let i=0;i<NP;i++){// on my screen: only the stretches that pass through my phone
+   let seg=[],k=0;for(let q=0;q<=tt;q+=.06){const X=gx(i,q);if(X>=ME&&X<=ME+1)seg.push([(X-ME)*W,top+(bot-top)*gy(i,q)]);else if(seg.length){if(seg.length>1)wline(seg,{seed:500+i*20+k++,w:(i===ME?3.6:3)*s,amp:.8*s,col:COL[i]});seg=[]}}
+   if(seg.length>1)wline(seg,{seed:500+i*20+k,w:(i===ME?3.6:3)*s,amp:.8*s,col:COL[i]});
+   // each person's shape, dropped along their line and signed with their number
+   for(let q=.45+i*.35;q<=tt;q+=2.3){const X=gx(i,q);if(X<ME+.06||X>ME+.94)continue;const px=(X-ME)*W,py=top+(bot-top)*gy(i,q)-24*s;shape(KD[i],px,py,14*s*ease((tt-q)*5),COL[i],540+i*9+q);txt(i===ME?'you':'#'+(i+1),px+22*s,py-14*s,13*s,{weight:600,seed:560+i,align:'left',alpha:.75})}
+   const X=gx(i,tt);if(X>=ME&&X<=ME+1){const hx=(X-ME)*W,hy=top+(bot-top)*gy(i,tt);g.strokeStyle=COL[i];g.lineWidth=2;g.beginPath();g.arc(hx,hy,9+Math.sin(t*5)*2,0,7);g.stroke();txt(i===ME?'you':'#'+(i+1),hx+16*s,hy+16*s,14*s,{weight:800,seed:580+i,align:'left'})}}
+  // the row of phones, small: the same lines seen from above
+  for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/34,0,600+i*7,i===ME?INK:'rgba(20,18,16,.4)');txt(i===ME?'you':'#'+(i+1),x,my+mh+14*s,13*s,{weight:600,seed:620+i,alpha:i===ME?1:.6})}
+  for(let i=0;i<NP;i++){const Q=[];for(let q=0;q<=tt;q+=.08){const X=gx(i,q),c=Math.min(NP-1,Math.floor(X)),f=X-c;Q.push([mx0+c*(mw+gap)+f*mw,my+8*s+(mh-16*s)*gy(i,q)])}if(Q.length>1)wline(Q,{seed:640+i,w:1.6*s,amp:.3*s,col:COL[i]})}
+  g.globalAlpha=a;txt('Pass the line',cx,84*s,34*s,{seed:5});txt('What you draw travels.',cx,H-122*s,19*s,{weight:600,seed:660});txt("What others draw finds you.",cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
+ else if(step===1){const u=ph,X=cx-70*s+140*s*u;wline([...Array(Math.max(2,Math.round(24*u)+1))].map((_,i)=>{const v=i/24;return[cx-70*s+140*s*v,gy+34*s+Math.sin(v*8)*9*s]}),{seed:10,w:3*s,amp:.9*s});phone(X,gy-6*s,s*.95,Math.cos(u*8)*.4,30);txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
+ else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%3],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
+ else if(step===3){const c=Math.cos(t*3.2),pX=cx-30*s;g.save();g.translate(pX,gy);g.scale(1,Math.max(.06,Math.abs(c)));phone(0,0,s*1.05,0,30,c<0?'rgba(20,18,16,.35)':undefined);g.restore();
+  wline([[pX-34*s,gy-48*s],[pX,gy-60*s],[pX+34*s,gy-48*s]],{seed:60,w:2.4*s,amp:.8*s});wline([[pX+26*s,gy-54*s],[pX+34*s,gy-48*s],[pX+28*s,gy-40*s]],{seed:61,w:2.4*s,amp:.8*s});
+  if(c<-.3)shape(KINDS[mat%3],cx+48*s,gy+10*s,17*s,PAL[mat%5],62);txt('Flip it face down to stamp',cx,gy+76*s,24*s,{seed:33})}
+ else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
+  txt('Later: roll the brush off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});
+  const y=H-210*s,p2=(t%1.6)/1.6,sh=p2<.45?Math.sin(p2*50)*6*s:0;phone(cx-128*s+sh,y,s*.85,p2<.45?Math.sin(p2*50)*.2:0,90);if(p2<.45)marks(cx-128*s+sh,y,s*.85,94);txt('Shake to begin',cx+22*s,y,34*s,{seed:72})}
+ g.restore()}
+let raf=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000;BO=reduce?0:Math.floor(t*9);if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
+ move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#eadfc8');G.addColorStop(.5,'#e3dccf');G.addColorStop(1,'#d9dcd8');g.fillStyle=G;g.fillRect(0,0,W,H);
+ g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
+ if(step>0){// the brush, wearing your shape
+  g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%3],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
+ if(liveRow&&window.__edges&&LN>1){window.__edges(g,W,H,LME+1,LN,1);g.save();g.globalAlpha=.45;g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('match your coloured edges with the phones beside you',W/2,H-34*s);g.restore()}
+ if(step>0)indicator(s,t);guide(s,t)}
+size();announce();addEventListener('resize',size);frame();
+})();
