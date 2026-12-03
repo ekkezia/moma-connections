@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pass the Line · simulation</title>
+<title>Take the Line · simulation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +26,7 @@ input[type=range]{accent-color:var(--ink);width:90px}
 </head>
 <body>
 <header>
- <div><h1>Pass the Line</h1><div class="sub">People sit in a circle with their phones flat; each phone is one panel of the same painting. One line goes around the circle. Only the phone with the line buzzes, glows and can paint. Anyone can end the game; then the phones are laid in a row and the painting is seen whole for the first time.</div></div>
+ <div><h1>Take the Line</h1><div class="sub">People sit in a circle with their phones flat; each phone is one panel of the same painting. One line goes around the circle. Only the phone with the line buzzes, glows and can paint. Anyone can end the game; then the phones are laid in a row and the painting is seen whole for the first time.</div></div>
  <div class="ctrl">
   <button id="play" class="on">❚❚ Pause</button>
   <button id="take">Take the line</button>
@@ -128,7 +128,7 @@ function layout(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidt
 let L0=null;
 function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;step(dt);
  const K=ended?Math.min(1,(now-ended)/2400):0;
- if(ended){const k=K;if(k>=1&&!finish.done){finish.done=1;caption(`<i>Pass the Line</i> — ${N} panels, one painting.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newPainting}}else finish.done=0;
+ if(ended){const k=K;if(k>=1&&!finish.done){finish.done=1;caption(`<i>Take the Line</i> — ${N} panels, one painting.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newPainting}}else finish.done=0;
  const f=L0=layout(),{bez}=f;x.clearRect(0,0,f.W,f.H);
  if(K<1&&N>1){x.save();x.globalAlpha=1-K;x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([6,8]);x.lineDashOffset=now/50;x.beginPath();x.arc(f.cx,f.cy,f.R,0,7);x.stroke();x.setLineDash([]);
   x.fillStyle='rgba(20,18,16,.4)';x.font='500 14px "Fira Sans Condensed"';x.textAlign='center';x.font='500 13px "Fira Sans Condensed"';x.fillText('↻ the line goes around',f.cx,f.cy+4);x.restore()}

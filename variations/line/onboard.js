@@ -110,7 +110,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   // the row of phones, small: the same single line seen from above, going round
   for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/34,0,600+i*7,i===ME?INK:'rgba(20,18,16,.4)');if(i===ME)txt('you',x,my+mh+14*s,13*s,{weight:600,seed:620})}
   {let Q=[],pX=-1,k=0;for(let q=0;q<=tt;q+=.08){const X=gx(q);if(pX>X){if(Q.length>1)wline(Q,{seed:640+k++,w:1.6*s,amp:.3*s});Q=[]}const c=Math.min(NP-1,Math.floor(X)),f=X-c;Q.push([mx0+c*(mw+gap)+f*mw,my+8*s+(mh-16*s)*gy(q)]);pX=X}if(Q.length>1)wline(Q,{seed:640+k,w:1.6*s,amp:.3*s})}
-  g.globalAlpha=a;txt('Pass the line',cx,84*s,34*s,{seed:5});txt('One line travels from phone to phone.',cx,H-122*s,19*s,{weight:600,seed:660});txt('Bring each outline the shape it needs.',cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
+  g.globalAlpha=a;txt('Take the Line',cx,84*s,34*s,{seed:5});txt('One line travels from phone to phone.',cx,H-122*s,19*s,{weight:600,seed:660});txt('Bring each outline the shape it needs.',cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
  else if(step===1){// the real movement: the phone stays where it is, flat in the hand, and rocks; the line rolls toward the low side
   const A=Math.sin(t*1.3)*.5,Bt=Math.sin(t*.9)*.35,PS=s*1.7,px=cx,py=gy-14*s,sc=1-Math.abs(A)*.45,sv=1-Math.abs(Bt)*.3;
   const P=q=>[px-Math.cos(q*1.3)*15*PS*sc,py-Math.cos(q*.9)*26*PS*sv]; // where the line is: the integral of the tilt
