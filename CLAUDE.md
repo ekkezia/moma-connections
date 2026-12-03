@@ -22,7 +22,7 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   The game then uses `const SND=window.SND;`. **Don't paste sound code back into `index.html`**; call `SND.something()` and leave the sound itself to `sound.js`.
 - `sound.js` finds its recorded instruments (`variations/brush/samples/`) from its own location, so any page can load it with `<script src="../variations/line/sound.js"></script>`.
 - What the sound needs from the game, and where it gets it:
-  - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays.
+  - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays. The leader (first in `__lobby`) is always the drums; with the sounds being tried (`?try`, or `/sim`), everyone else gets an instrument at random for each game, the same shuffle on every phone (seeded by the leader's id; `/sim` sets `window.__bandSeed` in `newGame()`).
   - The `playing` and `ended` classes on `<body>` (already set by the game): the waiting band plays before the game, only the leader's drums play during it, and everything is silent after the end.
   - **One-line hooks. Please keep them when editing:**
     1. `onboard.js`, at the start of `go(n)`: `window.SND.step(n,step)`. Each tutorial step rings a triangle tuned to the band's current chord: two notes rising going forward, falling going back (`?steps=turnaround` brings back the old jazz turnaround).

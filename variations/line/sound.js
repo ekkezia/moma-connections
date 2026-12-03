@@ -341,7 +341,11 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   if(o.body){const b=A.createOscillator(),bg=A.createGain();b.frequency.value=185;bg.gain.setValueAtTime(vol*o.body,t);bg.gain.exponentialRampToValueAtTime(.0005,t+.05);b.connect(bg);bg.connect(D);b.start(t);b.stop(t+.06)}}
  const tomFill=(t,v)=>[[190,0],[150,BEAT/3],[118,2*BEAT/3],[95,BEAT]].forEach(([f,d],i)=>tom(f,t+d,v*(1-i*.08),.25-i*.17));
  // ---- who am I in the band ----
- function seat(){const L=window.__lobby||[],me=window.__me&&window.__me.id;let i=L.indexOf(me);if(i<0)i=0;return{i,n:Math.max(1,L.length,i+1),role:ROLES[i%ROLES.length],soft:i>=ROLES.length?.65:1}}
+ // who plays what: the leader (the first phone) is always the drums; everyone else gets an instrument at random for this game.
+ // Every phone works out the same shuffle (it is seeded by the leader's id, or by window.__bandSeed in the simulation), so no two phones double up.
+ function roleOf(i){if(i===0||!TRY)return ROLES[i%ROLES.length];const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const r=seeded(h||1),rest=ROLES.slice(1);for(let k=rest.length-1;k>0;k--){const j=r()*(k+1)|0;[rest[k],rest[j]]=[rest[j],rest[k]]}return rest[(i-1)%rest.length]}
+ function seat(){const L=window.__lobby||[],me=window.__me&&window.__me.id;let i=L.indexOf(me);if(i<0)i=0;return{i,n:Math.max(1,L.length,i+1),role:roleOf(i),soft:i>=ROLES.length?.65:1}}
  // ---- the parts: what each instrument plays on one beat (k counts beats since 1970, so every phone agrees) ----
  const PART={
   drums(k,t,c,nx,pos,bar,v){v*=.8;
@@ -376,7 +380,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   gameT=0;lastTick=0;heat=0;
   const want=on&&!game&&!ended&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);DRY.gain.setTargetAtTime(want?DRUMS:0,A.currentTime,want?.6:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2,A.currentTime,.05);if(!want){next=-1;return}
   const nowW=Date.now()/1000,k0=Math.floor(nowW/BEAT);if(next<k0)next=k0+1;
-  while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=chord(bar),nx=chord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[ROLES[r%ROLES.length]](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
+  while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=chord(bar),nx=chord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[roleOf(r)](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
  function bump(x){energy=Math.min(3,energy+x)}
  function start(){if(qs.has('screen')||qs.has('noband'))return;if(!ctx())return;if(A.state==='suspended')A.resume();on=true;if(!timer)timer=setInterval(tick,60)}
  // ---- the tutorial: a quick jazz turnaround (I–VI–ii–V–I) for every step; going on, the key rises (C, D, E, then F, the band's key);
@@ -467,7 +471,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // circle = a turn around a chord tone, triangle = a quick run up the chord, eye = a wink (the note above, then the note), star = a high sparkle.
  // 'big' (an outline filled) adds a short chord after it.
  function ornament(shape,si,cix,big){if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{ornIn(shape,si,cix,big)}finally{bus=null}}
- function ornIn(shape,si,cix,big){const role=voiceOf(si!=null?ROLES[si%ROLES.length]:seat().role),bl=gameT?60/curBpm:BEAT,t=A.currentTime+.02,ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():0,c=chord(ci),q=bl/4;
+ function ornIn(shape,si,cix,big){const role=voiceOf(si!=null?roleOf(si):seat().role),bl=gameT?60/curBpm:BEAT,t=A.currentTime+.02,ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():0,c=chord(ci),q=bl/4;
   if(role==='drums'){const v=DUET/DRUMS*.45;
    if(shape==='circle')for(let i=0;i<4;i++)brushTap(t+i*q,(.08+i*.02)*v,{dec:.05});
    else if(shape==='triangle')[150,118,95].forEach((f,i)=>tom(f,t+i*bl/3,.16*v,i*.2-.2));
@@ -483,7 +487,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   let tt=t;fig.forEach(([m,d],i)=>{note(inst,m,tt,v*(i===fig.length-1?1:.75),{...o,dur:d*.95});tt+=d});
   if(big&&role!=='sax'&&role!=='bass')tones.forEach((m,i)=>note(inst,m,tt+i*.01,v*.8,{dur:bl*.8,rel:.4,lp}));
   if(big&&(role==='sax'||role==='bass'))note(inst,tones[0],tt,v,{dur:bl*.8,rel:.3,lp})}
- function duetIn(kind,si,cix){const role=voiceOf(si!=null?ROLES[si%ROLES.length]:seat().role),bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
+ function duetIn(kind,si,cix){const role=voiceOf(si!=null?roleOf(si):seat().role),bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
   const ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci),mode=passMode();
   if(mode==='change')return passChange(kind,role,ci,bl,kind==='answer'?A.currentTime+bl*.5:A.currentTime+.02);
   if(mode==='chords')return passChords(kind,role,c,bl,kind==='answer'?A.currentTime+bl*.4:A.currentTime+.02);
@@ -501,7 +505,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
   if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
  }
- return{start,step,lobbyShake,seat,bump,duet,ornament,bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ return{start,step,lobbyShake,seat,roleOf,bump,duet,ornament,bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
 const wrap=(name,f)=>{const o=BASE[name];if(typeof o!=='function')return;BASE[name]=function(){try{f.apply(null,arguments)}catch(e){}return o.apply(BASE,arguments)}};
