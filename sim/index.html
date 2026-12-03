@@ -50,11 +50,28 @@ const an=s=>(s==='eye'?'an ':'a ')+s,cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pick=a=>a[Math.random()*a.length|0];
 let N=4,phones=[],holder=0,L=null,goal=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,started=false,lobbyT=0,T=0,mouse=null,sound=false,ac=null,conf=[];
 
-// ---------- sound: each shape has its own little figure ----------
-const SCALE=[220,261.63,293.66,329.63,392,440,523.25,587.33,659.25];
-function note(i,dur,type,vol,dly){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(dly||0);o.type=type||'triangle';o.frequency.value=SCALE[Math.max(0,Math.min(SCALE.length-1,i))];
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.08,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+(dur||.4));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+(dur||.4)+.05)}catch(e){}}
-function voice(shape,v){v=v||1;({circle:()=>[2,4,5,4,2].forEach((k,i)=>note(k,.3,'sine',.07*v,i*.08)),triangle:()=>[1,4,6].forEach((k,i)=>note(k,.5,'triangle',.07*v,i*.13)),eye:()=>{note(2,.3,'sawtooth',.03*v);note(5,.8,'sawtooth',.035*v,.3)},star:()=>[8,6,7,5,8,7].forEach((k,i)=>note(k,.25,'sine',.05*v,i*.06))})[shape]()}
+// ---------- sound: the game's own jazz band (the same recorded instruments), one voice per shape ----------
+const SAMPLES='https://ekkezia.github.io/moma-connections/variations/brush/samples/';
+const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}];let turnK=0;const chord=()=>CH[turnK%4];
+const INST={marimba:[3,6],vibraphone:[4,7],acoustic_bass:[1,3],electric_guitar_jazz:[2,5],tenor_sax:[3,5]},NAMES=['C','Eb','Gb','A'],BUF={};let M=null;
+function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();M=ac.createGain();M.gain.value=1.6;const c=ac.createDynamicsCompressor();M.connect(c);c.connect(ac.destination);
+  Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;fetch(`${SAMPLES}${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}catch(e){}}
+ if(ac&&ac.state==='suspended')ac.resume();return ac}
+// one recorded note, re-pitched from the nearest sample (a plain tone if the recordings could not be loaded)
+function smp(inst,m,dly,vol,dur){if(!sound||!ctx())return;const t=ac.currentTime+(dly||0),B=BUF[inst];let best=null,bd=99;if(B)for(const k in B){const d=Math.abs(k-m);if(d<bd){bd=d;best=+k}}
+ const g=ac.createGain();g.connect(M);
+ if(best==null){const o=ac.createOscillator();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+(dur||.5));o.connect(g);o.start(t);o.stop(t+(dur||.5)+.05);return}
+ const src=ac.createBufferSource();src.buffer=B[best];src.playbackRate.value=Math.pow(2,(m-best)/12);const d=dur||B[best].duration/src.playbackRate.value;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.018);g.gain.setTargetAtTime(0,t+d,.12);src.connect(g);src.start(t);src.stop(t+d+1.2)}
+// circle = marimba, triangle = jazz guitar, eye = tenor sax, star = vibraphone (the figures of the game)
+function voice(shape,v){v=v||1;const c=chord();({
+ circle:()=>{[0,1,2,1,0].forEach((k,i)=>smp('marimba',c.v[k],i*.075,(.4-i*.03)*v));smp('acoustic_bass',c.root-12,0,.45*v,.5)},
+ triangle:()=>{[0,2,3].forEach((k,i)=>smp('electric_guitar_jazz',c.v[k]-12,i*.13,(.34-i*.03)*v,1.4));smp('electric_guitar_jazz',c.v[0],.42,.22*v,1.6)},
+ eye:()=>{smp('tenor_sax',c.v[0]-12,0,.36*v,.3);smp('tenor_sax',c.v[2]-12,.3,.4*v,.95)},
+ star:()=>{for(let i=0;i<6;i++)smp('vibraphone',c.v[(i*3)%4]+12+(i%2?12:0),i*.06,(.26-i*.025)*v)}})[shape]()}
+function right(shape){const c=chord();voice(shape,1.35);smp('acoustic_bass',c.root-12,0,.5,.7);for(let i=0;i<8;i++)smp('marimba',c.v[(i*3)%4]+12,.95+i*.11+Math.random()*.06,.11-i*.01)}
+function buzz(){smp('acoustic_bass',34,0,.5,.25);smp('acoustic_bass',33,.16,.5,.35)}
+function fanfare(){const c=chord();c.v.forEach((n,i)=>{smp('vibraphone',n,i*.09,.3);smp('marimba',n+12,.5+i*.09,.2)});smp('acoustic_bass',c.root-12,0,.5,1.2)}
+function note(){} // (the old beeps are gone)
 
 // ---------- shapes ----------
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=o.lw||LW;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
@@ -89,21 +106,21 @@ const pending=t=>goal.list.find((o,k)=>k>=goal.ai&&o.t===t&&!o.filled); // the o
 function needed(){const all=[...new Set(phones.map((_,i)=>pending(i)).filter(Boolean).map(o=>o.shape))];return{act:active()?active().shape:null,all}}
 function pickNext(cur){const n=needed();if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(s=>s!==cur);return o.length?pick(o):pick(SHAPES.filter(s=>s!==cur))}
 function start(){started=true;phones.forEach(p=>p.buzz=.6);L.shape=pickNext(null);L.next=pickNext(L.shape);L.until=T+LIFE;arrive(0,PH/2,0);note(4,.5,'sine',.1)}
-function arrive(i,y,dir){holder=i;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
+function arrive(i,y,dir){holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
  const a=active();if(!a)return;caption(a.t===i?`The line is on #${i+1}'s phone. Its outline needs ${an(a.shape)}; the line carries ${an(L.shape)}.`:`The line is on #${i+1}'s phone, carrying ${an(L.shape)}. #${a.t+1} needs ${an(a.shape)} and asks for it out loud.`,'tilt to draw · shake to stamp · roll the line off an edge to pass it to the next person')}
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
 function rain(shape){for(let i=0;i<26;i++)conf.push({s:shape==='mix'?SHAPES[i%4]:shape,c:pick(COLS),x:Math.random()*PW,y:-20-Math.random()*PH*.6,vy:160+Math.random()*160,vx:(Math.random()-.5)*40,rot:Math.random()*6,vr:(Math.random()-.5)*3,r:9+Math.random()*9})}
 
-function fill(o){const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;voice(o.shape,1.3);rain(o.shape);
+function fill(o){const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;right(o.shape);rain(o.shape);
  while(active()&&active().filled)goal.ai++;
  if(goal.k>=goal.total||!active()){finish();return}
  const a=active();caption(`${cap1(o.shape)}! ${goal.k} of ${goal.total}. Every phone gets a rain of ${o.shape==='eye'?'eyes':o.shape+'s'}.`,`next: #${a.t+1} needs ${an(a.shape)}`);L.next=pickNext(L.shape);L.wp=null;L.exit=0}
-function wrong(o){const p=phones[o.t];p.buzz=1;p.msg=[`This needs ${an(o.shape)}`,`the line carries ${an(L.shape)}`];p.msgT=T+3;note(0,.25,'square',.05);note(0,.3,'square',.05,.16);L.willWrong=false;L.wp=null;
+function wrong(o){const p=phones[o.t];p.buzz=1;p.msg=[`This needs ${an(o.shape)}`,`the line carries ${an(L.shape)}`];p.msgT=T+3;buzz();L.willWrong=false;L.wp=null;
  caption(`Wrong shape. #${o.t+1}'s outline needs ${an(o.shape)}, but the line carries ${an(L.shape)}.`,'the phone buzzes and refuses the stamp')}
 function shake(){if(ended||!started)return;const o=pending(holder);
  if(o&&Math.hypot(o.x-L.x,o.y-L.y)<o.r*1.3){o.shape===L.shape?fill(o):wrong(o);return}
  stamp(phones[holder].g,{shape:L.shape,color:L.col,r:18+Math.random()*16,x:L.x,y:L.y,rot:(Math.random()-.5)*.8});L.col=pick(COLS.filter(c=>c!==L.col));voice(L.shape,.7)}
-function finish(){ended=performance.now();rain('mix');rain('mix');[0,4,7].forEach((k,i)=>note(k,1.3,'sine',.09,i*.05));caption('<b>We drew the line!</b> Every outline is filled.','now everyone puts their phones side by side…')}
+function finish(){ended=performance.now();rain('mix');rain('mix');fanfare();caption('<b>We drew the line!</b> Every outline is filled.','now everyone puts their phones side by side…')}
 
 // ---------- the line moves ----------
 function step(dt){if(ended||state==='pause')return;const sdt=dt*speed;T+=sdt;
@@ -203,7 +220,7 @@ $('play').onclick=()=>setPlay(state==='pause');
 $('take').onclick=()=>{manual=!manual;$('take').classList.toggle('on',manual);setPlay(true);
  caption(manual?'You have the line. Move the mouse over the phone that has the line to tilt it; click to shake (stamp). Roll it off the left or right edge to pass it on.':'Playing by itself.','')};
 $('hide').onclick=()=>{hideOthers=!hideOthers;$('hide').classList.toggle('on',hideOthers)};
-$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').classList.toggle('on',sound);if(sound)note(4,.4,'sine',.08)};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').classList.toggle('on',sound);if(sound){ctx();setTimeout(()=>voice('circle',.8),700)}};
 $('again').onclick=newGame;
 $('n').oninput=e=>{$('nV').textContent=e.target.value;newGame()};
 $('sp').oninput=e=>{speed=+e.target.value;$('spV').textContent=speed+'×'};
