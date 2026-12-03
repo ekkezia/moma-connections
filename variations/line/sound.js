@@ -199,7 +199,9 @@ const SND_CHUNGHWA=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=nu
 // which sound: the tape-treated acoustic combo (default), or ?sound=chunghwa for the field-recording version
 const SND_OLD=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLine=null,lastNote=0;
  const CH=[{n:'Gm9',root:43,v:[70,74,77,81]},{n:'C13',root:48,v:[70,76,81,86]},{n:'Fmaj9',root:41,v:[69,72,76,79]},{n:'Dm9',root:50,v:[65,69,72,76]}];
- const chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a);
+ // the chord for every effect (the line's notes, right, wrong, the spiral): the one the band's song is on right now, so effects and band agree;
+ // the old four chords only if the band isn't there
+ const chord0=k=>CH[((k%4)+4)%4],chord=k=>{try{const c=window.SND&&window.SND.band&&window.SND.band.chordNow&&window.SND.band.chordNow();if(c&&c.v&&c.v.length>=4&&isFinite(c.root))return c}catch(e){}return chord0(k)},J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a);
  const INST={marimba:[3,6],vibraphone:[4,7],acoustic_grand_piano:[4,7],acoustic_bass:[1,3],electric_guitar_jazz:[2,5],tenor_sax:[3,5]};
  const NAMES=['C','Eb','Gb','A'],BUF={},REV={};
  function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-20;c.knee.value=18;c.ratio.value=2.5;M=A.createGain();M.gain.value=window.__muted?0:2.4;
@@ -328,7 +330,8 @@ const BAND=(()=>{
  const TRY=!qs.has('old'); // the current sound (song changes, chord per move, hall and echo, chimes, random band). ?old brings back the earlier one // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
 let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
- const PURE=!qs.has('sfx'); // only the band: a fixed quartet (drums, bass, piano, vibraphone) playing an arrangement, no sound effects
+ const PURE=!qs.has('fullband'); // the band's arrangement: a fixed quartet (drums, bass, piano, vibraphone) at a steady tempo (?fullband: the earlier random seven-piece band, tempo building)
+ const SFX=!qs.has('nosfx'); // the sound effects (stamps, passes, the line, tutorial steps, shakes) are back on, over the quartet; ?nosfx: the band alone
  const QUARTET=['drums','bass','piano','vibes'];
  const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}]; // Gm9 C13 Fmaj9 Dm9, as in the game
  const INST={acoustic_bass:[1,3],acoustic_grand_piano:[3,6],tenor_sax:[2,5],electric_guitar_jazz:[2,5],vibraphone:[4,7],marimba:[3,6]},NAMES=['C','Eb','Gb','A'];
@@ -563,8 +566,8 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // ---- a shake in the circle: your instrument answers with a little fill; the leader's shake that starts the game is a count-off ----
  function lobbyShake(starts){if(!ctx())return;bus=FX;try{shakeIn(starts)}finally{bus=null}}
  function shakeIn(starts){const nowP=performance.now();if(nowP-lastShake<700&&!starts)return;lastShake=nowP;if(A.state==='suspended')A.resume();
-  const t=A.currentTime+.02,bar=Math.floor(nowS()/BEAT/4),c=chord(bar),S=seat();
-  if(starts){tomFill(t,.3);hit('kick-1',t+BEAT*4/3,.2,{f:700});hit('ride-pp',t+BEAT*4/3,.16,{f:7000});const F=CH[2];note('acoustic_bass',F.root,t+BEAT*4/3,.45,{dur:1.6,lp:1300});F.v.forEach((m,i)=>note('acoustic_grand_piano',m,t+BEAT*4/3+i*.01,.13,{dur:1.6,rel:.5,lp:2800}));note('vibraphone',F.v[3]+12,t+BEAT*4/3+.05,.08,{dur:1.6,lp:5000});return}
+  const t=A.currentTime+.02,bar=Math.floor(nowS()/BEAT/4),c=hchord(bar),S=seat(); // the chord the band is on
+  if(starts){tomFill(t,.3);hit('kick-1',t+BEAT*4/3,.2,{f:700});hit('ride-pp',t+BEAT*4/3,.16,{f:7000});const F=hchord(0);note('acoustic_bass',F.root,t+BEAT*4/3,.45,{dur:1.6,lp:1300});F.v.forEach((m,i)=>note('acoustic_grand_piano',m,t+BEAT*4/3+i*.01,.13,{dur:1.6,rel:.5,lp:2800}));note('vibraphone',F.v[3]+12,t+BEAT*4/3+.05,.08,{dur:1.6,lp:5000});return}
   switch(S.role){
    case'drums':tomFill(t,.24);break;
    case'bass':[0,4,7,10].forEach((d,i)=>note('acoustic_bass',c.root+d,t+i*.09,.38-i*.04,{dur:.2,lp:1400}));break;
@@ -610,7 +613,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
  // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
  const feel=(t,p)=>{if(!window.__haptic||window.__sim)return;setTimeout(()=>{try{window.__haptic(p)}catch(e){}},Math.max(0,(t-A.currentTime)*1000))};
- function duet(kind,si,ci){if(PURE)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
+ function duet(kind,si,ci){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
  // Three ways to sound a pass (window.__passMode or ?pass=…, while we choose):
  //  'duet'   – question and answer: the passer's instrument asks, the receiver's answers (the first version)
  //  'chords' – two chords of the progression, one per phone: the passer plays the chord the line leaves, the receiver the chord it arrives on
@@ -649,7 +652,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // a stamp is an ornament over the chord we're on: small, quick, on the stamper's own instrument. The shape picks the figure:
  // circle = a turn around a chord tone, triangle = a quick run up the chord, eye = a wink (the note above, then the note), star = a high sparkle.
  // 'big' (an outline filled) adds a short chord after it.
- function ornament(shape,si,cix,big){if(PURE)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{ornIn(shape,si,cix,big)}finally{bus=null}}
+ function ornament(shape,si,cix,big){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{ornIn(shape,si,cix,big)}finally{bus=null}}
  function ornIn(shape,si,cix,big){const IT=INTIME()&&clock0!=null,Q=IT?nextEighth(nowS()):null,role=voiceOf(si!=null?roleOf(si):seat().role),bl=IT?Q.len:gameT?60/curBpm:BEAT,t=IT?toA(Q.w):A.currentTime+.02,ci=IT?Math.floor(Q.beat/4):cix!=null?cix:TRY?hk++:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():0,c=hchord(ci),q=bl/4;
   if(role==='drums'){const v=DUET/DRUMS*.45;
    if(shape==='circle')for(let i=0;i<4;i++)brushTap(t+i*q,(.08+i*.02)*v,{dec:.05});
@@ -686,7 +689,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
   if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
  }
- return{pure:PURE,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ return{pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 function PURE_MODE(){return BAND.pure}
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
