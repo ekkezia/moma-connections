@@ -19,10 +19,11 @@ button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 #row{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:flex-start;padding:12px 16px 8px}
 .ph{display:flex;flex-direction:column;align-items:center;gap:6px}
-.frame{position:relative;border-radius:30px;background:#1c1a18;padding:9px;box-shadow:0 8px 22px rgba(40,25,10,.25);outline:3px solid transparent;outline-offset:3px;cursor:pointer}
+.frame{transition:transform .12s ease-out;will-change:transform;position:relative;border-radius:30px;background:#1c1a18;padding:9px;box-shadow:0 8px 22px rgba(40,25,10,.25);outline:3px solid transparent;outline-offset:3px;cursor:pointer}
 .ph.sel .frame{outline-color:var(--red)}
 .clip{overflow:hidden;border-radius:22px;background:#e9dfca}
 .clip iframe{display:block;border:0;width:390px;height:844px;transform-origin:0 0}
+@keyframes shk{0%,100%{translate:0 0}20%{translate:-7px 0}40%{translate:7px 0}60%{translate:-5px 0}80%{translate:5px 0}}.frame.shk{animation:shk .28s}
 .tag{font-size:14px;font-weight:600;color:var(--mute)}.ph.sel .tag{color:var(--ink)}
 .pad{display:flex;align-items:center;gap:12px;justify-content:center}
 .joy{position:relative;width:86px;height:86px;border-radius:50%;background:var(--panel);border:1.5px solid var(--line);touch-action:none;cursor:grab}.joy:active{cursor:grabbing}.joy i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--ink);pointer-events:none}.joy::before{content:'';position:absolute;inset:50% 12px auto 12px;height:1px;background:var(--line)}.joy::after{content:'';position:absolute;inset:12px auto 12px 50%;width:1px;background:var(--line)}
@@ -36,7 +37,7 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px soli
 <body>
 <header>
  <div><h1>Take the Line · full interface</h1>
- <div class="sub">The real game, running in several phones at once: cover, tutorial, waiting room, the game and the ending. Click a phone to hold it (red outline). Drag the joystick under it to tilt it and press Shake to shake it (or use the arrow keys and <kbd>Space</kbd>); in the tutorial, click the right or left side of the phone to go on or back. The first phone to join is the leader and starts the game with a shake.</div></div>
+ <div class="sub">The real game, running in several phones at once: cover, tutorial, waiting room, the game and the ending. Click a phone to hold it (red outline). Drag the joystick under it to tilt it (a small push is enough; if the line rolls off the left or right edge it passes to the next phone) and press Shake to shake it (or use the arrow keys and <kbd>Space</kbd>); in the tutorial, click the right or left side of the phone to go on or back. The first phone to join is the leader and starts the game with a shake.</div></div>
  <div class="ctrl">
   <button id="add">+ Add a phone</button>
   <button id="big">Big screen</button>
@@ -53,11 +54,14 @@ const room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/i
 let phones=[],sel=0,scale=.62;const T0=Date.now(); // join order = the order of the phones on this page
 function fit(){const n=Math.max(1,phones.length),w=Math.min(innerWidth-40,1500),per=(w-(n-1)*18)/n-18;scale=Math.max(.34,Math.min(.72,per/390,(innerHeight-(document.querySelector('header').offsetHeight+170))/844));
  phones.forEach(p=>{p.f.style.transform=`scale(${scale})`;p.clip.style.width=390*scale+'px';p.clip.style.height=844*scale+'px'})}
+function lean(i,x,y){const p=phones[i];if(p)p.el.querySelector('.frame').style.transform=x||y?`perspective(900px) rotateY(${x*45}deg) rotateX(${-y*45}deg)`:''}
+function shudder(i){const p=phones[i];if(!p)return;const fr=p.el.querySelector('.frame');fr.classList.remove('shk');void fr.offsetWidth;fr.classList.add('shk')}
 function select(i){sel=i;phones.forEach((p,k)=>p.el.classList.toggle('sel',k===i))}
 // the keyboard is the hand: keys go to the phone you are holding
-function key(i,type,k){const p=phones[i];if(!p)return;try{const w=p.f.contentWindow;w.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true}))}catch(e){}}
+const held={};
+function key(i,type,k){const p=phones[i];if(!p)return;if(k===' '){if(type==='keydown')shudder(i)}else{held[k]=type==='keydown';lean(i,(held.ArrowRight?.3:0)-(held.ArrowLeft?.3:0),(held.ArrowDown?.3:0)-(held.ArrowUp?.3:0))}try{const w=p.f.contentWindow;w.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true}))}catch(e){}}
 function add(){if(phones.length>=5)return;const i=phones.length,el=document.createElement('div');el.className='ph';
- el.innerHTML=`<div class="frame"><div class="clip"><iframe title="Phone ${i+1}" src="${APP}?room=${room}&multitab&jt=${T0+i}" allow="accelerometer; gyroscope"></iframe></div></div><div class="tag">phone ${i+1}</div>
+ el.innerHTML=`<div class="frame"><div class="clip"><iframe title="Phone ${i+1}" src="${APP}?room=${room}&multitab&jt=${T0+i}&v=${T0}" allow="accelerometer; gyroscope"></iframe></div></div><div class="tag">phone ${i+1}</div>
  <div class="pad"><div class="joy" role="slider" aria-label="Tilt phone ${i+1}: drag the knob" tabindex="0"><i></i></div><button class="sh" data-k=" ">Shake</button></div>`;
  row.appendChild(el);const f=el.querySelector('iframe'),clip=el.querySelector('.clip');phones.push({el,f,clip});
  el.querySelector('.frame').addEventListener('pointerdown',()=>select(i),true);
@@ -66,8 +70,8 @@ function add(){if(phones.length>=5)return;const i=phones.length,el=document.crea
   b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);
   b.addEventListener('keydown',e=>{if(e.key==='Enter'){key(i,'keydown',k);setTimeout(()=>key(i,'keyup',k),k===' '?60:400)}})});
  // the joystick: drag the knob, the phone tilts that way; let go and it lies flat again
- {const J=el.querySelector('.joy'),K=J.querySelector('i'),R=28,tilt=(x,y)=>{try{const w=f.contentWindow;w.__setTilt&&w.__setTilt(x,y)}catch(e){}};let on=false;
-  const at=e=>{const r=J.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}K.style.transform=`translate(${dx}px,${dy}px)`;tilt(dx/R*.8,dy/R*.8)};
+ {const J=el.querySelector('.joy'),K=J.querySelector('i'),R=28,tilt=(x,y)=>{lean(i,x,y);try{const w=f.contentWindow;w.__setTilt&&w.__setTilt(x,y)}catch(e){}};let on=false;
+  const at=e=>{const r=J.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}K.style.transform=`translate(${dx}px,${dy}px)`;const m=Math.min(1,Math.hypot(dx,dy)/R),g=m>.12?(.1+.32*m*m)/(m||1):0;tilt(dx/R*g,dy/R*g)}; // gentle: a small push rolls the line slowly, so it doesn't shoot off the edge to the next phone
   J.addEventListener('pointerdown',e=>{on=true;J.setPointerCapture(e.pointerId);select(i);at(e)});J.addEventListener('pointermove',e=>{if(on)at(e)});
   const up=()=>{on=false;K.style.transform='';tilt(0,0)};J.addEventListener('pointerup',up);J.addEventListener('pointercancel',up)}
  fit();if(phones.length===1)select(0)}
@@ -76,7 +80,7 @@ addEventListener('keydown',e=>{if(!TILT.includes(e.key)||(e.target&&/BUTTON|INPU
 addEventListener('keyup',e=>{if(TILT.includes(e.key))key(sel,'keyup',e.key)});
 addEventListener('resize',fit);
 $('add').onclick=add;
-$('big').onclick=()=>{const s=$('scr'),on=!s.classList.contains('on');s.classList.toggle('on',on);$('big').classList.toggle('on',on);s.innerHTML=on?`<iframe title="Big screen" src="${APP}?screen&room=${room}&multitab"></iframe>`:''};
+$('big').onclick=()=>{const s=$('scr'),on=!s.classList.contains('on');s.classList.toggle('on',on);$('big').classList.toggle('on',on);s.innerHTML=on?`<iframe title="Big screen" src="${APP}?screen&room=${room}&multitab&v=${T0}"></iframe>`:''};
 $('skip').onclick=()=>phones.forEach(p=>{try{const b=p.f.contentDocument.getElementById('obSkip');b&&b.click()}catch(e){}});
 $('fresh').onclick=()=>location.reload();
 // three phones, one after the other, so they join in order: phone 1 is the leader
