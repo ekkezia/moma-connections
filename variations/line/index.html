@@ -598,9 +598,13 @@ function etchSeg(a,b){const[ax,ay]=wob(a[0],a[1]),[bx,by]=wob(b[0],b[1]),x0=a[0]
 const prevPt={},inkW={};
 const LW=3; // world units
 let VS=1; // how big a world unit is on this screen
-function inkSeg(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;return}const pv=prevPt[sid]||a,len=Math.hypot(p[0]-a[0],p[1]-a[1]);if(len<.5)return;
- const w=LW;
- pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=w;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
+const inkLen={};
+function inkSeg(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;inkLen[sid]=0;return}const pv=prevPt[sid]||a,len=Math.hypot(p[0]-a[0],p[1]-a[1]);if(len<.5)return;
+ // a brush line with a life of its own: it swells and thins slowly as it goes, starts with a taper, and its edge is a little dry
+ let h=0;for(let i=0;i<String(sid).length;i++)h=(h*31+String(sid).charCodeAt(i))%9973;const Lg=inkLen[sid]=(inkLen[sid]||0)+len,
+  w=Math.max(2.2,(6+3.4*Math.sin(Lg*.011+h)+1.6*Math.sin(Lg*.029+h*1.7)+.8*Math.sin(Lg*.083+h*.3))*Math.min(1,.35+Lg/60));
+ pg.strokeStyle='rgba(20,18,16,.22)';pg.lineWidth=w+1.6+Math.sin(Lg*.21+h)*1.1;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
+ pg.strokeStyle='rgba(20,18,16,.96)';pg.lineWidth=w;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
  prevPt[sid]=a;lastPt[sid]=p}
 function drawPts(sid,pts,w){if(!pts.length)return;if(!ETCH){pts.forEach(p=>inkSeg(sid,p));return}if(ETCH){let q=lastPt[sid]||pts[0];pts.forEach(p=>{etchSeg(q,p);q=p});lastPt[sid]=pts[pts.length-1];return}pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
  const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
