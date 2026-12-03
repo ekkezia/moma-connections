@@ -442,7 +442,7 @@ function ghostTrace(x,o){if(o.shape==='spiral'){x.save();x.translate(o.x,o.y);x.
 // like a dot-to-dot book: the line's holder steers to the next number; reaching it lights it and the next one starts to pulse. The last dot
 // on a phone sits near its right edge, so you roll off there and pass the line to your neighbour, whose panel carries on the numbers.
 // The drawing is generated from the game's session id, so every phone and the big screen work out the very same dots.
-let DOTS=[],dotKey='',dotNext=0,dotPop=null;
+let DOTS=[],dotKey='',dotNext=0,dotPop=null,SPOTS=[];const spotDone=new Set();
 function dotRng(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // Miró's motifs, drawn as one line each, from their left side to their right side (world coordinates, centre cx,cy, size S):
 // the eye with rays, the ladder, the crescent moon, the asterisk star, a constellation, a spiral, an organic blob, a loop.
@@ -467,33 +467,39 @@ function motif(kind,cx,cy,S,R){const P=[],V=1.35,put=(x,y)=>P.push([cx+(x-cx),cy
 const SHOW_ART_IMAGES=!qs.has('noart');
 const WIKI=f=>'https://en.wikipedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=900';
 const ARTISTS={
- miro:{name:'Joan Miró',motifs:['suneye','ladder','moon','star','constellation','spiral'],work:'Catalan Peasant with a Guitar',year:'1924',where:'Museo Nacional Thyssen-Bornemisza, Madrid',img:WIKI('Catalan_peasant_with_a_guitar.jpg'),credit:'© Successió Miró / ADAGP, Paris',
+ miro:{name:'Joan Miró',spots:[['star','black'],['circle','red'],['eye','yellow'],['circle','blue'],['star','black'],['circle','black']],motifs:['suneye','ladder','moon','star','constellation','spiral'],work:'Catalan Peasant with a Guitar',year:'1924',where:'Museo Nacional Thyssen-Bornemisza, Madrid',img:WIKI('Catalan_peasant_with_a_guitar.jpg'),credit:'© Successió Miró / ADAGP, Paris',
   why:'Miró drew with a few lines and signs: stars, ladders, eyes and moons floating in open space.',more:'See Miró at MoMA: The Birth of the World (1925), floor 5'},
- kandinsky:{name:'Wassily Kandinsky',motifs:['circle','arc','angle','circle','ladder','spiral'],work:'Several Circles',year:'1926',where:'Solomon R. Guggenheim Museum, New York',img:WIKI('Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg'),credit:'Public domain',
+ kandinsky:{name:'Wassily Kandinsky',spots:[['circle','blue'],['circle','red'],['triangle','yellow'],['circle','black'],['triangle','red'],['circle','yellow']],motifs:['circle','arc','angle','circle','ladder','spiral'],work:'Several Circles',year:'1926',where:'Solomon R. Guggenheim Museum, New York',img:WIKI('Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg'),credit:'Public domain',
   why:'Kandinsky thought of circles, arcs and lines as music: each shape had its own sound.',more:''},
- picasso:{name:'Pablo Picasso',motifs:['almond','angle','triangle','blob','zigzag','loop'],work:"Les Demoiselles d'Avignon",year:'1907',where:'The Museum of Modern Art, New York',img:WIKI("Les_Demoiselles_d'Avignon.jpg"),credit:'© Succession Picasso',
+ picasso:{name:'Pablo Picasso',spots:[['eye','black'],['triangle','blue'],['eye','yellow'],['triangle','black'],['eye','red']],motifs:['almond','angle','triangle','blob','zigzag','loop'],work:"Les Demoiselles d'Avignon",year:'1907',where:'The Museum of Modern Art, New York',img:WIKI("Les_Demoiselles_d'Avignon.jpg"),credit:'© Succession Picasso',
   why:'Picasso broke faces and bodies into sharp angles, almond eyes and flat planes.',more:'On view at MoMA, floor 5, gallery 502'}};
 function artistOf(seed){const k=qs.get('artist');if(k&&ARTISTS[k])return k;const ks=Object.keys(ARTISTS);return ks[(seed>>>5)%ks.length]}
 const MOTIF_NAME={suneye:'the eye-sun',ladder:'the ladder',moon:'the moon',star:'the star',constellation:'the constellation',spiral:'the spiral',blob:'the shape',loop:'the loop',circle:'the circle',arc:'the arc',angle:'the angle',almond:'the eye',triangle:'the triangle',zigzag:'the zigzag'};
 function makeDots(n,seed){const R=dotRng(seed),W=n*TW,kinds=ARTISTS[artistOf(seed)].motifs,M=Math.max(2,Math.round(n*1.1));
  // one line across the whole row of phones: a Miró motif every so often (often straddling two phones), each dot a corner of the drawing
- let k0=R()*kinds.length|0;const here=[[60,TH*(.42+R()*.16)]];
+ let k0=R()*kinds.length|0;const here=[[60,TH*(.42+R()*.16)]],spots=[];
  for(let j=0;j<M;j++){const cx=110+(j+.5)*(W-220)/M+(R()-.5)*80,cy=TH*(.36+R()*.28),S=190+R()*60,pts=motif(kinds[(k0+j*3)%kinds.length],cx,cy,S,R);
   const a=here[here.length-1],b=pts[0],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>330)here.push([(a[0]+b[0])/2+(R()-.5)*60,(a[1]+b[1])/2+(R()-.5)*120]); // one stepping stone between motifs
-  const kd=kinds[(k0+j*3)%kinds.length];pts.forEach(p=>{p.kind=kd;here.push(p)})}
+  const kd=kinds[(k0+j*3)%kinds.length];pts.forEach(p=>{p.kind=kd;here.push(p)})
+  {const inside=['suneye','loop','circle','spiral','moon','blob','almond'].includes(kd),sp=ARTISTS[artistOf(seed)].spots[j%ARTISTS[artistOf(seed)].spots.length],r=inside?Math.min(70,S*.32):50+R()*20; // the shapes Miró, Kandinsky and Picasso put in their drawings: stamp them here
+   let x=inside?cx:cx+S*.85,y=inside?cy:cy-S*1.1;const lx=((x%TW)+TW)%TW;if(lx<r+15)x+=r+15-lx;else if(lx>TW-r-15)x-=lx-(TW-r-15);y=Math.max(230,Math.min(TH-220,y));
+   spots.push({shape:sp[0],color:sp[1],r,x,y,p:Math.min(n-1,Math.max(0,Math.floor(x/TW))),kind:kd})}}
  here.push([W-60,TH*(.42+R()*.16)]);
  here.forEach(p=>{p[1]=Math.max(200,Math.min(TH-180,p[1]));const lx=((p[0]%TW)+TW)%TW;if(lx<45)p[0]+=45-lx;else if(lx>TW-45)p[0]-=lx-(TW-45);p[0]=Math.max(45,Math.min(W-45,p[0]))}); // never on the seam between phones
  for(let i=here.length-2;i>0;i--){const a=here[i],b=here[i+1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<60)here.splice(i,1)}
  for(let i=1;i<here.length;i++)for(let j=0;j<i-1;j++){const a=here[i],b=here[j];if(Math.hypot(a[0]-b[0],a[1]-b[1])<34){a[0]+=(a[0]>=b[0]?1:-1)*40;a[1]+=(a[1]>=b[1]?1:-1)*30}} // keep every dot apart, even when the line comes back on itself
  const out=here.map((h,i)=>{const [x,y]=h,prev=here[i-1]||[x-60,y],nx=here[i+1]||[x+60,y],dx=nx[0]-prev[0],dy=nx[1]-prev[1],L=Math.hypot(dx,dy)||1;return{x,y,kind:h.kind,p:Math.min(n-1,Math.floor(x/TW)),lx:-dy/L*30,ly:dx/L*30}});
- out.forEach((d,i)=>d.n=i+1);return out}
+ out.forEach((d,i)=>d.n=i+1);out.spots=spots.filter(sp=>out.every(d=>Math.hypot(d.x-sp.x,d.y-sp.y)>sp.r*.55||['suneye','loop','circle','spiral','moon','blob','almond'].includes(sp.kind)));return out}
 function dotsSeed(){const s=(window.__sess&&window.__sess())||'x';let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
-function ensureDots(){if(!DOTS_ON)return;let rn=0;try{rn=ring.length}catch(e){rn=0}const n=Math.max(1,rn||NPANELS||1),key=n+':'+dotsSeed();if(key!==dotKey){dotKey=key;DOTS=makeDots(n,dotsSeed());dotNext=Math.min(dotNext,DOTS.length)}}
+function ensureDots(){if(!DOTS_ON)return;let rn=0;try{rn=ring.length}catch(e){rn=0}const n=Math.max(1,rn||NPANELS||1),key=n+':'+dotsSeed();if(key!==dotKey){dotKey=key;DOTS=makeDots(n,dotsSeed());SPOTS=DOTS.spots||[];dotNext=Math.min(dotNext,DOTS.length)}}
 let endAt=0;function isOver(){let e=false;try{e=!!ENDED}catch(_){}return e||document.body.classList.contains('ended')}
 function drawReveal(g,panel){if(!endAt)return;const k=Math.min(1,(performance.now()-endAt)/3200),N=DOTS.length,upto=k*(N-1);if(N<2)return;
  g.save();g.beginPath();g.rect(panel*TW,0,TW,TH);g.clip();g.strokeStyle='#141210';g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.globalAlpha=.9;g.beginPath();g.moveTo(DOTS[0].x,DOTS[0].y);
  for(let i=1;i<=Math.floor(upto);i++)g.lineTo(DOTS[i].x,DOTS[i].y);const f=upto-Math.floor(upto),a=DOTS[Math.floor(upto)],b=DOTS[Math.min(N-1,Math.floor(upto)+1)];if(f>0)g.lineTo(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f);g.stroke();g.restore()}
 function drawDots(g,panel){if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();if(isOver()&&!endAt)endAt=t;if(!isOver())endAt=0;drawReveal(g,panel);g.save();g.textAlign='center';g.textBaseline='middle';
+ SPOTS.forEach((sp,k)=>{if(sp.p!==panel||spotDone.has(k)||endAt)return;let near=false;try{near=holding&&Math.hypot(cursor.x-sp.x,cursor.y-sp.y)<sp.r*1.6}catch(_){}
+  g.save();g.setLineDash([12,10]);g.lineWidth=near?4:3;g.strokeStyle=PAL[sp.color]||'#141210';g.globalAlpha=near?.9:.55;shapeTrace(g,{shape:sp.shape,x:sp.x,y:sp.y,r:sp.r*(near?1+.05*Math.sin(t/180):1),rot:0},false);g.stroke();
+  if(near){g.setLineDash([]);g.globalAlpha=.12;g.fillStyle=PAL[sp.color]||'#141210';g.fill();g.globalAlpha=.8;g.fillStyle='#141210';g.font='700 26px "Fira Sans Condensed",system-ui,sans-serif';g.fillText('shake',sp.x,sp.y+sp.r+30)}g.restore()});
  for(const d of DOTS){if(d.p!==panel)continue;const i=d.n-1,done=i<dotNext,nxt=i===dotNext;
   if(nxt){const pu=.5+.5*Math.sin(t/260);g.strokeStyle=PAL.red;g.lineWidth=3;g.globalAlpha=.35+.4*pu;g.beginPath();g.arc(d.x,d.y,18+pu*10,0,7);g.stroke();g.globalAlpha=1}
   g.fillStyle=done?'rgba(20,18,16,.35)':nxt?PAL.red:'#141210';g.beginPath();g.arc(d.x,d.y,nxt?9:done?5:6.5,0,7);g.fill();
@@ -507,7 +513,9 @@ function dotCheck(){try{if(!DOTS_ON||!holding||!roundOn||finished)return}catch(e
  if(Math.hypot(cursor.x-d.x,cursor.y-d.y)<46){dotNext++;dotPop={x:d.x,y:d.y,p:d.p,t:performance.now()};haptic(dotNext>=DOTS.length?[40,60,40,60,80]:18);send('dot',{i:dotNext});
   if(dotNext>=DOTS.length)setTimeout(()=>{if(holding&&roundOn&&!finished)finishGame()},900)}}
 setInterval(()=>{try{if(DOTS_ON&&holding&&roundOn&&!finished)send('dot',{i:dotNext})}catch(e){}},2000); // keep everyone on the same number
-const onDot=p=>{if(p&&p.i>dotNext)dotNext=p.i};
+const onDot=p=>{if(p&&p.i>dotNext)dotNext=p.i};const onSpot=p=>{if(p&&p.k!=null)spotDone.add(p.k)};
+function spotStamp(SX,SY){if(!DOTS_ON)return false;ensureDots();let best=-1,bd=1e9;SPOTS.forEach((sp,k)=>{if(spotDone.has(k)||sp.p!==myN-1)return;const d=Math.hypot(SX-sp.x,SY-sp.y);if(d<sp.r*1.6&&d<bd){bd=d;best=k}});if(best<0)return false;
+ const sp=SPOTS[best];spotDone.add(best);send('spot',{k:best});emit({k:'stamp',t:myN-1,shape:sp.shape,color:sp.color,r:sp.r,by:me.id,x:sp.x,y:sp.y,rot:(Math.random()-.5)*.3,ch:SND.chordIdx()});summary.shapes++;SND.shape(sp.r,sp.shape,sp.color);haptic([40,40,40]);return true}
 // ---- the inspiration card: on the big screen beside the row of panels; on each phone, a small card naming your part ----
 (()=>{const st=document.createElement('style');st.textContent=`#insp{position:fixed;z-index:60;font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;background:#f7f1e4;border:1.5px solid #141210;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.22);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s;pointer-events:none}
 #insp.on{opacity:1;transform:none;pointer-events:auto}#insp img{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:#e9e3d6}
@@ -523,7 +531,7 @@ function showInspiration(){if(inspShown||!DOTS_ON)return;ensureDots();if(!DOTS.l
   el.innerHTML=`<p class="k">After ${A.name}</p><h3>${kinds.length?'Your part: '+kinds.slice(0,2).join(' and '):'Our line, after '+A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p>`;el.onclick=()=>el.classList.remove('on')}
  document.body.appendChild(el);setTimeout(()=>el.classList.add('on'),scr?7000:4200)} // after the line has drawn itself (and, on the big screen, the panels have lined up)
 setInterval(()=>{try{if(isOver())showInspiration();else if(inspShown){inspShown=false;const e=document.getElementById('insp');if(e)e.remove()}}catch(e){}},500);
-if(qs.has('debug'))window.__dot={st:()=>({n:DOTS.length,next:dotNext,dots:DOTS.map(d=>[d.n,d.p,Math.round(d.x),Math.round(d.y)])}),go:i=>{const d=DOTS[i];if(d){cursor.x=d.x;cursor.y=d.y}}};
+if(qs.has('debug'))window.__dot={spots:()=>SPOTS.map((sp,k)=>[k,sp.shape,sp.color,sp.p,Math.round(sp.x),Math.round(sp.y),spotDone.has(k)]),goSpot:k=>{const sp=SPOTS[k];if(sp){cursor.x=sp.x;cursor.y=sp.y}},st:()=>({n:DOTS.length,next:dotNext,dots:DOTS.map(d=>[d.n,d.p,Math.round(d.x),Math.round(d.y)])}),go:i=>{const d=DOTS[i];if(d){cursor.x=d.x;cursor.y=d.y}}};
 function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
  goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
   x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';ghostTrace(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
@@ -568,7 +576,7 @@ if(isScreen){document.body.classList.add('screen');
    messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:snapshot()}},{type:'text',text}]}]})});
    const j=await r.json();if(!r.ok){state='Claude: '+(j.error&&j.error.message||r.status);return null}
    const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){state='Claude could not answer ('+(e.message||e)+')';return null}}
- async function onTurn(p){if(!p.from){dotNext=0;ENDED=false;endN=0;if(p.pal)usePal(p.pal);if(p.pen)PEN=p.pen;if(p.lw)THICK=p.lw}if(!p.from&&p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.to;turns=p.n;if(!p.from)return;
+ async function onTurn(p){if(!p.from){dotNext=0;spotDone.clear();ENDED=false;endN=0;if(p.pal)usePal(p.pal);if(p.pen)PEN=p.pen;if(p.lw)THICK=p.lw}if(!p.from&&p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.to;turns=p.n;if(!p.from)return;
   const who=ring.find(o=>o.id===p.from),nxt=ring.find(o=>o.id===p.to),s=p.summary||{};
   state=`Claude is reading #${who?who.n:'?'}'s turn…`;$('cap').innerHTML='<small>Claude is looking…</small>';
   const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. The painting is a strip of ${ring.length} panels side by side, one per phone; #${who?who.n:'?'} painted panel ${who?who.n:'?'} from the left, and the brush has just crossed into panel ${nxt?nxt.n:'?'}. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
@@ -582,7 +590,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:p=>{try{SND.right(p&&p.shape)}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},dot:onDot,pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();window.__endT=performance.now();endN=Math.max(endN,(locked||[]).length,ring.length);ENDED=true;carry=null;holder=null;onDone();locked=null;ring=ringOrder(lastSt);setPanels(Math.max(ring.length,endN))},carry:p=>{carry={...p,until:performance.now()+p.left}},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:p=>{try{SND.right(p&&p.shape)}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},dot:onDot,spot:onSpot,pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();window.__endT=performance.now();endN=Math.max(endN,(locked||[]).length,ring.length);ENDED=true;carry=null;holder=null;onDone();locked=null;ring=ringOrder(lastSt);setPanels(Math.max(ring.length,endN))},carry:p=>{carry={...p,until:performance.now()+p.left}},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  let doneAt=0;
@@ -729,7 +737,7 @@ setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
 function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&!roundOn){try{SND.lobbyShake&&SND.lobbyShake(!finished&&!outside&&isLead()&&(ring.length>=2||qs.has('alone')))}catch(_){} /* a shake in the circle: sound.js */if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){haptic([60,40,120]);$('take').click()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
- if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
+ if(GAME()){if(!holding)return;if(spotStamp(SX,SY))return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
   // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
   const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
   if(cand){const b=cand.b;
@@ -913,7 +921,7 @@ let holder=null;const sayInfo=t=>say(clean()?'':t);
 // A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
 // until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
 let passing=null,turnSeen=0,lastHb=performance.now();
-function onTurn(p){if(!p.from){window.__g0=performance.now();dotNext=0}if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
+function onTurn(p){if(!p.from){window.__g0=performance.now();dotNext=0;spotDone.clear()}if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
@@ -1011,7 +1019,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   swap:p=>{swapId(p.from,p.to);onRing(lastSt)},
   carry:p=>{carry={...p,until:performance.now()+p.left};if(!roundOn&&!outside&&!finished&&performance.now()-(window.__askT||0)>3000){window.__askT=performance.now();send('hi',{id:me.id,w:!!myN})}}, // a game is running and I am not in it (I missed its start): ask where things stand
   cfg:p=>{if(!roundOn||!holding)window.__applyCfg&&window.__applyCfg(p)},
-  fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},dot:onDot,
+  fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},dot:onDot,spot:onSpot,
   exit:p=>{if(roundOn&&!outside&&window.__home)window.__home()},
   hi:p=>{if(holding&&roundOn&&p.w&&locked&&p.id&&!locked.includes(p.id)&&performance.now()-(window.__g0||0)<90000){locked.push(p.id);onRing(lastSt)} /* it was in the waiting room and the start missed it: let it in */
    if(holding&&roundOn)setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN}),300);if(roundOn)setTimeout(sendPanel,500+Math.random()*900)}, // someone (re)joined: catch them up
@@ -1020,7 +1028,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
    if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:p=>celebrate(p,true),goalDone:p=>{score=p.k;goal=null;haptic(30)},
   done:()=>{holding=false;if(GAME())onEnd({title:'',line:''},true);else say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
-  clear:()=>{dotNext=0;finished=false;document.body.classList.remove('ended');clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing];joinSess(true);
+  clear:()=>{dotNext=0;spotDone.clear();finished=false;document.body.classList.remove('ended');clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing];joinSess(true);
  useCamera();
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 requestAnimationFrame(step);
