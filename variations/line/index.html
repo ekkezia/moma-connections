@@ -663,8 +663,8 @@ const goalName=sh=>sh==='dots'?'constellation':sh;
 // so the shape has to be brought there from someone else's phone before it runs out
 function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...SHAPES].sort(()=>Math.random()-.5),used=[];
  const list=sh.map(shape=>{let opts=[...Array(n).keys()].filter(i=>n<2||shapeOfPhone(i)!==shape);const fresh=opts.filter(i=>!used.includes(i));if(fresh.length)opts=fresh;const t=opts[Math.random()*opts.length|0];used.push(t);
-  return{t,shape,x:Math.round(TW*(.25+Math.random()*.5)),y:Math.round(TH*(.22+Math.random()*.5)),r:50}});
- list.forEach((a,i)=>list.slice(0,i).forEach(b=>{if(a.t===b.t&&Math.abs(a.y-b.y)<150)a.y=Math.round(b.y>TH/2?b.y-260:b.y+260)}));
+  return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
+ list.forEach((a,i)=>list.slice(0,i).forEach(b=>{if(a.t===b.t&&Math.abs(a.y-b.y)<150)a.y=Math.round(b.y>TH/2?b.y-260:b.y+260)}));list.forEach(a=>{a.y=Math.max(TH*.26,Math.min(TH*.74,a.y))});
  const g={list,ai:0,k:k||0,n};send('goal',g);onGoal(g)}
 function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){if(navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}setTimeout(tryFill,700)}}
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
@@ -696,9 +696,9 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  if(now<muteTilt){tx=0;ty=0}
  const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
  vel.x=(vel.x+tx*.55)*.9;vel.y=(vel.y+ty*.55)*.9;const sp=Math.hypot(vel.x,vel.y),max=5;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
- const x0=(myN-1)*TW;let nx=cursor.x+vel.x;const ny=Math.max(8,Math.min(TH-8,cursor.y+vel.y));
- if(nx>=x0+TW){cursor.x=x0+TW;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
- if(nx<=x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=x0+8;vel.x*=-.3}
+ const x0=(myN-1)*TW,V=vis&&clean()?vis:{x0,x1:x0+TW,y0:0,y1:TH};let nx=cursor.x+vel.x;const ny=Math.max(V.y0+12,Math.min(V.y1-12,cursor.y+vel.y));
+ if(nx>=V.x1){cursor.x=V.x1;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
+ if(nx<=V.x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=V.x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=V.x0+8;vel.x*=-.3}
  if(sp>.35&&inkNow()){if(!sid){taught.tilt=true;sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
   lastActive=now;cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];drawPts(sid,[p],4);SND.line(nx,ny);buf.push(p);still=0}
  else if(sp>.35){lastActive=now;cursor.x=nx;cursor.y=ny;if(sid){flush(true);sid=null;SND.lift()}}
@@ -706,7 +706,9 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  SND.brush(sid&&sp>.35?sp:0);flush(false)}
 const clean=()=>document.body.classList.contains('clean');
 // full-screen: the panel covers the phone (the panel is phone-shaped, so almost nothing is cropped)
-function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=Math.min(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
+let vis=null; // the part of my panel my screen shows: the line never leaves it
+function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=Math.max(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
+ vis={x0:a*TW+Math.max(0,-ox/s),x1:a*TW+Math.min(TW,(cw-ox)/s),y0:Math.max(0,-oy/s),y1:Math.min(TH,(chh-oy)/s)};
  x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
  if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
  return{s,ox,oy}}
@@ -743,7 +745,7 @@ function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=si
  g.restore()}
 function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1;X0=X0||0;edgePattern(g,X0,Hd,'L',(i-1+n)%n,s);edgePattern(g,X0+Wd,Hd,'R',i,s)}
 window.__edges=drawEdges;
-function guides(f){x.save();x.translate(0,f.oy);drawEdges(x,TW*f.s,TH*f.s,myN,ring.length,1,f.ox);x.restore();drawCheer(x);gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+function guides(f){drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
@@ -769,6 +771,7 @@ let finished=false;
 function updateButtons(){{const e=$('edgeFx');if(e)e.classList.toggle('hold',holding)}$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!GAME()||finished)&&(!clean()||myN===1)?'block':'none';showRule()}
 let holder=null;const sayInfo=t=>say(clean()?'':t);
 function onTurn(p){if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=p.shape||myShape();lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
   sayInfo((p.from?'The line crossed into your phone. ':'You start. ')+'Tilt to draw, shake to stamp the line\'s shape. It keeps a shape for a few seconds, then takes yours. Roll it off the edge to pass it on.')}
