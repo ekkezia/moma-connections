@@ -12,8 +12,10 @@ const css=document.createElement('style');css.textContent=`
 #obSkip{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #obNext{right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #obMore{right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);border:0!important;background:transparent!important;font-weight:400!important;font-size:14px!important;opacity:.6;min-width:44px!important}
+#obReload{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);border:0!important;background:transparent!important;min-width:44px!important;padding:0!important;opacity:.55}
+#obReload svg{width:22px;height:22px;fill:none;stroke:#141210;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #obLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.appendChild(css);
-const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><button id="obMore" type="button" aria-label="Settings and credits">settings</button><button id="obSkip" type="button">Skip</button><button id="obNext" type="button">Next</button>';
+const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><button id="obReload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button><button id="obMore" type="button" aria-label="Settings and credits">settings</button><button id="obSkip" type="button">Skip</button><button id="obNext" type="button">Next</button>';
 document.body.appendChild(ob);const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive');
 // ---------- a boiling, hand-drawn line ----------
 const N=x=>{const i=Math.floor(x),f=x-i,h=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s)},u=f*f*(3-2*f);return h(i)*(1-u)+h(i+1)*u};
@@ -39,10 +41,10 @@ function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHe
  paper.width=W*D;paper.height=H*D;if(keep)pg.drawImage(keep,0,0,paper.width,paper.height);if(!brush.x){brush.x=W/2;brush.y=H*.5}}
 const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let mat=0,drawn=0,lastP=null;
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
-const STEPS=[{k:'wake',say:'Tap once to wake the brush'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp your shape'},{k:'spin',say:'Spin it flat for a new shape'},{k:'begin',say:'Shake to begin'}];
-let step=0,stepT=performance.now(),done=false,flash=0;
+const STEPS=[{k:'wake',say:'One line, drawn by everyone, from phone to phone. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp your shape'},{k:'spin',say:'Spin it flat for a new shape'},{k:'begin',say:'Shake to begin'}];
+let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
 const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
-function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Wake':step===4?'Begin':'Next'}
+function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
 function go(n){if(done)return;if(n>4){begin();return}step=n;stepT=performance.now();flash=performance.now();if(step===1){drawn=0}announce();if(navigator.vibrate&&n>1)try{navigator.vibrate(25)}catch(e){}}
 async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}catch(e){}
  try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).catch(()=>{})}catch(e){}
@@ -71,6 +73,7 @@ addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',o
 cv.addEventListener('pointerdown',()=>{if(step===0)wake()});
 next.onclick=()=>{if(step===0)wake();else go(step+1)};
 skip.onclick=()=>{try{window.SND&&window.SND.unlock()}catch(e){}begin()};
+ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('reload');if(r)r.click();else location.reload()};
 ob.querySelector('#obMore').onclick=()=>{done=true;cancelAnimationFrame(raf);ob.remove()}; // falls back to the full start sheet (room, sensitivity, credits)
 // ---------- drawing ----------
 function move(){if(step===0)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
@@ -84,7 +87,19 @@ function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getC
  for(let i=1;i<=n;i++){const x=cx+(i-2.5)*gap,r=(i===cur?8:5.5)*s;g.beginPath();g.arc(x+jit(410+i,.5),y+jit(420+i,.5),r,0,7);g.fillStyle=i<cur?INK:'#f1e8d6';g.fill();g.lineWidth=2*s;g.strokeStyle=INK;g.stroke();
   if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
 function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
- if(step===0){const sh=Math.sin(t*3);phone(cx,H*.42,s*2.4,sh*.06,20);txt('Pass the brush',cx,H*.42+120*s,36*s,{seed:5});txt('tap once to wake',cx,H*.42+164*s,20*s,{weight:600,alpha:.5+.35*Math.sin(t*3),seed:70})}
+ if(step===0){const NP=4,ME=1,T=9,u=((t-introT0)%T)/T*(NP+.6),top=120*s,bot=H-300*s;
+  // the walker's path is one function of u (0…NP): which phone it is on, and how high
+  const wy=v=>.5+.36*(N(v*2.1+7)-.5)*2*.9+.08*Math.sin(v*9),wx=v=>v+.05*Math.sin(v*13);
+  const P=[];for(let v=ME;v<=Math.min(u,ME+1)+1e-6;v+=.02)P.push([(wx(v)-ME)*W,top+(bot-top)*wy(v)]);
+  if(u>ME&&P.length>1){wline(P,{seed:500,w:3.4*s,amp:.9*s});[[.3,0],[.72,1]].forEach(([f,k],i)=>{if(u>ME+f)shape(KINDS[(k+1)%4],(wx(ME+f)-ME)*W,top+(bot-top)*wy(ME+f)-26*s,15*s*ease((u-ME-f)*6),PAL[k?2:0],510+i)})}
+  if(u>ME&&u<ME+1){const hx=(wx(u)-ME)*W,hy=top+(bot-top)*wy(u);g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(hx,hy,10+Math.sin(t*5)*2,0,7);g.stroke()}
+  else txt(u<ME?'the brush is on its way…':'…and on to the next phone',cx,top+(bot-top)*.5,18*s,{weight:600,alpha:.45,seed:520});
+  // the row of phones, small: the same line, seen from above
+  const mw=46*s,mh=84*s,gap=10*s,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-232*s;
+  for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/(34)*1,0,530+i*7,i===ME?INK:'rgba(20,18,16,.4)');if(i===ME)txt('you',x,my+mh+14*s,14*s,{weight:600,seed:560})}
+  const Q=[];for(let v=0;v<=Math.min(u,NP);v+=.04){const i=Math.min(NP-1,Math.floor(v)),f=wx(v)-i;Q.push([mx0+i*(mw+gap)+Math.max(0,Math.min(1,f))*mw,my+6*s+(mh-12*s)*wy(v)])}
+  if(Q.length>1)wline(Q,{seed:570,w:2*s,amp:.4*s,col:PAL[0]});
+  txt('Pass the brush',cx,84*s,34*s,{seed:5});txt('One line, drawn by everyone, phone to phone',cx,H-112*s,17*s,{weight:600,seed:580,alpha:.8});txt('tap once to try it',cx,H-84*s,19*s,{weight:600,alpha:.5+.35*Math.sin(t*3),seed:70})}
  else if(step===1){const u=ph,X=cx-70*s+140*s*u;wline([...Array(Math.max(2,Math.round(24*u)+1))].map((_,i)=>{const v=i/24;return[cx-70*s+140*s*v,gy+34*s+Math.sin(v*8)*9*s]}),{seed:10,w:3*s,amp:.9*s});phone(X,gy-6*s,s*.95,Math.cos(u*8)*.4,30);txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
  else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
  else if(step===3){phone(cx-40*s,gy,s*1.05,t*4,30);wline([[cx-6*s,gy],[cx+22*s,gy]],{seed:60,w:2.6*s,amp:.8*s});wline([[cx+14*s,gy-8*s],[cx+24*s,gy],[cx+14*s,gy+8*s]],{seed:61,w:2.6*s,amp:.8*s});shape(KINDS[(mat+1+Math.floor(t/1.2))%4],cx+52*s,gy,17*s,PAL[(mat+1+Math.floor(t/1.2))%5],62);txt('Spin it flat for a new shape',cx,gy+76*s,24*s,{seed:33})}
@@ -98,6 +113,6 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
- indicator(s,t);guide(s,t)}
+ if(step>0)indicator(s,t);guide(s,t)}
 size();announce();addEventListener('resize',size);frame();
 })();
