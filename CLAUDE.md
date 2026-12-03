@@ -22,7 +22,7 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   The game then uses `const SND=window.SND;`. **Don't paste sound code back into `index.html`**; call `SND.something()` and leave the sound itself to `sound.js`.
 - `sound.js` finds its recorded instruments (`variations/brush/samples/`) from its own location, so any page can load it with `<script src="../variations/line/sound.js"></script>`.
 - What the sound needs from the game, and where it gets it:
-  - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays. The leader (first in `__lobby`) is always the drums; with the sounds being tried (`?try`, or `/sim`), everyone else gets an instrument at random for each game, the same shuffle on every phone (seeded by the leader's id; `/sim` sets `window.__bandSeed` in `newGame()`).
+  - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays. The leader (first in `__lobby`) is always the drums; everyone else gets an instrument at random for each game, the same shuffle on every phone (seeded by the leader's id; `/sim` sets `window.__bandSeed` in `newGame()`).
   - The `playing` and `ended` classes on `<body>` (already set by the game): the waiting band plays before the game, only the leader's drums play during it, and everything is silent after the end.
   - **One-line hooks. Please keep them when editing:**
     1. `onboard.js`, at the start of `go(n)`: `window.SND.step(n,step)`. Each tutorial step rings a triangle tuned to the band's current chord: two notes rising going forward, falling going back (`?steps=turnaround` brings back the old jazz turnaround).
@@ -30,6 +30,11 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
     3. The game's existing calls `SND.setChord`, `SND.shape` and `SND.right` also set the pace of the leader's drums. Keep calling them as before.
     4. On the phones, `SND.cross()` (I pass the line) and `SND.arrive()` (the line reaches me) play a duet: the passer plays a short swung question on their instrument, the receiver answers on theirs. Keep calling both, in the same places.
 - URL switches: `?band=5` plays five instruments on one phone, to hear the whole band. `?nodrums` turns off the drums during the game. `?noband` turns off the waiting band.
+- **Since 3 Dec, 13:40 the game uses the current sound** (it used to be behind `?try`; `?old` brings back the earlier one):
+  - the harmony walks through a jazz standard's changes (`?song=atrain` by default; `autumn`, `fly`, `bossa`, `rhythm`, `allthings`, `blues`, `tea`, `another`, `four`, `solar`, `twofive`);
+  - **every stamp plays the next chord, and every pass plays the next chord on both phones**. The chord number travels with each pass: the game already sends `ch:SND.chordIdx()` in every `turn`, and `SND.setChord(p.ch)` on arrival keeps all phones on the same chord. Keep sending `ch` with turns;
+  - a hall and a tempo echo on everything but the drums; the drummer plays chimes in passes and stamps;
+  - **the ending:** when `body.ended` appears, every phone plays one chorus of the song on its own instrument, in time from the clock, then the last chord rings (`?noend` turns it off). The old `SND.end()` lick is silenced on phones for this.
 
 ## The simulation has sound (`/sim/?v=8` and later)
 

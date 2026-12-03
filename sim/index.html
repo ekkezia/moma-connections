@@ -147,7 +147,7 @@ function needed(){const all=[...new Set(phones.map((_,i)=>pending(i)).filter(Boo
 function pickNext(cur){const n=needed();if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(s=>s!==cur);return o.length?pick(o):pick(SHAPES.filter(s=>s!==cur))}
 function start(){started=true;phones.forEach(p=>p.buzz=.6);L.shape=pickNext(null);L.next=pickNext(L.shape);L.until=T+LIFE;arrive(0,PH/2,0);note(4,.5,'sine',.1)}
 function arrive(i,y,dir){try{sound&&window.SND&&SND.band&&SND.band.bump(.5)}catch(e){}
- try{if(sound&&dir&&window.SND&&SND.band&&SND.band.duet){const f=holder;SND.band.duet('call',f);setTimeout(()=>SND.band.duet('answer',i),140)}}catch(e){} // the pass is a duet: #f's instrument asks, #i's answers (sound.js)
+ try{if(sound&&dir&&window.SND&&SND.band&&SND.band.duet){const f=holder;SND.band.duet('call',f);SND.band.setHk(SND.band.getHk()+1);setTimeout(()=>SND.band.duet('answer',i),140) /* like the game: the pass carries the next chord number */}}catch(e){} // the pass is a duet: #f's instrument asks, #i's answers (sound.js)
 holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
  const a=active();if(!a)return;caption(a.t===i?`The line is on #${i+1}'s phone. Its outline needs ${an(a.shape)}; the line carries ${an(L.shape)}.`:`The line is on #${i+1}'s phone, carrying ${an(L.shape)}. #${a.t+1} needs ${an(a.shape)} and asks for it out loud.`,'tilt to draw · shake to stamp · roll the line off an edge to pass it to the next person')}
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
@@ -163,7 +163,7 @@ function wrong(o){const p=phones[o.t];p.buzz=1;p.msg=[`This needs ${an(o.shape)}
 function shake(){if(ended||!started)return;const o=pending(holder);
  if(o&&Math.hypot(o.x-L.x,o.y-L.y)<o.r*1.3){o.shape===L.shape?fill(o):wrong(o);return}
  stamp(phones[holder].g,{shape:L.shape,color:L.col,r:18+Math.random()*16,x:L.x,y:L.y,rot:(Math.random()-.5)*.8});L.col=pick(COLS.filter(c=>c!==L.col));if(orn())SND.band.ornament(L.shape,holder,null,false);else voice(L.shape,.7)}
-function finish(){ended=performance.now();rain('mix');rain('mix');fanfare();caption('<b>We drew the line!</b> Every outline is filled.','now everyone puts their phones side by side…')}
+function finish(){ended=performance.now();rain('mix');rain('mix');if(!(window.SND&&SND.band&&SND.band.tryOn))fanfare();caption('<b>We drew the line!</b> Every outline is filled.','now everyone puts their phones side by side…')}
 
 // ---------- the line moves ----------
 function step(dt){if(ended||state==='pause')return;const sdt=dt*speed;T+=sdt;
@@ -272,7 +272,8 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound 
 // the game's band (variations/line/sound.js): before the start every phone plays its instrument (drums, bass, piano, sax, guitar…),
 // in the game the leader's drums keep going alone, faster as the line moves faster. Sound off mutes it.
 $('snd').addEventListener('click',()=>{try{if(window.SND){if(sound){SND.unlock();window.__setMute&&window.__setMute(false)}else window.__setMute&&window.__setMute(true)}}catch(e){}});
-function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause';b.classList.toggle('playing',started&&!ended&&!paused);const want=journey&&!started?jArrived():N;b.classList.toggle('ended',!!ended||(started&&paused)||(!started&&(paused||want===0)));if(!started&&want&&bandSync.n!==want){bandSync.n=want;SND.band.preview(want)}if(started&&bandSync.n){bandSync.n=0;SND.band.preview(0)}}
+function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause',want=journey&&!started?jArrived():N;b.classList.toggle('playing',started&&!ended&&!paused);b.classList.toggle('ended',!!ended);b.classList.toggle('paused',paused||(!started&&want===0)); /* paused: silent; ended: the whole band plays the song's ending (sound.js) */
+ if(!started&&want&&bandSync.n!==want){bandSync.n=want;SND.band.preview(want)}if(started&&!ended&&bandSync.n){bandSync.n=0;SND.band.preview(0)}if(ended&&bandSync.n!==N){bandSync.n=N;SND.band.preview(N)}}
 $('again').onclick=newGame;
 const orn=()=>sound&&window.__passMode==='change'&&window.SND&&SND.band&&SND.band.ornament; // in this mode a stamp is a small ornament on the stamper's instrument (sound.js)
 window.__passMode=$('passm').value;
