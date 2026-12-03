@@ -806,10 +806,17 @@ function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;g
  send('goal',goal);onGoal(goal)}
 function tryFill(){if(!GAME()||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a||a.t!==myN-1)return;const gx=a.t*TW+a.x;
  if(shapesLog.some(e=>e.shape===a.shape&&Math.hypot(e.x-gx,e.y-a.y)<a.r*NEAR))fillActive()}
-let lineNext=null;function pickNext(cur){let nx=myShape();if(!SHAPES.includes(nx)||nx===cur||ring.length<3){const o=SHAPES.filter(k=>k!==cur);nx=o[Math.random()*o.length|0]}return nx}
+let lineNext=null;
+// the line only brings shapes that are still missing: the active outline's shape first, then any other dashed outline still to fill
+function needed(){if(!goal||!goal.list)return{act:null,all:[]};const a=goal.list[goal.ai],L=goal.list.slice(goal.ai).filter(b=>!b.saved).map(b=>b.shape);return{act:a&&!a.saved?a.shape:null,all:[...new Set(L)]}}
+function pickNext(cur){const n=needed();if(n.all.length){if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(k=>k!==cur);if(o.length)return o[Math.random()*o.length|0];return cur}
+ let nx=myShape();if(!SHAPES.includes(nx)||nx===cur||ring.length<3){const o=SHAPES.filter(k=>k!==cur);nx=o[Math.random()*o.length|0]}return nx}
+// a shape nobody needs any more doesn't hang around: it leaves within 3 s
+function refreshNeed(){if(!GAME()||!holding||!lineShape||finished)return;const n=needed(),now=performance.now();if(n.all.length&&!n.all.includes(lineShape)&&LIFE-(now-lineT)>3000)lineT=now-LIFE+3000;if(n.act&&n.act!==lineShape)lineNext=n.act;else if(!(lineNext&&n.all.includes(lineNext)&&lineNext!==lineShape))lineNext=pickNext(lineShape);sendCarry()} // keep the announced next shape unless it is no longer needed
+setInterval(refreshNeed,1000);
 function sendCarry(){if(!GAME()||!holding||!lineShape)return;if(!lineNext||lineNext===lineShape)lineNext=pickNext(lineShape);if(!lineCol)lineCol=nextCol();const left=Math.max(0,LIFE-(performance.now()-lineT));carry={shape:lineShape,next:lineNext,col:lineCol,until:performance.now()+left,life:LIFE};send('carry',{shape:lineShape,next:lineNext,col:lineCol,left,life:LIFE})}
 setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
-function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&lineNext!==was&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
+function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&!roundOn){if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){haptic([60,40,120]);$('take').click()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
  if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
@@ -838,7 +845,7 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
  list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
  const g={list,ai:0,k:0,n,total:CHAINS*Math.max(3,n)};send('goal',g);onGoal(g)}
-function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
+function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
 function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)return;let a=goal.list[goal.ai];if(!a)return;
@@ -1006,7 +1013,7 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
