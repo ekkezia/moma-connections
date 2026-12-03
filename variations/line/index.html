@@ -564,7 +564,7 @@ function drawGhost(x,panel){if(!GAME()||!goal||!goal.list)return;const t=perform
  goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
   x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';ghostTrace(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
   if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
-  x.setLineDash([]);x.fillStyle=x.strokeStyle;{const nd=Math.min(3,i-goal.ai+1);for(let d=0;d<nd;d++){x.beginPath();x.arc(gx+(d-(nd-1)/2)*14,g0.y+g0.r+24,4.5,0,7);x.fill()}} // one, two or three dots: the order
+  x.setLineDash([]); // one, two or three dots: the order
   x.restore()})}
 function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
  const s=Math.min((cw-pad*2-g*(n-1))/(TW*n),(chh-pad*2)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
