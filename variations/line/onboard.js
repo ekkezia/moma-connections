@@ -24,8 +24,9 @@ let BO=0;const jit=(seed,amp)=>(N(seed+BO*17.3)-.5)*2*amp,INK='#141210',PAL=['#d
 function wline(pts,o={}){const{amp=1.4,seed=1,w=3,col=INK,close=false}=o;g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();let k=0;const P=close?[...pts,pts[0]]:pts;
  for(let i=0;i<P.length-1;i++){const[x0,y0]=P[i],[x1,y1]=P[i+1],L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/8));for(let j=i?1:0;j<=n;j++){const u=j/n,x=x0+(x1-x0)*u+jit(seed+k*.37,amp),y=y0+(y1-y0)*u+jit(seed+50+k*.37,amp);k++;k>1?g.lineTo(x,y):g.moveTo(x,y)}}g.stroke()}
 function rrect(w,h,r){const p=[];[[w/2-r,-h/2+r,-90],[w/2-r,h/2-r,0],[-w/2+r,h/2-r,90],[-w/2+r,-h/2+r,180]].forEach(([cx,cy,a0])=>{for(let a=0;a<=90;a+=30){const t=(a0+a)*Math.PI/180;p.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}});return p}
-function phone(cx,cy,s,rot,seed,col){g.save();g.translate(cx,cy);g.rotate(rot);g.fillStyle='rgba(255,252,244,.6)';g.beginPath();rrect(34*s,62*s,7*s).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();
- wline(rrect(34*s,62*s,7*s),{close:true,seed,w:2.6*s,amp:1.1*s,col});wline([[-5*s,-25*s],[5*s,-25*s]],{seed:seed+7,w:2.2*s,amp:.6*s,col});g.restore()}
+function phone(cx,cy,s,rot,seed,col){g.save();g.translate(cx,cy);g.rotate(rot);const w=34*s,h=62*s,r=7*s; // a clean phone, the same drawing as the phones in the waiting circle
+ g.fillStyle='rgba(255,252,244,.85)';g.strokeStyle=col||INK;g.lineWidth=2.4*s;g.lineJoin='round';g.lineCap='round';g.beginPath();g.roundRect?g.roundRect(-w/2,-h/2,w,h,r):g.rect(-w/2,-h/2,w,h);g.fill();g.stroke();
+ g.beginPath();g.moveTo(-5*s,-25*s);g.lineTo(5*s,-25*s);g.stroke();g.restore()}
 function marks(cx,cy,s,seed){[-1,1].forEach(d=>{for(let k=0;k<2;k++){const x=cx+d*(28+k*9)*s;wline([[x,cy-(12-k*4)*s],[x+d*3*s,cy],[x,cy+(12-k*4)*s]],{seed:seed+k+d*3,w:2*s,amp:.9*s})}})}
 function shape(kind,x,y,r,col,seed,still){if(!(r>1.5))return;const j=still?()=>0:jit;g.save();g.translate(x+j(seed,.8),y+j(seed+1,.8));g.fillStyle=col;
  if(kind==='star'){g.strokeStyle=col;g.lineWidth=Math.max(2,r*.14);g.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}}
