@@ -63,7 +63,7 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
  try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>0)))}catch(e){}
  go(1)}
-function begin(){if(done)return;done=true; /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
+function begin(){if(done)return;done=true;document.body.classList.remove('cover'); /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function shook(){if(step===0)return;
  const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%4],['red','yellow','blue','green','black'][mat%5])}catch(e){}
@@ -144,6 +144,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
  if(liveRow&&LN<2&&step===0){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,122*s);g.restore()}
+ document.body.classList.toggle('cover',step===0&&!done); // the + (New room) shows only on the cover
  if(step>0)indicator(s,t);guide(s,t);
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
  if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;
