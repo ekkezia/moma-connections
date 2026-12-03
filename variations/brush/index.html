@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#efe6d2">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pass the brush">
 <title>Pass the brush · grounds and sound</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -691,7 +692,10 @@ function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.lengt
  $('num').innerHTML=`${myN}<small>of ${n}</small>`;
  updateButtons();
  if(!roundOn)sayInfo(n>1?`You are panel #${myN}. Sit in a row from #1 to #${n}, phones side by side.`:'Waiting for other phones to join…')}
-$('start').onclick=async()=>{SND.unlock();myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
+$('start').onclick=async()=>{SND.unlock();
+ // fullscreen on phones that allow it (Android Chrome); iPhone Safari can't, so there the page asks to be added to the Home Screen
+ if(!isScreen){try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
+myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
  try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
