@@ -31,9 +31,10 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
     4. On the phones, `SND.cross()` (I pass the line) and `SND.arrive()` (the line reaches me) play a duet: the passer plays a short swung question on their instrument, the receiver answers on theirs. Keep calling both, in the same places.
 - URL switches: `?band=5` plays five instruments on one phone, to hear the whole band. `?nodrums` turns off the drums during the game. `?noband` turns off the waiting band.
 - **Since 3 Dec, 13:40 the game uses the current sound** (it used to be behind `?try`; `?old` brings back the earlier one):
-  - the harmony walks through a jazz standard's changes (`?song=atrain` by default; `autumn`, `fly`, `bossa`, `rhythm`, `allthings`, `blues`, `tea`, `another`, `four`, `solar`, `twofive`);
+  - the harmony walks through a jazz standard's changes, **a different one each game, at random** (the same on every phone: seeded by the leader's id; `/sim` uses `window.__bandSeed`). `?song=atrain` forces one (`autumn`, `fly`, `bossa`, `rhythm`, `allthings`, `blues`, `tea`, `another`, `four`, `solar`, `twofive`);
   - **every stamp plays the next chord, and every pass plays the next chord on both phones**. The chord number travels with each pass: the game already sends `ch:SND.chordIdx()` in every `turn`, and `SND.setChord(p.ch)` on arrival keeps all phones on the same chord. Keep sending `ch` with turns;
   - a hall and a tempo echo on everything but the drums; the drummer plays chimes in passes and stamps;
+  - **being tried in `/sim` (`window.__inTime`, or `?intime` on a phone): the song follows the clock.** The tune moves at its own tempo (112, building to about 140 over the game) whatever people do; every phone works out where it is from the same start (the first shared bar line after the game begins), so no messages are needed. A stamp or pass plays the chord of the bar the song is in, on the next swung eighth, and the leader's drums keep that time.
   - **the ending:** when `body.ended` appears, every phone plays one chorus of the song on its own instrument, in time from the clock, then the last chord rings (`?noend` turns it off). The old `SND.end()` lick is silenced on phones for this.
 
 ## The simulation has sound (`/sim/?v=8` and later)

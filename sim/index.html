@@ -36,7 +36,6 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
   <button id="hide">Only one screen</button>
   <button id="snd">Sound off</button>
   <label>Pass <select id="passm" title="What a pass sounds like (sound.js)"><option value="change" selected>Changes the chord (stamps decorate)</option><option value="chords">Two chords</option><option value="unison">Unison + echo</option><option value="duet">Question &amp; answer</option></select></label>
-  <label>Song <select id="song" title="The chord changes the moves walk through (sound.js)"></select></label>
   <button id="journey" title="Start from the welcome screen: phones arrive one by one, do the tutorial, wait in the circle, then play">From the welcome</button>
   <button id="again">↺ Restart</button>
   <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary" selected>Primary</option><option value="poster">Poster</option><option value="moma">Rainbow</option><option value="pastel">Pastel</option><option value="grey">Grey scale</option></select></label>
@@ -48,7 +47,7 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
 </header>
 <canvas id="stage" aria-label="Phones in a circle passing a line"></canvas>
 <div id="cap"></div>
-<script>window.__me={id:'sim'};window.__lobby=['sim'];window.__trySound=true;document.write('<script src="../variations/line/sound.js?v='+Date.now()+'"><\/script>')</script>
+<script>window.__me={id:'sim'};window.__lobby=['sim'];window.__trySound=true;window.__inTime=true; /* the song moves in time; stamps and passes play over it (sound.js) */document.write('<script src="../variations/line/sound.js?v='+Date.now()+'"><\/script>')</script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),cv=$('stage'),x=cv.getContext('2d');
@@ -277,8 +276,7 @@ function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const
 $('again').onclick=newGame;
 const orn=()=>sound&&window.__passMode==='change'&&window.SND&&SND.band&&SND.band.ornament; // in this mode a stamp is a small ornament on the stamper's instrument (sound.js)
 window.__passMode=$('passm').value;
-// the song: each stamp and each pass takes its next chord (sound.js SONGS)
-try{const sel=$('song');sel.innerHTML=SND.band.songs().map(([k,n])=>`<option value="${k}">${n}</option>`).join('');window.__song=sel.value;sel.onchange=e=>{window.__song=e.target.value;SND.band.resetHarmony()}}catch(e){}$('passm').onchange=e=>{window.__passMode=e.target.value};
+// the song: a different jazz standard each game, at random (sound.js); it moves in time and every stamp and pass plays over it
 $('journey').classList.toggle('on',journey);
 $('journey').onclick=()=>{journey=!journey;$('journey').classList.toggle('on',journey);if(journey&&!sound)$('snd').click();setPlay(true);newGame();
  if(journey)caption('From the welcome. Phones arrive one by one; each opens the cover, does the tutorial, and joins the circle.','turn the sound on to hear the band build up')};
