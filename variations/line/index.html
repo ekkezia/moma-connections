@@ -196,7 +196,7 @@ const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createE
  return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0'};
-const STAMP_COLS=['red','blue','yellow']; // primary colours onlylet lineCol=null;
+const STAMP_COLS=['red','blue','yellow'];let lineCol=null; // primary colours only
 function nextCol(was){const o=STAMP_COLS.filter(k=>k!==was);return o[Math.random()*o.length|0]} // every stamp gets a new colour, never the same twice in a row
 const SHAPES=['circle','triangle','eye','star'];
 var ENDED=false,carry=null,endN=0; // ENDED: the painting is finished (phones and big screen). carry: the shape the line carries now, the next one, and when it changes
