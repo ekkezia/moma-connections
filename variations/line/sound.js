@@ -595,16 +595,19 @@ window.SND=SND; // handy for trying sounds from the console
 (()=>{const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
  if(qs.has('screen')||qs.has('nogate')||qs.has('embed')||window.__trySound||inFrame)return;
  function show(){if(document.getElementById('sgate'))return;let soundOn=true;
-  const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(247,241,228,.96);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .45s}
-#sgate.out{opacity:0;pointer-events:none}#sgate .c{display:flex;flex-direction:column;align-items:center;gap:22px;padding:28px;max-width:340px;text-align:center}
-#sgate img{width:min(78vw,300px);height:auto}#sgate p{margin:0;font-size:17px;line-height:1.35;opacity:.75}
-#sgate .row{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none}
-#sgate .sw{width:58px;height:34px;border-radius:20px;border:2.5px solid #141210;position:relative;transition:background .2s}#sgate .sw i{position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#141210;transition:transform .2s}
-#sgate .on .sw{background:#f3c21f}#sgate .on .sw i{transform:translateX(24px)}
-#sgate button{font:inherit;font-size:22px;font-weight:800;padding:14px 44px;border-radius:40px;border:2.5px solid #141210;background:#141210;color:#f7f1e4;cursor:pointer}`;
+  const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.42);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .35s;-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
+#sgate.out{opacity:0;pointer-events:none}
+#sgate .c{display:flex;flex-direction:column;align-items:center;gap:16px;width:min(82vw,320px);padding:26px 24px 22px;text-align:center;background:#f7f1e4;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.06);animation:sgIn .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes sgIn{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+#sgate img{width:72%;height:auto}#sgate p{margin:0;font-size:15px;line-height:1.35;opacity:.7}
+#sgate .row{display:flex;align-items:center;justify-content:space-between;align-self:stretch;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(20,18,16,.05);font-size:18px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none}
+#sgate .row .l{display:flex;align-items:center;gap:10px}
+#sgate .sw{width:50px;height:30px;border-radius:18px;background:rgba(20,18,16,.18);position:relative;transition:background .2s;flex:none}#sgate .sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+#sgate .on .sw{background:#2e8b4a}#sgate .on .sw i{transform:translateX(20px)}
+#sgate button{font:inherit;font-size:19px;font-weight:800;align-self:stretch;padding:13px 0;border-radius:14px;border:0;background:#141210;color:#f7f1e4;cursor:pointer}`;
   document.head.appendChild(st);
   const g=document.createElement('div');g.id='sgate';g.setAttribute('role','dialog');g.setAttribute('aria-label','Before you start');
-  g.innerHTML=`<div class="c"><img src="title.png" alt="Take the Line"><div class="row on" role="switch" aria-checked="true" tabindex="0"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#141210"/><path d="M21 10q4 5 0 10M24 7q7 8 0 16" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/></svg><span>Sound</span><span class="sw"><i></i></span></div><p>You play by tilting and shaking your phone, so it will ask to use its motion.</p><button type="button">Start</button></div>`;
+  g.innerHTML=`<div class="c"><div class="row on" role="switch" aria-checked="true" tabindex="0"><span class="l"><svg width="24" height="24" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#141210"/><path d="M21 10q4 5 0 10M24 7q7 8 0 16" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/></svg>Sound</span><span class="sw"><i></i></span></div><p>You play by tilting and shaking your phone, so it will ask to use its motion.</p><button type="button">Start</button></div>`;
   const row=g.querySelector('.row'),flip=e=>{e.stopPropagation();soundOn=!soundOn;row.classList.toggle('on',soundOn);row.setAttribute('aria-checked',soundOn);try{window.__setMute&&window.__setMute(!soundOn)}catch(_){}};
   row.addEventListener('click',flip);row.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip(e)}});
   ['pointerdown','pointerup','touchstart','touchend','click'].forEach(ev=>g.addEventListener(ev,e=>e.stopPropagation())); // the cover underneath never sees these touches
