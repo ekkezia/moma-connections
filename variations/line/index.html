@@ -606,15 +606,22 @@ function onMotion(e){const now=performance.now();let a=e.acceleration,m;
 function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
 let aim={x:TW/2,y:TH/2},wv={x:0,y:0},wsid=null,wbuf=[],wlast=0,wstill=0;const waiting=()=>TOGETHER&&roundOn&&!holding&&!finished&&myN>0;
 const myShape=()=>shapeOfPhone(myN-1);
+const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
+function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;const col=SHAPE_COL[a.shape];SND.shape(a.r,a.shape,col);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);if(navigator.vibrate)try{navigator.vibrate([40,40,40,40,120])}catch(e){}
+ goal.ai++;if(goal.ai>=goal.list.length){const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');
+  if(k>=CHAINS){SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}else setTimeout(()=>newGoal(k),900)}
+ else{send('goal',goal);onGoal(goal)}}
+function tryFill(){if(!GAME()||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a||a.t!==myN-1)return;const gx=a.t*TW+a.x;
+ if(shapesLog.some(e=>e.shape===a.shape&&Math.hypot(e.x-gx,e.y-a.y)<a.r*NEAR))fillActive()}
 function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;lineShape=myShape();lineT=now;if(was&&was!==lineShape){if(navigator.vibrate)try{navigator.vibrate([15,30,15])}catch(e){}}showRule()}}
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()){if(!holding)return;lineTick();const col=SHAPE_COL[lineShape]||'red',a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
-  if(a&&a.t===myN-1&&Math.hypot(SX-(a.t*TW+a.x),SY-a.y)<a.r*2.2){
-   if(lineShape===a.shape){emit({k:'stamp',t:myN-1,shape:a.shape,color:col,r:a.r,by:me.id,x:a.t*TW+a.x,y:a.y,rot:0,ch:SND.chordIdx()});SND.shape(a.r,a.shape,col);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);if(navigator.vibrate)try{navigator.vibrate([40,40,40,40,120])}catch(e){}
-    goal.ai++;if(goal.ai>=goal.list.length){const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');
-     if(k>=CHAINS){SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}else setTimeout(()=>newGoal(k),900)}
-    else{send('goal',goal);onGoal(goal)}return}
+  if(a&&a.t===myN-1&&Math.hypot(SX-(a.t*TW+a.x),SY-a.y)<a.r*NEAR){
+   if(lineShape===a.shape){emit({k:'stamp',t:myN-1,shape:a.shape,color:col,r:a.r,by:me.id,x:a.t*TW+a.x,y:a.y,rot:0,ch:SND.chordIdx()});fillActive();return}
    say(`This one needs a ${a.shape}. The line is carrying a ${lineShape}.`);setTimeout(()=>say(''),2600)}
+  // a later outline in the chain, stamped early with the right shape: it is kept, and counts when its turn comes
+  const later=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape===lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*NEAR);
+  if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
   const R=SIZES.medium*(0.7+Math.random()*.6);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}rule=localRule();showRule();return}
  if(!holding)return;
  if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
@@ -631,7 +638,7 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...S
   return{t,shape,x:Math.round(TW*(.25+Math.random()*.5)),y:Math.round(TH*(.22+Math.random()*.5)),r:50}});
  list.forEach((a,i)=>list.slice(0,i).forEach(b=>{if(a.t===b.t&&Math.abs(a.y-b.y)<150)a.y=Math.round(b.y>TH/2?b.y-260:b.y+260)}));
  const g={list,ai:0,k:k||0};send('goal',g);onGoal(g)}
-function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1&&navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}}
+function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){if(navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}setTimeout(tryFill,700)}}
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
 function gameGuide(){if(!GAME()||!roundOn||finished||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a)return;
