@@ -143,7 +143,7 @@ body.screen #edgeFx{display:none}
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
   <div id="saveRow" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ico" id="saveMine" aria-label="Save my panel" title="Save my panel"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 9v7M9 13l3 3 3-3"/></svg></button><button class="btn ico" id="saveAll" aria-label="Save the whole painting" title="Save the whole painting"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="4" width="6.5" height="16" rx="1.5"/><rect x="8.75" y="4" width="6.5" height="16" rx="1.5"/><rect x="16" y="4" width="6.5" height="16" rx="1.5"/><path d="M12 9v6M10 13l2 2 2-2"/></svg></button><button class="btn ico" id="saveVid" aria-label="Download video" title="Download video"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2.5"/><path d="M16 10l6-3.5v11L16 14"/><path d="M9 9v5M7 12l2 2 2-2"/></svg></button><button class="btn ico" id="again" aria-label="Play again" title="Play again"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg></button></div>
-<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><label id="nameBox">Your name <input id="nameIn" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="type your name"></label><button id="plus" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div id="plusMenu"><b style="font-size:17px">Settings</b><label style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><input type="checkbox" id="nextT" style="width:22px;height:22px"> Show the next shape</label><div style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700">Colors<span style="display:flex;gap:6px"><label class="palO"><input type="radio" name="pal" value="primary"><i style="background:linear-gradient(90deg,#d0281c 33%,#1d4aa6 33% 66%,#f3c21f 66%)"></i>Primary</label><label class="palO"><input type="radio" name="pal" value="moma"><i style="background:linear-gradient(90deg,#f29bbf 16%,#7fc4ea 16% 33%,#1f9e4a 33% 50%,#f7d117 50% 66%,#2747c8 66% 83%,#f5a97f 83%)"></i>MoMA</label></span></div><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line speed <span id="spdV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="spd" min="0.3" max="6" step="0.1" style="width:100%"></label><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"></div>
+<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><label id="nameBox">Your name <input id="nameIn" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="type your name"></label><button id="plus" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div id="plusMenu"><b style="font-size:17px">Settings</b><label style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><input type="checkbox" id="nextT" style="width:22px;height:22px"> Show the next shape</label><div style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700">Colors<span style="display:flex;gap:6px"><label class="palO"><input type="radio" name="pal" value="primary"><i style="background:linear-gradient(90deg,#d0281c 33%,#1d4aa6 33% 66%,#f3c21f 66%)"></i>Primary</label><label class="palO"><input type="radio" name="pal" value="moma"><i style="background:linear-gradient(90deg,#f29bbf 16%,#7fc4ea 16% 33%,#1f9e4a 33% 50%,#f7d117 50% 66%,#2747c8 66% 83%,#f5a97f 83%)"></i>MoMA</label></span></div><div style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700">Line<span style="display:flex;gap:6px"><label class="palO"><input type="radio" name="pen" value="brush"><i style="height:7px;margin:4px 0 3px;background:#141210;border-radius:4px 7px 3px 6px"></i>Brush</label><label class="palO"><input type="radio" name="pen" value="fine"><i style="height:2px;margin:6px 0;background:#141210"></i>Fine</label></span></div><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line speed <span id="spdV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="spd" min="0.3" max="6" step="0.1" style="width:100%"></label><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"></div>
   <button class="btn main" id="take">I start the painting</button>
  </div>
 </div>
@@ -235,6 +235,7 @@ let ch=null,room='miro';
  document.addEventListener('click',e=>{if(!pm.contains(e.target)&&e.target!==pb)pm.classList.remove('open')})}
  {const sp=document.getElementById('spd'),sv=document.getElementById('spdV');if(sp){const show=()=>{sv.textContent=(+sp.value).toFixed(1)+'× (default 1.5×)'};sp.value=lineSpeed();show();sp.addEventListener('input',()=>{try{localStorage.setItem('line-speed',sp.value)}catch(_){}show()})}}
  {const ni=document.getElementById('nameIn');if(ni){ni.value=me.name||'';ni.addEventListener('input',()=>{me.name=ni.value.trim().slice(0,14);try{localStorage.setItem('line-name',me.name)}catch(_){}retrack()});ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur()})}}
+ document.querySelectorAll('input[name=pen]').forEach(r=>{r.checked=r.value===window.penName();r.addEventListener('change',()=>{if(!r.checked)return;try{localStorage.setItem('line-pen',r.value)}catch(_){}PEN=r.value})});
  document.querySelectorAll('input[name=pal]').forEach(r=>{r.checked=r.value===window.palName();r.addEventListener('change',()=>{if(!r.checked)return;try{localStorage.setItem('line-pal',r.value)}catch(_){}usePal(r.value)})});
  for(const id of ['nextT','nextS']){const e=document.getElementById(id);if(e){e.checked=window.nextOn();e.addEventListener('change',()=>{try{localStorage.setItem('line-next',e.checked?'1':'0')}catch(_){}})}}
  const ns=document.getElementById('newRoomS');if(ns)ns.addEventListener('click',()=>window.__newRoom&&window.__newRoom())}
@@ -598,21 +599,37 @@ function etchSeg(a,b){const[ax,ay]=wob(a[0],a[1]),[bx,by]=wob(b[0],b[1]),x0=a[0]
 const prevPt={},inkW={};
 const LW=3; // world units
 let VS=1; // how big a world unit is on this screen
-function inkSeg(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;return}const pv=prevPt[sid]||a,len=Math.hypot(p[0]-a[0],p[1]-a[1]);if(len<.5)return;
- const w=LW;
- pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=w;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
+const inkLen={};
+window.penName=()=>{try{return localStorage.getItem('line-pen')==='fine'?'fine':'brush'}catch(_){return'brush'}};let PEN=window.penName(); // the line: a brush stroke, or a fine even line (Settings; the leader's choice is used by everyone)
+function inkSeg(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;inkLen[sid]=0;return}const pv=prevPt[sid]||a,len=Math.hypot(p[0]-a[0],p[1]-a[1]);if(len<.5)return;
+ // a brush line with a life of its own: it swells and thins slowly as it goes, starts with a taper, and its edge is a little dry
+ let h=0;for(let i=0;i<String(sid).length;i++)h=(h*31+String(sid).charCodeAt(i))%9973;const Lg=inkLen[sid]=(inkLen[sid]||0)+len,
+  w=Math.max(2.2,(6+3.4*Math.sin(Lg*.011+h)+1.6*Math.sin(Lg*.029+h*1.7)+.8*Math.sin(Lg*.083+h*.3))*Math.min(1,.35+Lg/60));
+ if(PEN==='fine'){pg.strokeStyle='rgba(20,18,16,.95)';pg.lineWidth=2;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();prevPt[sid]=a;lastPt[sid]=p;return}
+ pg.strokeStyle='rgba(20,18,16,.22)';pg.lineWidth=w+1.6+Math.sin(Lg*.21+h)*1.1;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
+ pg.strokeStyle='rgba(20,18,16,.96)';pg.lineWidth=w;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
  prevPt[sid]=a;lastPt[sid]=p}
 function drawPts(sid,pts,w){if(!pts.length)return;if(!ETCH){pts.forEach(p=>inkSeg(sid,p));return}if(ETCH){let q=lastPt[sid]||pts[0];pts.forEach(p=>{etchSeg(q,p);q=p});lastPt[sid]=pts[pts.length-1];return}pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
  const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
 function blobPath(g,r,seed){const k=(seed*997)%6.283;g.beginPath();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=r*(1+.05*Math.sin(3*a+k)+.03*Math.sin(5*a+k*2.1)+.025*Math.sin(2*a+k*.7));i?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(q,0)}g.closePath()}
+const srng=s=>{let a=(s|0)+0x9e3779b9;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r,lw=o.lw||LW;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=lw;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
  const seed=o.rot||1;
  switch(o.shape){
-  case 'circle':g.beginPath();g.arc(0,0,r*.85,0,7);g.fill();break;
-  case 'triangle':g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
-  case 'star':g.strokeStyle=c;g.lineWidth=lw;for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
+  case 'circle':{ // a stain, not a disc: no outline, a pale halo, colour rubbed in with many small loops, a soft uneven edge
+   const R=srng(o.seed??(o.lw?Math.round(r*977):Math.round(o.x*7+o.y*13+r*31))),p1=R()*6,p2=R()*6,rad=a=>r*.8*(1+.07*Math.sin(3*a+p1)+.05*Math.sin(5*a+p2));
+   const blob=k=>{g.beginPath();for(let a=0;a<=6.3;a+=.2){const d=rad(a)*k;a?g.lineTo(Math.cos(a)*d,Math.sin(a)*d):g.moveTo(d,0)}g.closePath()};
+   g.fillStyle='rgba(250,246,236,.6)';blob(1.12);g.fill();g.globalAlpha=.5;g.fillStyle=c;blob(.93);g.fill();
+   g.strokeStyle=c;g.lineWidth=Math.max(.6,lw*.3);g.globalAlpha=.42;const n=Math.round(Math.min(260,18+r*3.2));
+   for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*rad(a)*.95,q=r*(.07+R()*.13),a0=R()*6.283;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,q,a0,a0+3+R()*3.2);g.stroke()}
+   g.globalAlpha=1;break}
+  case 'triangle':g.lineWidth=lw*.5;g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
+  case 'star':{ // fine ink lines crossing, each a little different, with a small dot of colour where they meet
+   const R=srng(o.seed??(o.lw?Math.round(r*977):Math.round(o.x*7+o.y*13+r*31)));g.strokeStyle=PAL.black;g.lineWidth=lw*.45;
+   for(let i=0;i<4;i++){const a=i*Math.PI/4+(R()-.5)*.22,l1=r*(.8+R()*.4),l2=r*(.8+R()*.4);g.beginPath();g.moveTo(Math.cos(a)*l1,Math.sin(a)*l1);g.lineTo(-Math.cos(a)*l2,-Math.sin(a)*l2);g.stroke()}
+   g.fillStyle=c;g.beginPath();g.arc(0,0,Math.max(1.5,r*.11),0,7);g.fill();break}
   case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
-  case 'eye':g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
+  case 'eye':g.lineWidth=lw*.5;g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
    g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
   case 'spiral':if(ETCH){g.lineWidth=3.2;for(let pass=0;pass<2;pass++){g.beginPath();const L=Math.round(5+hsh(seed,1,2)*3);for(let t=0;t<=1.001;t+=.012){const th=t*Math.PI*2*L+pass*.7,e=Math.sin(t*Math.PI)*.8+.2,px=(t-.5)*2*r*.95+Math.cos(th)*r*.5*e,py=Math.sin(th)*r*.5*e+(t-.5)*(t-.5)*r*.6*(pass?-1:1);t?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();g.lineWidth=1.6}break}g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
    g.beginPath();g.arc(0,0,Math.max(5,r*.16),0,7);g.fill();break;
@@ -621,7 +638,7 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r,lw=o.lw||LW;g.save();g
  }
  g.restore()}
 // ---- intersect: where two people's shapes overlap, the overlap becomes its own region (a third colour, both outlines kept), like a Venn diagram, instead of one shape painting over the other. ?flat turns it off.
-const INTERSECT=!qs.has('flat'),CLOSED={circle:1,triangle:1,crescent:1,eye:1};
+const INTERSECT=!qs.has('flat'),CLOSED={triangle:1,crescent:1,eye:1};
 function shapeTrace(g,o,second){const r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();
  if(o.shape==='circle')g.arc(0,0,r*.85,0,7);
  else if(o.shape==='triangle'){g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}
@@ -635,7 +652,7 @@ function mixCol(a,b){const A=hexRGB(PAL[a]||PAL.black),B=hexRGB(PAL[b]||PAL.blac
 function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){if(!CLOSED[e.shape])continue;if(!GAME()&&(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color)))continue;
   const dx=o.x-e.x,dy=o.y-e.y,rr=(o.r+e.r)*1.05;if(dx*dx+dy*dy>rr*rr)continue;
   pg.save();shapeClip(pg,e);shapeClip(pg,o);pg.fillStyle=GAME()?(o.color==='black'||e.color==='black'?(o.color==='yellow'||e.color==='yellow'?PAL.red:PAL.yellow):o.color===e.color?(o.color==='red'?PAL.blue:PAL.red):PAL.black):mixCol(o.color,e.color);const q=Math.max(o.r,e.r)*2.2;pg.fillRect((o.x+e.x)/2-q,(o.y+e.y)/2-q,q*2,q*2);
-  pg.lineWidth=4;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
+  pg.lineWidth=LW*.5;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
  shapesLog.push(o)}
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
@@ -696,7 +713,7 @@ if(isScreen){document.body.classList.add('screen');
    messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:snapshot()}},{type:'text',text}]}]})});
    const j=await r.json();if(!r.ok){state='Claude: '+(j.error&&j.error.message||r.status);return null}
    const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){state='Claude could not answer ('+(e.message||e)+')';return null}}
- async function onTurn(p){if(!p.from){ENDED=false;endN=0;if(p.pal)usePal(p.pal)}if(!p.from&&p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.to;turns=p.n;if(!p.from)return;
+ async function onTurn(p){if(!p.from){ENDED=false;endN=0;if(p.pal)usePal(p.pal);if(p.pen)PEN=p.pen}if(!p.from&&p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.to;turns=p.n;if(!p.from)return;
   const who=ring.find(o=>o.id===p.from),nxt=ring.find(o=>o.id===p.to),s=p.summary||{};
   state=`Claude is reading #${who?who.n:'?'}'s turn…`;$('cap').innerHTML='<small>Claude is looking…</small>';
   const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. The painting is a strip of ${ring.length} panels side by side, one per phone; #${who?who.n:'?'} painted panel ${who?who.n:'?'} from the left, and the brush has just crossed into panel ${nxt?nxt.n:'?'}. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
@@ -929,9 +946,12 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
 const clean=()=>document.body.classList.contains('clean');
 // full-screen: the panel covers the phone (the panel is phone-shaped, so almost nothing is cropped)
 let vis=null; // the part of my panel my screen shows: the line never leaves it
+let holdK=0;
 function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=VS=Math.max(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
  vis={x0:a*TW+Math.max(0,-ox/s),x1:a*TW+Math.min(TW,(cw-ox)/s),y0:Math.max(0,-oy/s)+90/s,y1:Math.min(TH,(chh-oy)/s)-80/s};
- x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
+ x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);
+ {let on=false;try{on=GAME()&&holding&&roundOn&&!finished}catch(_){}holdK+=((on?1:0)-holdK)*.12;if(holdK>.01){x.save();x.globalCompositeOperation='multiply';x.globalAlpha=holdK;x.fillStyle='#f5cb2e';x.fillRect(0,0,cw,chh);x.restore()}} // the phone that has the line turns yellow
+ x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
  if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
  return{s,ox,oy}}
 // you are the shape: your own shape and colour mark where your line is
@@ -1025,7 +1045,7 @@ let holder=null;const sayInfo=t=>say(clean()?'':t);
 // A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
 // until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
 let passing=null,turnSeen=0,lastHb=performance.now();
-function onTurn(p){if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
+function onTurn(p){if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
@@ -1090,7 +1110,7 @@ const isLead=()=>!!me.id&&leaderId()===me.id;
 addEventListener('touchmove',e=>{if(document.body.classList.contains('playing')&&!(e.target&&e.target.closest&&e.target.closest('#plusMenu')))e.preventDefault()},{passive:false}); // no touching during the game: tilt and shake only
 $('again').onclick=()=>location.reload();
 addEventListener('pointerdown',e=>{const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout')||B.contains('sheet'))return;if(e.target&&e.target.closest&&e.target.closest('#plus,#plusMenu,#saveRow'))return;B.add('finout');setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},4000)}); // tap the end screen: text away, then the options
-$('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked,pal:window.palName()};send('turn',p);onTurn(p)};
+$('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked,pal:window.palName(),pen:window.penName()};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 // no camera: one paper ground, the same for everyone
