@@ -23,6 +23,8 @@ input[type=range]{accent-color:var(--ink);width:90px}
 #stage{flex:1;width:100%;min-height:400px;display:block;cursor:default}
 #cap{padding:4px 22px 16px;font-size:17px;min-height:52px;text-align:center}
 #cap small{display:block;color:var(--mute);font-size:14px}
+/* inside the presentation: only the phones */
+body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
 </style>
 </head>
 <body>
@@ -43,6 +45,9 @@ input[type=range]{accent-color:var(--ink);width:90px}
 <script>
 (()=>{
 const $=id=>document.getElementById(id),cv=$('stage'),x=cv.getContext('2d');
+// ?embed (used by the presentation's demo slide): no header or captions, the circle plays on and never ends by itself;
+// it ends when the real game ends: the presentation sends {sim:'finish', panels:[the real phones' panels]} and the circle becomes the row
+const QS=new URLSearchParams(location.search),EMBED=QS.has('embed');if(EMBED)document.body.classList.add('embed');if(QS.get('n'))$('n').value=Math.max(3,Math.min(6,+QS.get('n')||4));
 const PW=300,PH=600,LW=3,LIFE=10; // a phone's panel; one stroke thickness; seconds a shape stays on the line
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',black:'#141210'};
 const SHAPES=['circle','triangle','eye','star'],COLS=['red','blue','yellow'];
@@ -77,13 +82,17 @@ function newGame(){N=+$('n').value;ended=0;started=false;lobbyT=2.6;T=0;holder=0
   g.fillStyle='#ece2cd';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}
   return{c,g,buzz:0,msg:null,msgT:0}});
  // the chain of dashed outlines: every phone gets some, never the same shape twice in a row, never the same phone twice in a row
- const total=2*Math.max(3,N),list=[];let lastT=-1,lastS=null;
- for(let k=0;k<total;k++){const cnt=i=>list.filter(o=>o.t===i).length,min=Math.min(...phones.map((_,i)=>i===lastT?99:cnt(i)));const t=pick(phones.map((_,i)=>i).filter(i=>i!==lastT&&cnt(i)===min)),shape=pick(SHAPES.filter(s=>s!==lastS));
-  let px,py,tries=0;do{px=62+Math.random()*(PW-124);py=130+Math.random()*(PH-230)}while(tries++<60&&list.some(o=>o.t===t&&Math.hypot(o.x-px,o.y-py)<110));
-  list.push({t,shape,x:px,y:py,r:36,filled:false});lastT=t;lastS=shape}
+ const total=2*Math.max(3,N),list=[];addChain(list,total);
  goal={list,ai:0,k:0,total};
  L={x:PW/2,y:PH/2,vx:0,vy:0,h:0,ph:0,seed:Math.random()*10,wp:null,pts:[],shape:null,next:null,col:pick(COLS),until:0,shakeT:3,exit:0,willWrong:false};
  caption('Everyone has joined. #1 is the leader: when the circle is complete, the leader shakes to start.','after that, nobody else can join this game')}
+function makePhone(){const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
+ g.fillStyle='#ece2cd';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}
+ return{c,g,buzz:0,msg:null,msgT:0}}
+function addChain(list,total){let lastT=list.length?list[list.length-1].t:-1,lastS=list.length?list[list.length-1].shape:null;
+ for(let k=0;k<total;k++){const cnt=i=>list.filter(o=>o.t===i).length,min=Math.min(...phones.map((_,i)=>i===lastT?99:cnt(i)));const t=pick(phones.map((_,i)=>i).filter(i=>i!==lastT&&cnt(i)===min)),shape=pick(SHAPES.filter(s=>s!==lastS));
+  let px,py,tries=0;do{px=62+Math.random()*(PW-124);py=130+Math.random()*(PH-230)}while(tries++<60&&list.some(o=>o.t===t&&Math.hypot(o.x-px,o.y-py)<110));
+  list.push({t,shape,x:px,y:py,r:36,filled:false});lastT=t;lastS=shape}}
 const active=()=>goal.list[goal.ai];
 const pending=t=>goal.list.find((o,k)=>k>=goal.ai&&o.t===t&&!o.filled); // the outline a phone shows: its next one in the chain
 function needed(){const all=[...new Set(phones.map((_,i)=>pending(i)).filter(Boolean).map(o=>o.shape))];return{act:active()?active().shape:null,all}}
@@ -96,7 +105,8 @@ function rain(shape){for(let i=0;i<26;i++)conf.push({s:shape==='mix'?SHAPES[i%4]
 
 function fill(o){const p=phones[o.t];o.filled=true;goal.k++;stamp(p.g,{shape:o.shape,color:L.col,r:o.r,x:o.x,y:o.y});L.col=pick(COLS.filter(c=>c!==L.col));p.buzz=.8;voice(o.shape,1.3);rain(o.shape);
  while(active()&&active().filled)goal.ai++;
- if(goal.k>=goal.total||!active()){finish();return}
+ if(EMBED&&!active()){addChain(goal.list,2*Math.max(3,N));goal.total=goal.list.length}
+ if(!EMBED&&(goal.k>=goal.total||!active())){finish();return}
  const a=active();caption(`${cap1(o.shape)}! ${goal.k} of ${goal.total}. Every phone gets a rain of ${o.shape==='eye'?'eyes':o.shape+'s'}.`,`next: #${a.t+1} needs ${an(a.shape)}`);L.next=pickNext(L.shape);L.wp=null;L.exit=0}
 function wrong(o){const p=phones[o.t];p.buzz=1;p.msg=[`This needs ${an(o.shape)}`,`the line carries ${an(L.shape)}`];p.msgT=T+3;note(0,.25,'square',.05);note(0,.3,'square',.05,.16);L.willWrong=false;L.wp=null;
  caption(`Wrong shape. #${o.t+1}'s outline needs ${an(o.shape)}, but the line carries ${an(L.shape)}.`,'the phone buzzes and refuses the stamp')}
@@ -161,7 +171,7 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
  if(K<1){x.save();x.globalAlpha=1-K;x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([6,8]);x.lineDashOffset=now/50;x.beginPath();x.arc(f.cx,f.cy,f.R,0,7);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.fillStyle='rgba(20,18,16,.6)';
   if(!started){x.font='600 15px "Fira Sans Condensed"';x.fillText('waiting for the leader to shake…',f.cx,f.cy+5)}
-  else if(!ended){carry(x,f.cx-42,f.cy-10,1.15);x.fillStyle='rgba(20,18,16,.6)';x.font='600 14px "Fira Sans Condensed"';x.textAlign='center';x.fillText(`${goal.k} of ${goal.total} outlines filled`,f.cx,f.cy+42)}
+  else if(!ended){carry(x,f.cx-42,f.cy-10,1.15);x.fillStyle='rgba(20,18,16,.6)';x.font='600 14px "Fira Sans Condensed"';x.textAlign='center';if(!EMBED)x.fillText(`${goal.k} of ${goal.total} outlines filled`,f.cx,f.cy+42)}
   else{x.font='800 26px "Fira Sans Condensed"';x.fillStyle='#141210';x.fillText('We drew the line!',f.cx,f.cy+8)}
   x.restore()}
  const a=started&&!ended?active():null;
@@ -181,7 +191,7 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
    if(p.msg&&T<p.msgT)p.msg.forEach((t,k)=>pill(x,t,PW/2,PH-90+k*32,14));
    if(i===holder){const el=(now-(p.arriveT||0))/800;if(el<1){x.globalAlpha=(1-el)*.5;x.strokeStyle='#141210';x.lineWidth=2;x.beginPath();x.arc(L.x,L.y,14+el*46,0,7);x.stroke();x.globalAlpha=1}
     x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(Math.max(0,Math.min(PW,L.x)),L.y,9+Math.sin(now/180)*2,0,7);x.stroke()}}
-  if(started&&!hidden)conf.forEach(q=>stamp(x,{shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:q.rot,lw:2}));
+  if(started&&!hidden&&K===0)conf.forEach(q=>stamp(x,{shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:q.rot,lw:2}));
   x.restore();
   if(hidden){x.fillStyle='rgba(28,26,24,.9)';x.fillRect(sx,sy,PW*s,PH*s);x.fillStyle='rgba(246,240,227,.7)';x.font=`600 ${16*s}px "Fira Sans Condensed"`;x.textAlign='center';x.fillText(`#${i+1}'s screen`,sx+PW*s/2,sy+PH*s/2)}
   x.restore();
@@ -207,6 +217,13 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound 
 $('again').onclick=newGame;
 $('n').oninput=e=>{$('nV').textContent=e.target.value;newGame()};
 $('sp').oninput=e=>{speed=+e.target.value;$('spV').textContent=speed+'×'};
+// the real game ended: lay the real panels (if sent) on the phones, then the phones go from the circle into a row
+async function realFinish(panels){if(ended)return;const P=(panels||[]).filter(Boolean);
+ if(P.length>=2){const ims=await Promise.all(P.map(src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src})));
+  if(ims.filter(Boolean).length>=2){if(ims.length!==N){N=ims.length;phones=Array.from({length:N},makePhone)}holder=Math.min(holder,N-1);
+   ims.forEach((im,i)=>{if(!im)return;const g=phones[i].g,k=Math.max(PW/im.width,PH/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,(PW-w)/2,(PH-h)/2,w,h)})}}
+ started=true;finish()}
+addEventListener('message',e=>{const d=e.data||{};if(!d.sim)return;if(d.sim==='reset')newGame();else if(d.sim==='finish')realFinish(d.panels)});
 newGame();requestAnimationFrame(draw);
 })();
 </script>

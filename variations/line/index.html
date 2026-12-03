@@ -702,7 +702,7 @@ if(isScreen){document.body.classList.add('screen');
   const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. The painting is a strip of ${ring.length} panels side by side, one per phone; #${who?who.n:'?'} painted panel ${who?who.n:'?'} from the left, and the brush has just crossed into panel ${nxt?nxt.n:'?'}. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
   if(r&&holder===p.to){send('rule',{for:p.to,...r});state=`#${nxt?nxt.n:'?'} has ${ruleText(r)}`;$('cap').innerHTML=`“${esc(r.reading)}”<small>Claude, on #${who?who.n:'?'}'s marks · next: ${esc(ruleText(r))}</small>`}
   else if(!r){$('cap').innerHTML='';state=state.startsWith('Claude')&&!state.startsWith('Claude is')?state:''}}
- async function onDone(){holder=null;state='the brush crossed every phone';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
+ async function onDone(){doneAt=Date.now();holder=null;state='the brush crossed every phone';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
   const r=await ask('The brush has crossed every phone and the painting, a strip of '+ring.length+' panels, is finished. Give it a title in the spirit of Miró\'s long poetic titles (max 14 words), and one sentence (max 20 words) on what the group made together. JSON keys: title, line.');
   const n=ring.length,NT={1:'Panel',2:'Diptych',3:'Triptych',4:'Tetraptych',5:'Pentaptych',6:'Hexaptych',7:'Heptaptych',8:'Octaptych'},NW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
   const ev=(rec&&rec.ev)||[],passes=ev.filter(e=>e.ev==='turn'&&e.p.from).length,shapes=ev.filter(e=>e.ev==='stamp').length,dur=ev.length?Math.round(ev[ev.length-1].t/1000):0,when=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
@@ -713,7 +713,8 @@ if(isScreen){document.body.classList.add('screen');
  const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:p=>{try{SND.right(p&&p.shape)}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();window.__endT=performance.now();endN=Math.max(endN,(locked||[]).length,ring.length);ENDED=true;carry=null;holder=null;onDone();locked=null;ring=ringOrder(lastSt);setPanels(Math.max(ring.length,endN))},carry:p=>{carry={...p,until:performance.now()+p.left}},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
- function recStart(){rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
+ let doneAt=0;
+ function recStart(){doneAt=0;rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
  function recAdd(ev,p){if(!rec)recStart();rec.n=Math.max(rec.n||0,ring.length);rec.ev.push({t:Math.round(performance.now()-rec.t0),ev,p})}
  function exportRec(){if(!rec||!rec.ev.length){state='nothing recorded yet';return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,n:rec.n||ring.length,g0:rec.g0,ev:rec.ev})],{type:'application/json'}));a.download=`pass-the-brush-recording-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.json`;document.body.appendChild(a);a.click();a.remove()}
  function loadRec(d,speed){if(!d||!d.ev)return;if(R)stopReplay();rec={t0:0,g0:d.g0||{},ev:d.ev,n:d.n||1,loaded:d.n||1};setPanels(rec.n);replay(speed||1)}
@@ -738,9 +739,12 @@ if(isScreen){document.body.classList.add('screen');
  const embedded=window.parent!==window;if(qs.has('embed'))document.body.classList.add('embed','scrfull');
  addEventListener('message',e=>{const d=e.data||{};if(!d.brush)return;SND.unlock();
   if(d.brush==='replay')replay(d.speed||1);else if(d.brush==='stop')stopReplay();else if(d.brush==='new')$('newP').click();else if(d.brush==='save')savePNG();else if(d.brush==='exportRec')exportRec();else if(d.brush==='loadRec')loadRec(d.rec,d.speed);
-  else if(d.brush==='full')document.body.classList.toggle('scrfull',!!d.on)});
+  else if(d.brush==='full')document.body.classList.toggle('scrfull',!!d.on);
+  // the presentation asks for each phone's panel (ground + drawing), to lay them in a row in its simulation
+  else if(d.brush==='panels'){const n=Math.max(1,ring.length),out=[];for(let t=0;t<n;t++){const c=document.createElement('canvas');c.width=300;c.height=Math.round(300*TH/TW);const g=c.getContext('2d');g.drawImage(ground,t*TW,0,TW,TH,0,0,c.width,c.height);g.drawImage(paint,t*TW,0,TW,TH,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.85))}
+   try{e.source.postMessage({brushPanels:out},'*')}catch(_){}}});
  if(embedded)addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;try{window.parent.postMessage({brushKey:e.key},'*')}catch(_){}});
- if(embedded)setInterval(()=>{try{window.parent.postMessage({brushState:{phones:ring.length,holder:!!holder,state,replaying:!!R,hasRec:!!(rec&&rec.ev.length),finished:state==='finished'}},'*')}catch(e){}},700);
+ if(embedded)setInterval(()=>{try{window.parent.postMessage({brushState:{phones:ring.length,holder:!!holder,state,replaying:!!R,hasRec:!!(rec&&rec.ev.length),finished:state==='finished',done:!!doneAt}},'*')}catch(e){}},700);
  // every live event is recorded (and a live event during a replay ends the replay first)
  for(const k of ['pts','stamp','turn','done','ground']){const f=h[k];h[k]=p=>{if(R)stopReplay();recAdd(k,p);f(p)}}
  {const f=h.clear;h.clear=()=>{if(R)stopReplay();f();recStart()}}

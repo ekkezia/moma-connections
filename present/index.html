@@ -34,6 +34,10 @@ canvas.fill{width:100%;height:100%;display:block}
 #cam{position:absolute;right:2vw;bottom:2vw;width:26vw;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#222;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:all .4s ease;z-index:3}
 #cam.small{width:18vw}#cam.large{width:38vw}#cam.left{right:auto;left:2vw}#cam.off{display:none}
 #stage.swap #cam{inset:0;width:100%;height:100%;border-radius:0;right:auto;bottom:auto;left:0;top:0;z-index:1}
+#simf{position:absolute;left:0;right:0;top:0;height:calc(100vh - var(--camH,40vh) - 3vh);width:100%;border:0;display:none;background:transparent;z-index:1}
+#stage.demo #simf{display:block}#stage.demo #wake{left:auto;right:2vw;transform:none}#stage.demo #paint{visibility:hidden}#stage.demo.live #paint{visibility:visible}#stage.demo.live #simf{display:none}
+#stage.demo #cam{left:50%;right:auto;top:auto;bottom:1.5vh;height:var(--camH,40vh);width:auto;transform:translateX(-50%)}
+#stage.demo.live #cam{left:auto;right:2vw;transform:none;height:24vh}
 #stage.swap #paint{inset:auto;right:2vw;bottom:2vw;width:30vw;height:calc(30vw * .5625);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:3}
 #join{position:absolute;left:2vw;top:2vw;z-index:4;background:rgba(247,241,228,.94);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 #join canvas{width:132px;height:132px;image-rendering:pixelated}
@@ -184,7 +188,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 11 demo -->
-<section class="slide" data-stage="demo" data-title="Demo" data-notes="J hides the join code. Click the painting once so it can play sound. Controls appear at the bottom on hover.">
+<section class="slide" data-stage="demo" data-title="Demo" data-notes="Top: the five phones in a circle (a simulation). Bottom: the live camera. When the real game ends, the circle becomes a row with the real panels. J hides the join code; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
 </section>
 
 <!-- 12 recording (optional) -->
@@ -228,13 +232,14 @@ canvas.fill{width:100%;height:100%;display:block}
 <!-- the live stage (painting + camera), shared by the demo and the ending -->
 <div id="stage">
  <iframe id="paint" title="The live painting" allow="autoplay; fullscreen; camera; microphone"></iframe>
+ <iframe id="simf" title="The phones in a circle" src="../sim/?embed&amp;n=5"></iframe>
  <video id="cam" autoplay playsinline muted></video>
  <div id="join"><canvas id="qr1"></canvas><div><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div></div>
  <button id="wake">Click once to wake the sound</button>
  <div id="endcard"><div class="col"><div class="kick">Pass the line</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
-  <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
+  <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cView">Live painting</button><button id="cRow">Row now</button><button id="cRing">Back to circle</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
   <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cEnd">End card</button>
  </div>
 </div>
@@ -249,14 +254,14 @@ canvas.fill{width:100%;height:100%;display:block}
 (()=>{
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const room=(qs.get('room')||'moma').replace(/[^\w-]/g,'')||'moma';
-const etch=qs.has('etch')?'&etch':'';const joinURL=new URL('../b/?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
+const etch=qs.has('etch')?'&etch':'';const joinURL=new URL('../l/?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
 const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
 // ---------- QR ----------
 function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),s=4,m=2;cv.width=cv.height=(n+m*2)*s;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*s,(r+m)*s,s,s)}
 drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=shortJoin;
 // ---------- the live painting: loaded once, kept alive ----------
-const paint=$('paint');paint.src='../variations/brush/?screen&embed&room='+room+etch;
+const paint=$('paint');paint.src='../variations/line/?screen&embed&room='+room+etch;
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
 let lastState={},endT=0;addEventListener('message',e=>{const d=e.data||{};if(d.brushState){lastState=d.brushState;if(endT&&performance.now()-endT>2500&&!d.brushState.replaying)$('endcard').classList.add('on');$('phones').textContent=`room "${room}" · ${d.brushState.phones} phone${d.brushState.phones===1?'':'s'} here`}if(d.brushKey)key({key:d.brushKey,preventDefault(){}})});
 paint.addEventListener('load',()=>{try{paint.contentWindow.addEventListener('pointerdown',()=>$('wake').remove(),{once:true})}catch(e){}});
@@ -273,13 +278,21 @@ $('cRec').onclick=()=>tell({brush:'exportRec'});$('cLoad').onclick=()=>$('cFile'
 // a bundled safety net: media/backup.json (a saved rehearsal) plays with B, and on the ending slide if nothing was painted live
 let backup=null;fetch('media/backup.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ev)backup=j}).catch(()=>{});
 $('ctl').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setTimeout(()=>e.target.blur(),50)});
-const sizes=['small','','large'];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si])};
+const sizes=['small','','large'],camH=['30vh','40vh','52vh'];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si]);$('stage').style.setProperty('--camH',camH[si])};
+// the simulation: when the real game ends, the deck asks the big screen for every phone's panel and the circle becomes the row
+const sim=$('simf'),toSim=m=>{try{sim.contentWindow.postMessage(m,'*')}catch(e){}};let rowSent=false,wasDone=false,panelWait=0;
+function toRow(){if(rowSent)return;rowSent=true;$('join').classList.add('hide');tell({brush:'panels'});panelWait=setTimeout(()=>toSim({sim:'finish'}),1500)}
+addEventListener('message',e=>{const d=e.data||{};
+ if(d.brushPanels){clearTimeout(panelWait);toSim({sim:'finish',panels:d.brushPanels})}
+ if(d.brushState){const done=!!(d.brushState.done||d.brushState.finished);if(done&&!wasDone)toRow();if(!done&&wasDone){rowSent=false;toSim({sim:'reset'})}wasDone=done}});
+$('cRow').onclick=()=>{rowSent=false;toRow()};$('cRing').onclick=()=>{rowSent=false;$('join').classList.remove('hide');toSim({sim:'reset'})};
+$('cView').onclick=()=>{const on=$('stage').classList.toggle('live');$('cView').textContent=on?'Simulation':'Live painting'};
 $('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.classList.toggle('off');$('cSwap').onclick=()=>$('stage').classList.toggle('swap');
 $('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
 // ---------- slides ----------
 const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
 function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');
- const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
+ const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
  if(st==='ending'){if(!lastState.hasRec&&backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value});else tell({brush:'replay',speed:+$('cSpd').value})}
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
  $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
