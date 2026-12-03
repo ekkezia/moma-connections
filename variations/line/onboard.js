@@ -144,13 +144,13 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
- if(liveRow&&LN<2&&step===0){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,142*s);g.restore()}
+ if(liveRow&&LN<2&&step===0){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,122*s);g.restore()}
  if(step>0)indicator(s,t);guide(s,t);
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
  if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;
   if(f>0){g.save();const L=tapFx.side<0,gr=g.createLinearGradient(L?0:W,0,L?W*.3:W*.7,0);gr.addColorStop(0,`rgba(208,40,28,${.28*f})`);gr.addColorStop(1,'rgba(208,40,28,0)');g.fillStyle=gr;g.fillRect(L?0:W*.7,0,W*.3,H);g.restore()}
   const side=(d,label,on)=>{if(!on)return;const big=f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=.5+(big-1)*2;g.fillStyle=INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round(30*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-16*s);g.font=`600 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+12*s);g.restore()};
   side(-1,'back',step>1);side(1,step===4?'join':'next',true)}
- if(step===0){g.save();g.globalAlpha=.6;g.font=`600 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.fillText('First: lock your screen rotation (swipe down, tap the lock)',W/2,118*s);g.restore()}}
+}
 size();announce();addEventListener('resize',size);frame();
 })();
