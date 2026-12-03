@@ -409,7 +409,8 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // The one who passes plays a short swung question on their instrument; the one who receives answers on theirs, landing on the
  // next chord. Each phone plays only its own half, so the duet really happens between the two phones. Different from the stamps
  // (those are one voice per shape); this is the players themselves.
- const REG={bass:['acoustic_bass',38,57,.36,1300],piano:['acoustic_grand_piano',62,84,.3,2800],sax:['tenor_sax',53,74,.3,2500],guitar:['electric_guitar_jazz',52,72,.24,2200],vibes:['vibraphone',70,91,.2,5000],marimba:['marimba',62,84,.24,2800]};
+ const DUET=1.8; // how loud the pass duet is, against everything else
+ const REG={bass:['acoustic_bass',38,57,.36*DUET,1300],piano:['acoustic_grand_piano',62,84,.3*DUET,2800],sax:['tenor_sax',53,74,.3*DUET,2500],guitar:['electric_guitar_jazz',52,72,.24*DUET,2200],vibes:['vibraphone',70,91,.2*DUET,5000],marimba:['marimba',62,84,.24*DUET,2800]};
  const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
  // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
@@ -418,8 +419,9 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   const ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci);
   const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl; // swung eighths
   if(role==='drums'){ // the drummer talks with the drums: brushes, then toms
-   if(kind==='call'){brushTap(at(0),.14,{dec:.06});brushTap(at(1),.1,{dec:.05});[95,118,150].forEach((f,i)=>tom(f,at(i+2),.2,-.2+i*.2))}
-   else{[190,150,118,95].forEach((f,i)=>tom(f,at(i),.2-i*.02,.3-i*.2));hit('kick-1',at(4),.08,{f:500});hit('ride-pp',at(4),.07,{f:7000,cut:.5})}return}
+   const v=DUET*1.6/DRUMS*.5; // the drummer's duet stands out from the drum groove
+   if(kind==='call'){brushTap(at(0),.14*v,{dec:.06});brushTap(at(1),.1*v,{dec:.05});[95,118,150].forEach((f,i)=>tom(f,at(i+2),.2*v,-.2+i*.2))}
+   else{[190,150,118,95].forEach((f,i)=>tom(f,at(i),(.2-i*.02)*v,.3-i*.2));hit('kick-1',at(4),.08*v,{f:500});hit('ride-pp',at(4),.07*v,{f:7000,cut:.5})}return}
   const [inst,lo,hi,vol,lp]=REG[role]||REG.piano,pool=[...new Set([c.root,...c.v].map(m=>fold(m,lo,hi)))].sort((a,b)=>a-b);
   const pick=(x)=>typeof x==='number'?pool[Math.min(pool.length-1,x)]:pool[Math.min(pool.length-1,+x.slice(1))]-1; // 'b2' = a half step under the 2nd note (a jazz approach)
   const T=(kind==='call'?CALLS:ANSWERS)[Math.random()*4|0];
