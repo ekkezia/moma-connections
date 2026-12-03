@@ -128,7 +128,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   const[hx,hy]=P(t);g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(hx,hy,6*s,0,7);g.stroke();g.restore();
   // little rocking arrows at the sides: lift one side, the line goes the other way
   [-1,1].forEach(d=>{const up=d*A>0;g.globalAlpha=up?.9:.3;wline([[px+d*44*s,py+10*s],[px+d*48*s,py-4*s],[px+d*44*s,py-18*s]],{seed:20+d,w:2.4*s,amp:.4*s});g.globalAlpha=1});
-  txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
+  txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31});txt('Keep your phone flat',cx,gy+104*s,16*s,{weight:600,seed:32,alpha:.7})}
  else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%3],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
  else if(step===3){const T=3.2,u=(t%T)/T,k=Math.floor(t/T),a=KINDS[(mat+k)%3],b=KINDS[(mat+k+1)%3],sx=cx,sy=gy-6*s;
   shape(u<.85?a:b,sx,sy,22*s,PAL[(mat+(u<.85?k:k+1))%5],62,true);g.strokeStyle=INK;g.globalAlpha=.25;g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();g.globalAlpha=1;
