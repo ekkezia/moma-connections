@@ -606,12 +606,9 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length;let t=Ma
 function onGoal(g){goal=g;score=g.k||0;if(g.t===myN-1&&navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}}
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
-function gameGuide(){if(!GAME()||!roundOn||finished||!goal)return;const mine=goal.t===myN-1,y=holding?190:150,nm=goalName(goal.shape);let a,b;
- if(mine&&!holding){a=`A ghost ${nm} is on YOUR phone`;b='Call for the ink!'}
- else if(mine&&holding){if(localRule().shape===goal.shape){a=`Your shape is the ${nm}`;b='Move onto the ghost and shake'}else{a=`Spin until your shape is the ${nm}`;b='then shake on the ghost'}}
- else if(holding){a='Someone has a ghost shape';b='Ask who, and send them the ink'}
- else{a='Someone has a ghost shape';b='Help the ink get there'}
- pill(x,a,W/2,y,'center');pill(x,b,W/2,y+34,'center');pill(x,`${score} of ${GOALN} found`,W/2,y+68,'center')}
+function gameGuide(){if(!GAME()||!roundOn||finished||!goal)return;const nm=goalName(goal.shape);
+ // only the person with the ghost is told; everyone else has to find out by talking
+ if(goal.t===myN-1&&!holding){pill(x,`A ghost ${nm} is on YOUR phone`,W/2,150,'center');pill(x,'Call for the ink!',W/2,184,'center')}}
 function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
 function spin(){if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
 function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
@@ -672,7 +669,7 @@ function guides(f){gameGuide();const t=performance.now()/1000,n=ring.length,a=my
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
   if(nearR){arrow(x,W-14,cy,1,t);pill(x,myN<n?`Pass the line forward to #${myN+1}`:'Finish the painting',W-14,cy-46,'right')}
   else if(nearL){arrow(x,14,cy,-1,t);pill(x,`Pass the line back to #${myN-1}`,14,cy-46,'left')}
-  else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al);if(al>.5)pill(x,taught.tilt?'Tilt your phone to paint':(HOLD?'Hold the circle, then tilt to draw':'Hold it flat, then tilt to draw a line'),W/2,H*.18,'center')}}}
+  else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al)}}}
  else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);pill(x,TOGETHER?`#${h.n} has the brush · shake to add your shapes`:`#${h.n} has the brush`,dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
 function step(){move();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,W,H,a);guides(f);requestAnimationFrame(step);return}
  const f=drawView(x,W,H,10,holding||Math.floor(cursor.x/TW)===a,a,a+1);
