@@ -47,6 +47,9 @@ body.clean #hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 100px);font-
 #rot{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#e9dfca;color:#141210;font:700 22px "Fira Sans Condensed",system-ui,sans-serif;line-height:1.3}
 html.fakeport body{position:fixed;top:0;left:0;width:var(--fh);height:var(--fw);overflow:hidden;transform-origin:0 0;margin:0}
 html.fp90 body{transform:translateY(var(--fh)) rotate(-90deg)}html.fp270 body{transform:translateX(var(--fw)) rotate(90deg)}
+#plus{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);z-index:70;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(20,18,16,.35);background:rgba(247,241,228,.85);color:#141210;font:600 24px/1 "Fira Sans Condensed",system-ui,sans-serif;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#plusMenu{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 56px);z-index:70;display:none;flex-direction:column;gap:8px;width:220px;padding:12px;border-radius:16px;background:rgba(247,241,228,.97);box-shadow:0 6px 24px rgba(40,30,20,.2);font-family:"Fira Sans Condensed",system-ui,sans-serif;color:#141210}
+#plusMenu.open{display:flex}#plusMenu button{min-height:44px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;font:700 17px "Fira Sans Condensed",system-ui,sans-serif;color:#141210}#plusMenu small{font-size:13px;opacity:.7;line-height:1.3}
 #touchBlock{position:fixed;inset:0;z-index:30;display:none;touch-action:none}body.playing #touchBlock{display:block}
 #fin{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;color:#141210;font-family:"Fira Sans Condensed",system-ui,sans-serif}
 #fin b{font-size:64px;font-weight:800;line-height:1;background:rgba(247,241,228,.9);padding:14px 26px;border-radius:24px}#fin span{margin-top:14px;font-size:18px;font-weight:600;background:rgba(247,241,228,.9);padding:6px 14px;border-radius:14px}
@@ -130,7 +133,7 @@ body.screen #edgeFx{display:none}
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
   <div id="saveRow" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="saveMine">Save my panel</button><button class="btn" id="saveAll">Save the whole painting</button><button class="btn" id="again">Play again</button></div>
-<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><div id="fin"><b>Finished!</b><span>Put your phones together to see the whole painting</span></div>
+<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><button id="plus" type="button" aria-label="Room options">+</button><div id="plusMenu"><button type="button" id="newRoom">New room</button><small>Everyone here moves to a fresh room. Old tabs and phones are left behind.</small></div><div id="fin"><b>Finished!</b><span>Put your phones together to see the whole painting</span></div>
   <button class="btn main" id="take">I start the painting</button>
  </div>
 </div>
@@ -159,7 +162,7 @@ body.screen #edgeFx{display:none}
  <div class="bar"><div style="flex:1"><h1>Take the Line</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
   <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="live" checked style="width:20px;height:20px;min-height:0;accent-color:var(--ink)">Show live</label>
-  <select id="modeS" aria-label="Mode" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="multi">Multi-ink</option><option value="game">Game mode</option></select><button class="btn" id="newP">New painting</button><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
+  <select id="modeS" aria-label="Mode" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="multi">Multi-ink</option><option value="game">Game mode</option></select><button class="btn" id="newP">New painting</button><button class="btn" id="newRoomS">New room</button><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
  <canvas id="big"></canvas><button id="fsX">Exit full screen</button>
  <div id="cap"></div>
 </div>
@@ -170,6 +173,9 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');
+// rooms: ?room= is the base (default miro); a 'New room' adds a fresh generation (?r=), and everyone on the base link follows the newest one
+const BASE=qs.get('room')||'miro',GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
+
 // iPhones can't lock rotation from a web page: if the phone turns to landscape, the page turns back the other way, so it stays portrait on the phone (tilt is read from the phone itself, so it still works)
 if(!isScreen){const fp=()=>{const R=document.documentElement,land=innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches,a=screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:(window.orientation||0);
   R.style.setProperty('--fw',innerWidth+'px');R.style.setProperty('--fh',innerHeight+'px');R.classList.toggle('fakeport',land);R.classList.toggle('fp90',land&&(a===90));R.classList.toggle('fp270',land&&a!==90)};
@@ -195,6 +201,18 @@ const SIZES={small:26,medium:48,large:80};
 let ch=null,room='miro';
 
 // ---------- realtime ----------
+// the control channel: every page says which room generation it is in; a page on an older one moves to the newest (reloading, so it starts fresh)
+(async()=>{if(qs.has('retired'))return;const ok=window.supabase||await window.sbReady;if(!ok||!window.supabase)return;
+ const cc=supabase.createClient(SB_URL,SB_KEY).channel('ctl-'+BASE,{config:{broadcast:{self:false},presence:{key:'c'+me.id+(isScreen?'s':'')}}});
+ const go=(gen,rt)=>{const q=new URLSearchParams(location.search);q.set('r',gen);q.set('rt',rt);q.delete('retired');location.replace(location.pathname+'?'+q)};
+ cc.on('presence',{event:'sync'},()=>{const st=cc.presenceState();let best=null;for(const k in st){const m=st[k][0];if(m&&m.rt>((best&&best.rt)||0))best=m}if(best&&best.rt>RT&&best.gen!==GEN)go(best.gen,best.rt)});
+ cc.on('broadcast',{event:'newroom'},({payload})=>{if(payload&&payload.rt>RT)go(payload.gen,payload.rt)});
+ cc.subscribe(s=>{if(s==='SUBSCRIBED')cc.track({gen:GEN,rt:RT})});
+ window.__newRoom=()=>{const gen=Math.random().toString(36).slice(2,6),rt=Date.now();try{cc.send({type:'broadcast',event:'newroom',payload:{gen,rt}})}catch(_){}setTimeout(()=>go(gen,rt),350)}})();
+{const pb=document.getElementById('plus'),pm=document.getElementById('plusMenu');if(pb&&pm){if(isScreen)pb.style.display='none';
+ pb.addEventListener('click',e=>{e.stopPropagation();pm.classList.toggle('open')});document.getElementById('newRoom').addEventListener('click',()=>{pm.classList.remove('open');window.__newRoom&&window.__newRoom()});
+ document.addEventListener('click',e=>{if(!pm.contains(e.target)&&e.target!==pb)pm.classList.remove('open')})}
+ const ns=document.getElementById('newRoomS');if(ns)ns.addEventListener('click',()=>window.__newRoom&&window.__newRoom())}
 // Every game is its own session: the room's channel is named after the session's leader (the first phone in the lobby).
 // When a game ends its players leave, the next phone in the lobby becomes the leader, and everyone waiting moves to a fresh channel.
 // Same link, new room each time: tabs left over from an old game can't count as players.
