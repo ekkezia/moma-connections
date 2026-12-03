@@ -41,7 +41,7 @@ function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHe
  paper.width=W*D;paper.height=H*D;if(keep)pg.drawImage(keep,0,0,paper.width,paper.height);if(!brush.x){brush.x=W/2;brush.y=H*.5}}
 const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let mat=0,drawn=0,lastP=null;
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
-const STEPS=[{k:'wake',say:'One line, drawn by everyone, from phone to phone. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp your shape'},{k:'spin',say:'Spin it flat for a new shape'},{k:'begin',say:'Shake to begin'}];
+const STEPS=[{k:'wake',say:'What you draw travels. What others draw finds you. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp your shape'},{k:'spin',say:'Spin it flat for a new shape'},{k:'begin',say:'Shake to begin'}];
 let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
 const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
 function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
@@ -87,19 +87,20 @@ function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getC
  for(let i=1;i<=n;i++){const x=cx+(i-2.5)*gap,r=(i===cur?8:5.5)*s;g.beginPath();g.arc(x+jit(410+i,.5),y+jit(420+i,.5),r,0,7);g.fillStyle=i<cur?INK:'#f1e8d6';g.fill();g.lineWidth=2*s;g.strokeStyle=INK;g.stroke();
   if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
 function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
- if(step===0){const NP=4,ME=1,T=9,u=((t-introT0)%T)/T*(NP+.6),top=120*s,bot=H-300*s;
-  // the walker's path is one function of u (0…NP): which phone it is on, and how high
-  const wy=v=>.5+.36*(N(v*2.1+7)-.5)*2*.9+.08*Math.sin(v*9),wx=v=>v+.05*Math.sin(v*13);
-  const P=[];for(let v=ME;v<=Math.min(u,ME+1)+1e-6;v+=.02)P.push([(wx(v)-ME)*W,top+(bot-top)*wy(v)]);
-  if(u>ME&&P.length>1){wline(P,{seed:500,w:3.4*s,amp:.9*s});[[.3,0],[.72,1]].forEach(([f,k],i)=>{if(u>ME+f)shape(KINDS[(k+1)%4],(wx(ME+f)-ME)*W,top+(bot-top)*wy(ME+f)-26*s,15*s*ease((u-ME-f)*6),PAL[k?2:0],510+i)})}
-  if(u>ME&&u<ME+1){const hx=(wx(u)-ME)*W,hy=top+(bot-top)*wy(u);g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(hx,hy,10+Math.sin(t*5)*2,0,7);g.stroke()}
-  else txt(u<ME?'the brush is on its way…':'…and on to the next phone',cx,top+(bot-top)*.5,18*s,{weight:600,alpha:.45,seed:520});
-  // the row of phones, small: the same line, seen from above
-  const mw=46*s,mh=84*s,gap=10*s,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-232*s;
-  for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/(34)*1,0,530+i*7,i===ME?INK:'rgba(20,18,16,.4)');if(i===ME)txt('you',x,my+mh+14*s,14*s,{weight:600,seed:560})}
-  const Q=[];for(let v=0;v<=Math.min(u,NP);v+=.04){const i=Math.min(NP-1,Math.floor(v)),f=wx(v)-i;Q.push([mx0+i*(mw+gap)+Math.max(0,Math.min(1,f))*mw,my+6*s+(mh-12*s)*wy(v)])}
-  if(Q.length>1)wline(Q,{seed:570,w:2*s,amp:.4*s,col:PAL[0]});
-  txt('Pass the brush',cx,84*s,34*s,{seed:5});txt('One line, drawn by everyone, phone to phone',cx,H-112*s,17*s,{weight:600,seed:580,alpha:.8});txt('tap once to try it',cx,H-84*s,19*s,{weight:600,alpha:.5+.35*Math.sin(t*3),seed:70})}
+ if(step===0){// overview, not a lesson: everyone's line sets off from their own phone and wanders through the others'
+  const NP=4,ME=1,T=15,tt=(t-introT0)%T,COL=['#1d4aa6','#141210','#d0281c','#2e8b4a'],KD=['crescent','star','triangle','dot'],DIR=[1,1,-1,-1],SPD=[.27,.31,.24,.29],top=130*s,bot=H-310*s;
+  const refl=x=>{const m=((x%(2*NP))+2*NP)%(2*NP);return m<NP?m:2*NP-m},gx=(i,q)=>refl(i+.5+DIR[i]*SPD[i]*q),gy=(i,q)=>.5+.4*(N(q*.55+i*31.7)-.5)*1.8;
+  const fade=tt>T-1.2?(T-tt)/1.2:1,mw=46*s,mh=84*s,gap=10*s,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-236*s;g.globalAlpha=a*fade;
+  for(let i=0;i<NP;i++){// on my screen: only the stretches that pass through my phone
+   let seg=[],k=0;for(let q=0;q<=tt;q+=.06){const X=gx(i,q);if(X>=ME&&X<=ME+1)seg.push([(X-ME)*W,top+(bot-top)*gy(i,q)]);else if(seg.length){if(seg.length>1)wline(seg,{seed:500+i*20+k++,w:(i===ME?3.6:3)*s,amp:.8*s,col:COL[i]});seg=[]}}
+   if(seg.length>1)wline(seg,{seed:500+i*20+k,w:(i===ME?3.6:3)*s,amp:.8*s,col:COL[i]});
+   // each person's shape, dropped along their line and signed with their number
+   for(let q=.45+i*.35;q<=tt;q+=2.3){const X=gx(i,q);if(X<ME+.06||X>ME+.94)continue;const px=(X-ME)*W,py=top+(bot-top)*gy(i,q)-24*s;shape(KD[i],px,py,14*s*ease((tt-q)*5),COL[i],540+i*9+q);txt(i===ME?'you':'#'+(i+1),px+22*s,py-14*s,13*s,{weight:600,seed:560+i,align:'left',alpha:.75})}
+   const X=gx(i,tt);if(X>=ME&&X<=ME+1){const hx=(X-ME)*W,hy=top+(bot-top)*gy(i,tt);g.strokeStyle=COL[i];g.lineWidth=2;g.beginPath();g.arc(hx,hy,9+Math.sin(t*5)*2,0,7);g.stroke();txt(i===ME?'you':'#'+(i+1),hx+16*s,hy+16*s,14*s,{weight:800,seed:580+i,align:'left'})}}
+  // the row of phones, small: the same lines seen from above
+  for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/34,0,600+i*7,i===ME?INK:'rgba(20,18,16,.4)');txt(i===ME?'you':'#'+(i+1),x,my+mh+14*s,13*s,{weight:600,seed:620+i,alpha:i===ME?1:.6})}
+  for(let i=0;i<NP;i++){const Q=[];for(let q=0;q<=tt;q+=.08){const X=gx(i,q),c=Math.min(NP-1,Math.floor(X)),f=X-c;Q.push([mx0+c*(mw+gap)+f*mw,my+8*s+(mh-16*s)*gy(i,q)])}if(Q.length>1)wline(Q,{seed:640+i,w:1.6*s,amp:.3*s,col:COL[i]})}
+  g.globalAlpha=a;txt('Pass the brush',cx,84*s,34*s,{seed:5});txt('What you draw travels.',cx,H-122*s,19*s,{weight:600,seed:660});txt("What others draw finds you.",cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
  else if(step===1){const u=ph,X=cx-70*s+140*s*u;wline([...Array(Math.max(2,Math.round(24*u)+1))].map((_,i)=>{const v=i/24;return[cx-70*s+140*s*v,gy+34*s+Math.sin(v*8)*9*s]}),{seed:10,w:3*s,amp:.9*s});phone(X,gy-6*s,s*.95,Math.cos(u*8)*.4,30);txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
  else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
  else if(step===3){phone(cx-40*s,gy,s*1.05,t*4,30);wline([[cx-6*s,gy],[cx+22*s,gy]],{seed:60,w:2.6*s,amp:.8*s});wline([[cx+14*s,gy-8*s],[cx+24*s,gy],[cx+14*s,gy+8*s]],{seed:61,w:2.6*s,amp:.8*s});shape(KINDS[(mat+1+Math.floor(t/1.2))%4],cx+52*s,gy,17*s,PAL[(mat+1+Math.floor(t/1.2))%5],62);txt('Spin it flat for a new shape',cx,gy+76*s,24*s,{seed:33})}
