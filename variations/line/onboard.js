@@ -105,7 +105,7 @@ function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getC
   if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
 function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
  // a soft paper card under each lesson, so the practice line underneath doesn't cross the words
- if(step>0){const card=(x,y,w,h)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,22*s):g.rect(x,y,w,h);g.fill()};g.save();g.globalAlpha=.9*a;g.fillStyle='#ece3cf';card(cx-175*s,gy-112*s,350*s,222*s);g.restore()}
+ // (no paper card behind the lessons: the drawings sit straight on the page)
  if(step===0){// overview: ONE line goes round the row of phones, phone to phone, and leaves shapes on the way
   const NP=Math.max(1,LN),ME=LME,T=16,tt=(Date.now()/1000)%T,top=130*s,bot=H-310*s,SPD=.3,KC={circle:'#d0281c',triangle:'#1d4aa6',eye:'#f3c21f'};
   const gx=q=>(q*SPD)%NP,gy=q=>.5+.4*(N(q*.55)-.5)*1.8;
