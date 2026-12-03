@@ -53,7 +53,7 @@ const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',black:'#141210'};
 const SHAPES=['circle','triangle','eye','star'],COLS=['red','blue','yellow'];
 const an=s=>(s==='eye'?'an ':'a ')+s,cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pick=a=>a[Math.random()*a.length|0];
-let N=4,phones=[],holder=0,L=null,goal=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,started=false,lobbyT=0,T=0,mouse=null,sound=false,ac=null,conf=[];
+let GROUND=null,N=4,phones=[],holder=0,L=null,goal=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,started=false,lobbyT=0,T=0,mouse=null,sound=false,ac=null,conf=[];
 
 // ---------- sound: the game's own jazz band (the same recorded instruments), one voice per shape ----------
 const SAMPLES='https://ekkezia.github.io/moma-connections/variations/brush/samples/';
@@ -79,12 +79,21 @@ function fanfare(){const c=chord();c.v.forEach((n,i)=>{smp('vibraphone',n,i*.09,
 function note(){} // (the old beeps are gone)
 
 // ---------- shapes ----------
+const srng=s=>{let a=(s|0)+0x9e3779b9;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=o.lw||LW;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
  switch(o.shape){
-  case 'circle':g.beginPath();g.arc(0,0,r*.85,0,7);g.fill();break;
-  case 'triangle':g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
-  case 'eye':g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
-  case 'star':g.strokeStyle=c;for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
+  case 'circle':{ // a stain: no outline, a pale halo, colour rubbed in with many small loops
+   const R=srng(o.seed??Math.round(o.x*7+o.y*13+r*31)),p1=R()*6,p2=R()*6,rad=a=>r*.8*(1+.07*Math.sin(3*a+p1)+.05*Math.sin(5*a+p2));
+   const blob=k=>{g.beginPath();for(let a=0;a<=6.3;a+=.2){const d=rad(a)*k;a?g.lineTo(Math.cos(a)*d,Math.sin(a)*d):g.moveTo(d,0)}g.closePath()};
+   g.fillStyle='rgba(250,246,236,.6)';blob(1.12);g.fill();g.globalAlpha=.5;g.fillStyle=c;blob(.93);g.fill();
+   g.strokeStyle=c;g.lineWidth=.9;g.globalAlpha=.42;const n=Math.round(Math.min(220,18+r*3.2));
+   for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*rad(a)*.95,q=r*(.07+R()*.13),a0=R()*6.283;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,q,a0,a0+3+R()*3.2);g.stroke()}
+   g.globalAlpha=1;break}
+  case 'triangle':g.lineWidth=1.5;g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
+  case 'eye':g.lineWidth=1.5;g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
+  case 'star':{const R=srng(o.seed??Math.round(o.x*7+o.y*13+r*31));g.strokeStyle=PAL.black;g.lineWidth=1.3; // fine ink lines, a dot of colour where they meet
+   for(let i=0;i<4;i++){const a=i*Math.PI/4+(R()-.5)*.22,l1=r*(.8+R()*.4),l2=r*(.8+R()*.4);g.beginPath();g.moveTo(Math.cos(a)*l1,Math.sin(a)*l1);g.lineTo(-Math.cos(a)*l2,-Math.sin(a)*l2);g.stroke()}
+   g.fillStyle=c;g.beginPath();g.arc(0,0,Math.max(1.5,r*.11),0,7);g.fill();break}
  }g.restore()}
 function ghost(g,o,active){g.save();g.translate(o.x,o.y);g.setLineDash([7,6]);g.lineWidth=2;g.strokeStyle=active?'rgba(20,18,16,.8)':'rgba(20,18,16,.3)';g.lineCap='round';const r=o.r;g.beginPath();
  if(o.shape==='circle')g.arc(0,0,r*.85,0,7);
@@ -96,8 +105,8 @@ function ghost(g,o,active){g.save();g.translate(o.x,o.y);g.setLineDash([7,6]);g.
 // ---------- a game ----------
 function newGame(){N=+$('n').value;ended=0;started=false;lobbyT=2.6;T=0;holder=0;conf=[];state=manual?'manual':'play';
  phones=Array.from({length:N},()=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
-  g.fillStyle='#ece2cd';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}
-  return{c,g,buzz:0,msg:null,msgT:0}});
+  return{c,g,buzz:0,msg:null,msgT:0,hold:0}});
+ {GROUND=document.createElement('canvas');GROUND.width=PW*2;GROUND.height=PH*2;const g=GROUND.getContext('2d');g.scale(2,2);g.fillStyle='#ece2cd';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}}
  // the chain of dashed outlines: every phone gets some, never the same shape twice in a row, never the same phone twice in a row
  const total=2*Math.max(3,N),list=[];addChain(list,total);
  goal={list,ai:0,k:0,total};
@@ -160,7 +169,8 @@ function step(dt){if(ended||state==='pause')return;const sdt=dt*speed;T+=sdt;
  if(L.x<4&&!canL){L.x=4;L.vx*=-.3;L.h=Math.PI-L.h}if(L.x>PW-4&&!canR){L.x=PW-4;L.vx*=-.3;L.h=Math.PI-L.h}
  const last=L.pts[L.pts.length-1];if(Math.hypot(L.x-last[0],L.y-last[1])>2){const prev=L.pts[L.pts.length-2]||last,cur=[Math.max(0,Math.min(PW,L.x)),L.y];
   const m1=[(prev[0]+last[0])/2,(prev[1]+last[1])/2],m2=[(last[0]+cur[0])/2,(last[1]+cur[1])/2];
-  p.g.strokeStyle='rgba(20,18,16,.92)';p.g.lineWidth=LW;p.g.lineCap='round';p.g.lineJoin='round';p.g.beginPath();p.g.moveTo(m1[0],m1[1]);p.g.quadraticCurveTo(last[0],last[1],m2[0],m2[1]);p.g.stroke();L.pts.push(cur)}
+  L.len=(L.len||0)+Math.hypot(cur[0]-last[0],cur[1]-last[1]);const bw=Math.max(1.6,(3.6+2*Math.sin(L.len*.018+L.seed)+1*Math.sin(L.len*.05+L.seed*1.7)+.5*Math.sin(L.len*.14))*Math.min(1,.35+L.len/40));
+  p.g.strokeStyle='rgba(20,18,16,.96)';p.g.lineWidth=bw;p.g.lineCap='round';p.g.lineJoin='round';p.g.beginPath();p.g.moveTo(m1[0],m1[1]);p.g.quadraticCurveTo(last[0],last[1],m2[0],m2[1]);p.g.stroke();L.pts.push(cur)}
  if(L.x>=PW)arrive((holder+1)%N,L.y,1);else if(L.x<=0)arrive((holder-1+N)%N,L.y,-1)}
 
 // ---------- draw ----------
@@ -178,8 +188,8 @@ function pill(g,text,X,Y,sz){g.font=`600 ${sz||15}px "Fira Sans Condensed"`;cons
 // the strip everyone sees: the shape on the line, its timer, and the one that comes next
 function carry(g,cx,cy,k){if(!L.shape)return;const f=Math.max(0,(L.until-T)/LIFE),R=22*k;g.save();g.fillStyle='rgba(247,241,228,.9)';rr(g,cx-R-12*k,cy-R-7*k,R*2+112*k,R*2+14*k,R+7*k);g.fill();
  g.strokeStyle='rgba(20,18,16,.15)';g.lineWidth=3*k;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.strokeStyle=f<.3?PAL.red:'#141210';g.lineCap='round';g.beginPath();g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*f);g.stroke();
- stamp(g,{shape:L.shape,color:L.col,r:R*.6,x:cx,y:cy,lw:2*k});g.fillStyle='#141210';g.font=`600 ${11*k}px "Fira Sans Condensed"`;g.textAlign='left';g.fillText(Math.ceil(L.until-T)+' s',cx+R+7*k,cy-3*k);g.globalAlpha=.6;g.fillText('next →',cx+R+7*k,cy+11*k);g.globalAlpha=.75;
- stamp(g,{shape:L.next,color:'black',r:R*.44,x:cx+R+66*k,y:cy,lw:2*k});g.restore()}
+ stamp(g,{shape:L.shape,color:L.col,r:R*.6,x:cx,y:cy,lw:2*k,seed:7});g.fillStyle='#141210';g.font=`600 ${11*k}px "Fira Sans Condensed"`;g.textAlign='left';g.fillText(Math.ceil(L.until-T)+' s',cx+R+7*k,cy-3*k);g.globalAlpha=.6;g.fillText('next →',cx+R+7*k,cy+11*k);g.globalAlpha=.75;
+ stamp(g,{shape:L.next,color:'black',r:R*.44,x:cx+R+66*k,y:cy,lw:2*k,seed:7});g.restore()}
 function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;step(dt);
  const K=ended?Math.max(0,Math.min(1,(now-ended-2600)/2400)):0;
  if(ended&&K>=1&&!finish.done){finish.done=1;caption(`<b>We drew the line!</b> ${N} phones, one drawing.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newGame}else if(!ended)finish.done=0;
@@ -195,7 +205,7 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
  phones.forEach((p,i)=>{const P=f.pos(i,K),s=P.s;let jx=0;if(p.buzz>0){if(state!=='pause')p.buzz=Math.max(0,p.buzz-dt*1.6);jx=Math.sin(now/18)*3*p.buzz}
   const w=(PW+bez*2)*s,h=(PH+bez*2)*s,px=-w/2+jx,py=-h/2,sx=px+bez*s,sy=py+bez*s;x.save();x.translate(P.cx,P.cy);x.rotate(P.rot);
   x.save();x.shadowColor='rgba(40,25,10,.25)';x.shadowBlur=16;x.fillStyle=`rgba(28,26,24,${1-K*.85})`;rr(x,px,py,w,h,26*s);x.fill();x.restore();
-  x.save();rr(x,sx,sy,PW*s,PH*s,18*s*(1-K));x.clip();x.drawImage(p.c,sx,sy,PW*s,PH*s);
+  x.save();rr(x,sx,sy,PW*s,PH*s,18*s*(1-K));x.clip();x.drawImage(GROUND,sx,sy,PW*s,PH*s);p.hold+=((started&&!ended&&i===holder?1:0)-p.hold)*.1;if(p.hold>.01){x.save();x.globalCompositeOperation='multiply';x.globalAlpha=p.hold;x.fillStyle='#f5cb2e';x.fillRect(sx,sy,PW*s,PH*s);x.restore()}x.drawImage(p.c,sx,sy,PW*s,PH*s);
   const hidden=hideOthers&&!ended&&started&&i!==(manual?holder:0);
   x.save();x.translate(sx,sy);x.scale(s,s); // from here: the phone's own screen, in panel units
   if(!started){x.textAlign='center';x.fillStyle='#141210';x.font='800 26px "Fira Sans Condensed"';x.fillText(i===0?'You are the leader':'You are #'+(i+1),PW/2,PH*.42);x.font='600 17px "Fira Sans Condensed"';x.globalAlpha=.75;
@@ -208,7 +218,7 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
    if(p.msg&&T<p.msgT)p.msg.forEach((t,k)=>pill(x,t,PW/2,PH-90+k*32,14));
    if(i===holder){const el=(now-(p.arriveT||0))/800;if(el<1){x.globalAlpha=(1-el)*.5;x.strokeStyle='#141210';x.lineWidth=2;x.beginPath();x.arc(L.x,L.y,14+el*46,0,7);x.stroke();x.globalAlpha=1}
     x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(Math.max(0,Math.min(PW,L.x)),L.y,9+Math.sin(now/180)*2,0,7);x.stroke()}}
-  if(started&&!hidden&&K===0)conf.forEach(q=>stamp(x,{shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:q.rot,lw:2}));
+  if(started&&!hidden&&K===0)conf.forEach(q=>stamp(x,{shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:q.rot,lw:2,seed:Math.round(q.r*977)}));
   x.restore();
   if(hidden){x.fillStyle='rgba(28,26,24,.9)';x.fillRect(sx,sy,PW*s,PH*s);x.fillStyle='rgba(246,240,227,.7)';x.font=`600 ${16*s}px "Fira Sans Condensed"`;x.textAlign='center';x.fillText(`#${i+1}'s screen`,sx+PW*s/2,sy+PH*s/2)}
   x.restore();
