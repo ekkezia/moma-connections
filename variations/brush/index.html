@@ -89,6 +89,7 @@ body.clean #num{display:flex}#num small{position:absolute;left:41px;font-size:11
 #holdBtn.on{background:var(--red);color:#f7f1e4;animation:none;box-shadow:0 0 0 12px rgba(208,40,28,.22)}
 @keyframes hglow{0%{box-shadow:0 0 0 0 rgba(208,40,28,.55)}100%{box-shadow:0 0 0 28px rgba(208,40,28,0)}}
 @media (prefers-reduced-motion:reduce){#holdBtn{animation:none}}
+#reload{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;opacity:.45;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}#reload:active,#reload:hover{opacity:.9}#reload svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.gtilt,.gshake,.gi-j,.gblink,.gpop,.gspin,.gslide{animation:none}.gdraw,.gspiral{animation:none;stroke-dashoffset:0}}
 body.clean #take{align-self:center;min-height:42px;padding:0 20px;border-radius:999px;font-size:15px;background:rgba(20,18,16,.78)}
 body.scrfull #scr{padding:0;gap:0}body.scrfull #scr .bar{display:none}
@@ -116,6 +117,7 @@ body.embed #fsX{display:none!important}
  </div>
 </div>
 <div id="sheet">
+ <button id="reload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button>
  <h1>Pass the brush</h1>
  <p>One brush for the whole room, and no fingers. Hold your phone flat, sit in a circle, and pass the brush from phone to phone.</p>
  <div class="how">
@@ -692,6 +694,8 @@ function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.lengt
  $('num').innerHTML=`${myN}<small>of ${n}</small>`;
  updateButtons();
  if(!roundOn)sayInfo(n>1?`You are panel #${myN}. Sit in a row from #1 to #${n}, phones side by side.`:'Waiting for other phones to join…')}
+// a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
+$('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
 $('start').onclick=async()=>{SND.unlock();
  // fullscreen on phones that allow it (Android Chrome); iPhone Safari can't, so there the page asks to be added to the Home Screen
  if(!isScreen){try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
