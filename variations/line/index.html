@@ -875,11 +875,12 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math
 function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
+let askKey=null;
 function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)return;let a=goal.list[goal.ai];if(!a)return;
  // every phone is told what its own outlines need (the next in the chain first); the others have to find out by talking
  if(a.t!==myN-1){const mine=goal.list.find((b,k)=>k>goal.ai&&b.t===myN-1&&!b.saved);if(mine)a=mine}
  if(a.t!==myN-1)return;let l1,l2=null;
- if(!holding){const h=ring.find(o=>o.id===holder);l1=`Your phone needs ${an(a.shape)}`;l2=h&&nameOf(h.id)?`Ask ${nameOf(h.id)} (#${h.n}) for the line, carrying ${an(a.shape)}!`:`Ask for the line, carrying ${an(a.shape)}!`}
+ if(!holding){const h=ring.find(o=>o.id===holder),key=a.t+':'+a.x+':'+a.y;if(!askKey)askKey=key;l1=`Your phone needs ${an(a.shape)}`;l2=askKey!==key?null:h&&nameOf(h.id)?`Ask ${nameOf(h.id)} (#${h.n}) for the line, carrying ${an(a.shape)}!`:`Ask for the line, carrying ${an(a.shape)}!`}
  else if(lineShape!==a.shape){l1=`This needs ${an(a.shape)}`;l2=`the line carries ${an(lineShape)}`}else{l1=`Shake here to stamp ${an(a.shape)}`}
  // the words sit right next to the outline they are about, with a little arrow pointing at it
  const sx=f.ox+a.x*f.s,sy=f.oy+a.y*f.s,rr=a.r*f.s,above=sy-rr>200,dir=above?-1:1,py=sy+dir*(rr+(l2?78:52)),tip=sy+dir*(rr+10),t=performance.now()/1000,bob=Math.sin(t*4)*3;
@@ -1020,7 +1021,7 @@ function onTurn(p){if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
- if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;if(!p.from)recEv=[];document.body.classList.remove('ended','finshow','sheet');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=SHAPES.includes(p.shape)?p.shape:myShape();lineNext=p.next&&p.next!==lineShape?p.next:pickNext(lineShape);if(p.col)lineCol=p.col;lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0);setTimeout(sendCarry,60)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();haptic([15,70,25,50,40,30,70])
