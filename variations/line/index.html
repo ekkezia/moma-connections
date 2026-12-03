@@ -611,7 +611,7 @@ function onMotion(e){const now=performance.now();let a=e.acceleration,m;
  if(m>SHK&&now-lastShake>850){lastShake=now;muteTilt=now+350;shake(posAt(now-120))}}
 function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
 let aim={x:TW/2,y:TH/2},wv={x:0,y:0},wsid=null,wbuf=[],wlast=0,wstill=0;const waiting=()=>TOGETHER&&roundOn&&!holding&&!finished&&myN>0;
-const myShape=()=>shapeOfPhone(myN-1);
+const myShape=()=>shapeOfPhone(myN-1);const an=w=>(/^[aeiou]/.test(w)?'an ':'a ')+w;
 // right / wrong: a bright rising chime and a low buzzing fall. Their own little audio context, woken by the first tap.
 const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(c&&c.state==='suspended')c.resume().catch(()=>{});return c};
  addEventListener('pointerdown',ctx,true);addEventListener('touchend',ctx,true);
@@ -643,10 +643,10 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()){if(!holding)return;lineTick();const col=SHAPE_COL[lineShape]||'red',a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
   if(a&&a.t===myN-1&&Math.hypot(SX-(a.t*TW+a.x),SY-a.y)<a.r*NEAR){
    if(lineShape===a.shape){emit({k:'stamp',t:myN-1,shape:a.shape,color:col,r:a.r,by:me.id,x:a.t*TW+a.x,y:a.y,rot:0,ch:SND.chordIdx()});fillActive();return}
-   buzzWrong();say(`Wrong shape: this one needs a ${a.shape}, the line carries a ${lineShape}.`);setTimeout(()=>say(''),2600);return}
+   buzzWrong();say(`Wrong shape: this one needs ${an(a.shape)}, the line carries ${an(lineShape)}.`);setTimeout(()=>say(''),2600);return}
   // any other unfilled outline here, with the wrong shape: refused too, so no outline gets covered
   const wrongLater=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape!==lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*1.6);
-  if(wrongLater){buzzWrong();say(`Wrong shape: that outline needs a ${wrongLater.shape}.`);setTimeout(()=>say(''),2600);return}
+  if(wrongLater){buzzWrong();say(`Wrong shape: that outline needs ${an(wrongLater.shape)}.`);setTimeout(()=>say(''),2600);return}
   // a later outline in the chain, stamped early with the right shape: it is kept, and counts when its turn comes
   const later=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape===lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*NEAR);
   if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);FX.kept();if(navigator.vibrate)try{navigator.vibrate([40,40,40])}catch(e){}say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
@@ -665,14 +665,14 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...S
  const list=sh.map(shape=>{let opts=[...Array(n).keys()].filter(i=>n<2||shapeOfPhone(i)!==shape);const fresh=opts.filter(i=>!used.includes(i));if(fresh.length)opts=fresh;const t=opts[Math.random()*opts.length|0];used.push(t);
   return{t,shape,x:Math.round(TW*(.25+Math.random()*.5)),y:Math.round(TH*(.22+Math.random()*.5)),r:50}});
  list.forEach((a,i)=>list.slice(0,i).forEach(b=>{if(a.t===b.t&&Math.abs(a.y-b.y)<150)a.y=Math.round(b.y>TH/2?b.y-260:b.y+260)}));
- const g={list,ai:0,k:k||0};send('goal',g);onGoal(g)}
+ const g={list,ai:0,k:k||0,n};send('goal',g);onGoal(g)}
 function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){if(navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}setTimeout(tryFill,700)}}
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
 function gameGuide(){if(!GAME()||!roundOn||finished||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a)return;
  // only the phone with the next outline is told; everyone else has to find out by talking
- if(a.t===myN-1&&!holding){pill(x,`Your phone needs a ${a.shape}`,W/2,150,'center');pill(x,`Ask for the line, carrying a ${a.shape}!`,W/2,184,'center')}
- else if(a.t===myN-1&&holding&&lineShape!==a.shape)pill(x,`This needs a ${a.shape}: the line carries a ${lineShape}`,W/2,150,'center')}
+ if(a.t===myN-1&&!holding){pill(x,`Your phone needs ${an(a.shape)}`,W/2,150,'center');pill(x,`Ask for the line, carrying ${an(a.shape)}!`,W/2,184,'center')}
+ else if(a.t===myN-1&&holding&&lineShape!==a.shape)pill(x,`This needs ${an(a.shape)}: the line carries ${an(lineShape)}`,W/2,150,'center')}
 function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
 function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
 function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
@@ -706,7 +706,7 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  SND.brush(sid&&sp>.35?sp:0);flush(false)}
 const clean=()=>document.body.classList.contains('clean');
 // full-screen: the panel covers the phone (the panel is phone-shaped, so almost nothing is cropped)
-function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=Math.max(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
+function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const s=Math.min(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
  x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);x.restore();
  if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
  return{s,ox,oy}}
@@ -741,9 +741,9 @@ function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=si
  else if(k===6){g.setLineDash([16*s,12*s]);g.lineWidth=7*s;g.moveTo(x0,0);g.lineTo(x0,H0);g.stroke()}
  else{for(let y=12*s;y<H0;y+=30*s){g.moveTo(X,y-9*s);g.lineTo(X+d*15*s,y);g.lineTo(X,y+9*s)}g.stroke()}
  g.restore()}
-function drawEdges(g,Wd,Hd,me1,n,s){if(g===x)drawCheer(g);if(n<2||!me1)return;const i=me1-1;edgePattern(g,0,Hd,'L',(i-1+n)%n,s);edgePattern(g,Wd,Hd,'R',i,s)}
+function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1;X0=X0||0;edgePattern(g,X0,Hd,'L',(i-1+n)%n,s);edgePattern(g,X0+Wd,Hd,'R',i,s)}
 window.__edges=drawEdges;
-function guides(f){drawEdges(x,W,H,myN,ring.length,1);gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+function guides(f){x.save();x.translate(0,f.oy);drawEdges(x,TW*f.s,TH*f.s,myN,ring.length,1,f.ox);x.restore();drawCheer(x);gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
@@ -757,7 +757,7 @@ function step(){move();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,
  x.font='600 13px "Fira Sans Condensed"';x.fillStyle='rgba(20,18,16,.55)';x.textAlign='center';
  const n=ring.length,mid=f.oy+TH*f.s/2;
  {const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(holding&&idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,performance.now()/1000,al)}}
- drawEdges(x,W,H,myN,n,1);
+ x.save();x.translate(0,f.oy);drawEdges(x,TW*f.s,TH*f.s,myN,n,1,f.ox);x.restore();drawCheer(x);
  requestAnimationFrame(step)}
 
 let jig=null;function showRule(){const on=(holding||waiting())&&clean();$('shk').style.display=on?'flex':'none';$('shkL').style.display=on?'block':'none';$('shkPh').style.display=on&&!taught.shake?'block':'none';$('sym').style.display=on?'flex':'none';$('spnPh').style.display='none';if(GAME()){swatch($('shkSw'),lineShape?{shape:lineShape,color:SHAPE_COL[lineShape]}:null);swatch($('spnSw'),myN?{shape:myShape(),color:SHAPE_COL[myShape()]}:null)}else{const nm=myMat==null?null:matOf(matFree(myMat+1));swatch($('spnSw'),nm?{shape:nm.shape,color:nm.color}:null);swatch($('shkSw'),rule)}$('holdBtn').style.display=HOLD&&(holding||waiting())?'flex':'none';
@@ -766,7 +766,7 @@ let jig=null;function showRule(){const on=(holding||waiting())&&clean();$('shk')
  $('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
 function showSpinHint(){}
 let finished=false;
-function updateButtons(){{const e=$('edgeFx');if(e)e.classList.toggle('hold',holding)}$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!clean()||myN===1)?'block':'none';showRule()}
+function updateButtons(){{const e=$('edgeFx');if(e)e.classList.toggle('hold',holding)}$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!GAME()||finished)&&(!clean()||myN===1)?'block':'none';showRule()}
 let holder=null;const sayInfo=t=>say(clean()?'':t);
 function onTurn(p){if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=p.shape||myShape();lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
@@ -795,12 +795,14 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
 if(qs.has('debug'))window.__dbg={goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setInterval(()=>{tries++;if(roundOn||tries>40){clearInterval(autoGo);return}
+ if(GAME()&&myN===1&&tries>=2){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function onRing(st){setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
@@ -809,7 +811,7 @@ function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.lengt
  if(!roundOn)sayInfo(n>1?'Sit in a circle. Match your coloured edges with the phones beside you.':'Waiting for other phones to join…')}
 // a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
 $('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
-$('start').onclick=async()=>{SND.unlock();
+$('start').onclick=async()=>{SND.unlock();autoStart();
  // fullscreen on phones that allow it (Android Chrome); iPhone Safari can't, so there the page asks to be added to the Home Screen
  if(!isScreen){try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;

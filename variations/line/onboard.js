@@ -109,7 +109,16 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/34,0,600+i*7,i===ME?INK:'rgba(20,18,16,.4)');if(i===ME)txt('you',x,my+mh+14*s,13*s,{weight:600,seed:620})}
   {let Q=[],pX=-1,k=0;for(let q=0;q<=tt;q+=.08){const X=gx(q);if(pX>X){if(Q.length>1)wline(Q,{seed:640+k++,w:1.6*s,amp:.3*s});Q=[]}const c=Math.min(NP-1,Math.floor(X)),f=X-c;Q.push([mx0+c*(mw+gap)+f*mw,my+8*s+(mh-16*s)*gy(q)]);pX=X}if(Q.length>1)wline(Q,{seed:640+k,w:1.6*s,amp:.3*s})}
   g.globalAlpha=a;txt('Pass the line',cx,84*s,34*s,{seed:5});txt('One line travels from phone to phone.',cx,H-122*s,19*s,{weight:600,seed:660});txt('Bring each outline the shape it needs.',cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
- else if(step===1){const u=ph,X=cx-70*s+140*s*u;wline([...Array(Math.max(2,Math.round(24*u)+1))].map((_,i)=>{const v=i/24;return[cx-70*s+140*s*v,gy+34*s+Math.sin(v*8)*9*s]}),{seed:10,w:3*s,amp:.9*s});phone(X,gy-6*s,s*.95,Math.cos(u*8)*.4,30);txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
+ else if(step===1){// the real movement: the phone stays where it is, flat in the hand, and rocks; the line rolls toward the low side
+  const A=Math.sin(t*1.3)*.5,Bt=Math.sin(t*.9)*.35,PS=s*1.7,px=cx,py=gy-14*s,sc=1-Math.abs(A)*.45,sv=1-Math.abs(Bt)*.3;
+  const P=q=>[px-Math.cos(q*1.3)*15*PS*sc,py-Math.cos(q*.9)*26*PS*sv]; // where the line is: the integral of the tilt
+  g.save();g.globalAlpha=.12;g.fillStyle=INK;g.beginPath();g.ellipse(px+A*14*s,py+58*PS*.55+8*s,30*PS*.55*sc,6*s,0,0,7);g.fill();g.restore(); // shadow on the table
+  g.save();g.translate(px,py);g.scale(sc,sv);phone(0,0,PS,0,30);g.restore();
+  g.save();g.beginPath();g.rect(px-15*PS*sc,py-28*PS*sv,30*PS*sc,56*PS*sv);g.clip();const tr=[];for(let q=t-2.4;q<=t;q+=.04)tr.push(P(q));wline(tr,{seed:10,w:3*s,amp:.4*s});
+  const[hx,hy]=P(t);g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(hx,hy,6*s,0,7);g.stroke();g.restore();
+  // little rocking arrows at the sides: lift one side, the line goes the other way
+  [-1,1].forEach(d=>{const up=d*A>0;g.globalAlpha=up?.9:.3;wline([[px+d*44*s,py+10*s],[px+d*48*s,py-4*s],[px+d*44*s,py-18*s]],{seed:20+d,w:2.4*s,amp:.4*s});g.globalAlpha=1});
+  txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
  else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%3],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
  else if(step===3){const T=3.2,u=(t%T)/T,k=Math.floor(t/T),a=KINDS[(mat+k)%3],b=KINDS[(mat+k+1)%3],sx=cx,sy=gy-6*s;
   shape(u<.85?a:b,sx,sy,22*s,PAL[(mat+(u<.85?k:k+1))%5],62,true);g.strokeStyle=INK;g.globalAlpha=.25;g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();g.globalAlpha=1;
