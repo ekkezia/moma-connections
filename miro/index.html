@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#efe6d2">
-<title>Pass the brush</title>
+<title>Pass the line</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,7 @@ body.screen #scr{display:flex}
 <body>
 <canvas id="tela" aria-label="The shared painting"></canvas>
 <div id="phone">
- <div class="top"><div><b>Pass the brush</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div class="top"><div><b>Pass the line</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
  <div id="hint">Hold your phone flat.</div>
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
@@ -53,7 +53,7 @@ body.screen #scr{display:flex}
  </div>
 </div>
 <div id="sheet">
- <h1>Pass the brush</h1>
+ <h1>Pass the line</h1>
  <p>One brush for the whole room, and no fingers. Hold your phone flat.</p>
  <p>The painting is spread across all the phones, side by side: each phone is one panel. When the brush reaches you, <b>tilt</b> to drag a line across your panel, and carry it over the edge into your neighbour's. <b>Shake</b> to drop a shape. <b>Spin</b> the phone flat to draw a spiral. Every time the brush crosses into the next phone, Claude reads what you drew and chooses the next person's colour and shape.</p>
  <p>Sit in a circle in the order your phones show. The painting is finished when the brush leaves the last phone. Then put the phones together to see it whole.</p>
@@ -63,7 +63,7 @@ body.screen #scr{display:flex}
  <p id="err"></p>
 </div>
 <div id="scr">
- <div class="bar"><div style="flex:1"><h1>Pass the brush</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+ <div class="bar"><div style="flex:1"><h1>Pass the line</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
   <button class="btn" id="newP">New painting</button></div>
  <canvas id="big"></canvas>

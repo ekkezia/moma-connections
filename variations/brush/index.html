@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#efe6d2">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pass the brush">
-<title>Pass the brush · grounds and sound</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pass the line">
+<title>Pass the line · grounds and sound</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -108,7 +108,7 @@ body.embed #fsX{display:none!important}
  <div class="srow"><span class="cap">Spin to get a new shape</span><svg id="spnPh" viewBox="0 0 64 60" aria-hidden="true"><g class="gspin"><rect class="gp" x="24" y="14" width="16" height="32" rx="4" stroke-width="3.5"/></g><path class="gi" d="M10 34 A22 22 0 0 1 24 10 M20 8 l5 2 l-3 5" stroke-width="3"/><path class="gi" d="M54 26 A22 22 0 0 1 40 50 M44 52 l-5 -2 l3 -5" stroke-width="3"/></svg><div id="spn" aria-hidden="true"><canvas id="spnSw" width="88" height="88"></canvas></div></div>
 </div><div id="shkT"></div>
 <div id="holdBtn" role="button" aria-label="Hold to draw"><span>Hold to draw</span></div>
- <div class="top"><div><b>Pass the brush</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div class="top"><div><b>Pass the line</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
  <div id="hint">Hold your phone flat.</div>
  <div class="bottom">
   <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
@@ -118,8 +118,8 @@ body.embed #fsX{display:none!important}
 </div>
 <div id="sheet">
  <button id="reload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button>
- <h1>Pass the brush</h1>
- <p>One brush for the whole room, and no fingers. Hold your phone flat, sit in a circle, and pass the brush from phone to phone.</p>
+ <h1>Pass the line</h1>
+ <p>One brush for the whole room, and no fingers. Hold your phone flat, sit in a circle, and pass the line from phone to phone.</p>
  <div class="how">
   <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gdraw" d="M20 124 C60 92 70 138 110 106 S168 82 184 112"/><g class="gtilt"><rect class="gp" x="78" y="30" width="44" height="80" rx="9"/><circle cx="100" cy="70" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></g></svg><figcaption><b>Tilt</b><span>lean it flat to draw a line</span></figcaption></figure>
   <figure><svg viewBox="0 0 200 150" aria-hidden="true"><g class="gshake"><rect class="gp" x="70" y="38" width="44" height="80" rx="9"/></g><path class="gi gblink" d="M52 62 l-10 -6 M50 80 h-12 M52 98 l-10 6"/><path class="gi gblink" d="M132 62 l10 -6 M134 80 h12 M132 98 l10 6"/><circle class="gpop" cx="158" cy="42" r="19" fill="#1d4aa6" stroke="#141210" stroke-width="4"/></svg><figcaption><b>Shake</b><span>stamp the shape</span></figcaption></figure>
@@ -137,7 +137,7 @@ body.embed #fsX{display:none!important}
  <p class="fine">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
 </div>
 <div id="scr">
- <div class="bar"><div style="flex:1"><h1>Pass the brush</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+ <div class="bar"><div style="flex:1"><h1>Pass the line</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
   <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="live" checked style="width:20px;height:20px;min-height:0;accent-color:var(--ink)">Show live</label>
   <button class="btn" id="newP">New painting</button><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
@@ -636,8 +636,8 @@ function guides(f){const t=performance.now()/1000,n=ring.length,a=myN-1,lx=curso
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
-  if(nearR){arrow(x,W-14,cy,1,t);pill(x,myN<n?`Pass the brush forward to #${myN+1}`:'Finish the painting',W-14,cy-46,'right')}
-  else if(nearL){arrow(x,14,cy,-1,t);pill(x,`Pass the brush back to #${myN-1}`,14,cy-46,'left')}
+  if(nearR){arrow(x,W-14,cy,1,t);pill(x,myN<n?`Pass the line forward to #${myN+1}`:'Finish the painting',W-14,cy-46,'right')}
+  else if(nearL){arrow(x,14,cy,-1,t);pill(x,`Pass the line back to #${myN-1}`,14,cy-46,'left')}
   else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al);if(al>.5)pill(x,taught.tilt?'Tilt your phone to paint':(HOLD?'Hold the circle, then tilt to draw':'Hold it flat, then tilt to draw a line'),W/2,H*.18,'center')}}}
  else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);pill(x,TOGETHER?`#${h.n} has the brush · shake to add your shapes`:`#${h.n} has the brush`,dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
 function step(){move();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,W,H,a);guides(f);requestAnimationFrame(step);return}
@@ -679,7 +679,7 @@ function onEnd(p,local){finished=true;holding=false;holder=null;SND.setActive(fa
 async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*TW,w=all?n*TW:TW,c=document.createElement('canvas');c.width=w;c.height=TH;const g=c.getContext('2d');
  g.drawImage(ground,x0,0,w,TH,0,0,w,TH);g.drawImage(paint,x0,0,w,TH,0,0,w,TH);
  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=`pass-the-brush-${all?'whole':'panel-'+myN}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`,file=new File([blob],name,{type:'image/png'});
- try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Pass the brush'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Pass the line'});return}}catch(e){if(e&&e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2]};send('turn',p);onTurn(p)};

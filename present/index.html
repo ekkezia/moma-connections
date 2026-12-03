@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pass the brush · MoMA Creative Sprint</title>
+<title>Pass the line · MoMA Creative Sprint</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
 <style>
@@ -86,7 +86,7 @@ canvas.fill{width:100%;height:100%;display:block}
 <body>
 
 <!-- 1 -->
-<section class="slide" data-title="Pass the brush" data-notes="Hi, we're Kezia and Sofi. Our piece is called Pass the brush.">
+<section class="slide" data-title="Pass the line" data-notes="Hi, we're Kezia and Sofi. Our piece is called Pass the line.">
  <div class="kick">MoMA × Anthropic Creative Sprint · Create Connections</div>
  <h1>Pass<br>the brush</h1>
  <p class="mute">Elizabeth Kezia Widjaja &amp; Sofía Bernasconi</p>
@@ -158,7 +158,7 @@ canvas.fill{width:100%;height:100%;display:block}
 <!-- 8-10 how it works (skippable) -->
 <section class="slide" data-skip data-title="How it works: painting" data-notes="One brush travels phone to phone. Tilt paints, shake stamps the shape shown top right, roll off the edge to pass it.">
  <div class="row" style="height:100%">
-  <img class="gif" src="media/phone-paint.gif" alt="A phone screen: tilting draws a black line, a shake stamps a yellow crescent, and near the right edge an arrow reads Pass the brush forward to number 2." style="height:76vh">
+  <img class="gif" src="media/phone-paint.gif" alt="A phone screen: tilting draws a black line, a shake stamps a yellow crescent, and near the right edge an arrow reads Pass the line forward to number 2." style="height:76vh">
   <div class="col grow">
    <div class="kick">How it works · 1</div>
    <h2>One brush travels from phone to phone.</h2>
@@ -231,7 +231,7 @@ canvas.fill{width:100%;height:100%;display:block}
  <video id="cam" autoplay playsinline muted></video>
  <div id="join"><canvas id="qr1"></canvas><div><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div></div>
  <button id="wake">Click once to wake the sound</button>
- <div id="endcard"><div class="col"><div class="kick">Pass the brush</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
+ <div id="endcard"><div class="col"><div class="kick">Pass the line</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
   <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
@@ -420,7 +420,7 @@ function placeCam(){const cx=0,phz=-1.4+.28,tz=phz+.75;table.position.set(cx,.6,
  streamGeo.setFromPoints([camBody.position.clone(),new THREE.Vector3(-2,1.9,-2.4),laptop.position.clone()]);streamLine.computeLineDistances()}
 // the screen: slides, then the painting, then the end card
 function drawScreen(){const g=scrG,w=1024,h=576,ph=S.phase;g.fillStyle=ph===3?'#e4d9c2':'#f3ecdd';g.fillRect(0,0,w,h);
- if(ph<2){g.fillStyle='#141210';g.font='800 76px sans-serif';g.fillText(ph===0?'Pass the brush':'Join with your phone',60,140);g.font='400 30px sans-serif';g.fillStyle='#6f675b';g.fillText(ph===0?'MoMA × Anthropic Creative Sprint':'scan the code · stand in a row',60,200);
+ if(ph<2){g.fillStyle='#141210';g.font='800 76px sans-serif';g.fillText(ph===0?'Pass the line':'Join with your phone',60,140);g.font='400 30px sans-serif';g.fillStyle='#6f675b';g.fillText(ph===0?'MoMA × Anthropic Creative Sprint':'scan the code · stand in a row',60,200);
   if(ph===1){g.fillStyle='#141210';for(let i=0;i<14;i++)for(let j=0;j<14;j++)if((i*7+j*13+i*j)%3===0)g.fillRect(760+i*14,260+j*14,14,14)}}
  else{const n=S.n,pw=(w-80)/n;for(let i=0;i<n;i++){const hue=(i*47+20)%360;g.fillStyle=`hsl(${hue},28%,82%)`;g.fillRect(40+i*pw,40,pw-3,h-80)}
   if(ph===3){g.strokeStyle='#141210';g.lineWidth=4;g.beginPath();const prog=Math.min(1,(S.t/1.4)/n);for(let k=0;k<=200*prog;k++){const x=40+(w-80)*k/200,y=h/2+Math.sin(k/14)*60+Math.sin(k/5)*12;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
