@@ -34,7 +34,8 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   - the harmony walks through a jazz standard's changes, **a different one each game, at random** (the same on every phone: seeded by the leader's id; `/sim` uses `window.__bandSeed`). `?song=atrain` forces one (`autumn`, `fly`, `bossa`, `rhythm`, `allthings`, `blues`, `tea`, `another`, `four`, `solar`, `twofive`);
   - **every stamp plays the next chord, and every pass plays the next chord on both phones**. The chord number travels with each pass: the game already sends `ch:SND.chordIdx()` in every `turn`, and `SND.setChord(p.ch)` on arrival keeps all phones on the same chord. Keep sending `ch` with turns;
   - a hall and a tempo echo on everything but the drums; the drummer plays chimes in passes and stamps;
-  - **being tried in `/sim` (`window.__inTime`, or `?intime` on a phone): the song follows the clock.** The tune moves at its own tempo (112, building to about 140 over the game) whatever people do; every phone works out where it is from the same start (the first shared bar line after the game begins), so no messages are needed. A stamp or pass plays the chord of the bar the song is in, on the next swung eighth, and the leader's drums keep that time.
+  - **since 3 Dec, 15:50 the song follows the clock in the game too** (`?nointime` brings back one chord per move). **Every phone keeps playing its own part softly during the game** (comping, walking bass, the leader's drums…), all on that clock; stamps and passes are the accents and melodies on top. Before the game the band is very soft on the cover, a little louder in the tutorial, fuller in the circle. The first touch anywhere starts the sound; on iPhone it plays even with the silent switch on.
+  - (how the clock works:) The tune moves at its own tempo (112, building to about 140 over the game) whatever people do; every phone works out where it is from the same start (the first shared bar line after the game begins), so no messages are needed. A stamp or pass plays the chord of the bar the song is in, on the next swung eighth, and the leader's drums keep that time.
   - **the ending:** when `body.ended` appears, every phone plays one chorus of the song on its own instrument, in time from the clock, then the last chord rings (`?noend` turns it off). The old `SND.end()` lick is silenced on phones for this.
 
 ## The simulation has sound (`/sim/?v=8` and later)
@@ -44,6 +45,7 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
 - **Sound on** in `/sim` now also plays the game's band from `sound.js`. Before the start, every simulated phone adds its instrument. During the game, only the leader's drums play, and they speed up as the line passes and outlines fill.
 - The parts in `sim/index.html` that connect it, which need to stay working:
   - the `<script>` that sets `window.__me` and `window.__lobby` and loads `../variations/line/sound.js`;
+  - `bandSync()` calls `SND.band.preview(N)` once the game starts, so every simulated phone plays its part in the game and at the end;
   - `bandSync()`, called from `draw()`, which sets `body.playing` and `body.ended` and how many instruments play;
   - `SND.band.bump(...)` at the start of `arrive()` (a pass) and `fill()` (an outline filled), and in `arrive()` the pass duet: `SND.band.duet('call', from, turnK)`, then `SND.band.duet('answer', to, turnK+1)`.
   - If you rename these functions or change how the game starts, ends or pauses, keep `bandSync()` setting those two body classes.
