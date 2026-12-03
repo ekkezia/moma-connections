@@ -184,6 +184,7 @@ const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_2
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');
 // rooms: ?room= is the base (default miro); a 'New room' adds a fresh generation (?r=), and everyone on the base link follows the newest one
+window.penName=()=>{try{return localStorage.getItem('line-pen')==='fine'?'fine':'brush'}catch(_){return'brush'}}; // defined early: the settings read it on load
 window.nextOn=()=>{try{return localStorage.getItem('line-next')!=='0'}catch(_){return true}}; // show the next shape in the strip (setting)
 window.lineSpeed=()=>{let v=1.5;try{const k=parseFloat(localStorage.getItem('line-speed'));if(k>0)v=k}catch(_){}return v}; // how fast the line rolls: 1 = the old speed; the default is 1.5
 const lineSpeed=window.lineSpeed;
