@@ -82,6 +82,7 @@ let lastShake=0,spinCount=0,lastSpin=0;
 function onMotion(e){const now=performance.now(),a=e.acceleration,gg=e.accelerationIncludingGravity||{};const m=a&&a.x!=null?Math.hypot(a.x,a.y,a.z):Math.abs(Math.hypot(gg.x||0,gg.y||0,gg.z||0)-9.81);
  if(m>15&&now-lastShake>850){lastShake=now;shook()}}
 function onOri(e){if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))}
+window.__obTilt=(x,y)=>{tilt.x=x;tilt.y=y};
 function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}}
 function onKeyUp(e){keys[e.key]=0}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOri);addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);

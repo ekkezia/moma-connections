@@ -209,9 +209,9 @@ if(!isScreen){const fp=()=>{const R=document.documentElement,land=innerWidth>inn
 if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
 // one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
 if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
-const me=(()=>{let id=null;try{const o=JSON.parse(sessionStorage.getItem('ptl-me')||'null');if(o&&!o.alive)id=o.id}catch(_){}id=id||Math.random().toString(36).slice(2,8);
+const me=(()=>{let id=null;try{const o=JSON.parse(sessionStorage.getItem('ptl-me')||'null');if(o&&!o.alive&&window.parent===window)id=o.id}catch(_){}id=id||Math.random().toString(36).slice(2,8);
  const save=a=>{try{sessionStorage.setItem('ptl-me',JSON.stringify({id,alive:a}))}catch(_){}};save(true);addEventListener('pagehide',()=>save(false));addEventListener('pageshow',()=>save(true));
- return{id,t:Date.now(),gone:false,ready:false,name:(()=>{try{return localStorage.getItem('line-name')||''}catch(_){return''}})()}})(); // a reloaded phone keeps its id, so it can come back into a locked circle
+ return{id,t:+qs.get('jt')||Date.now(),gone:false,ready:false,name:(()=>{try{return localStorage.getItem('line-name')||''}catch(_){return''}})()}})(); // a reloaded phone keeps its id, so it can come back into a locked circle
 let locked=null,lastSt={}; // locked = the ids playing this painting, fixed when it starts
 window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
 // haptics: vibrate where the browser can; on iPhone, a hidden switch toggled gives a light tap per pulse
@@ -808,7 +808,7 @@ if(isScreen){document.body.classList.add('screen');
 const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1),fpm=document.documentElement.classList.contains('fakeport');W=fpm?innerHeight:innerWidth;H=fpm?innerWidth:innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
 let lineShape=null,lineT=0,upSign=0,flipStart=0,flipped=false,flipPos=null,pendingShape=0,shakeBlock=0;const hist=[];function posAt(t){for(let i=hist.length-1;i>=0;i--)if(hist[i][0]<=t)return[hist[i][1],hist[i][2]];return hist.length?[hist[0][1],hist[0][2]]:[cursor.x,cursor.y]}
-let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
+let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},__st=(window.__setTilt=(x,y)=>{tilt.x=x;tilt.y=y;try{window.__obTilt&&window.__obTilt(x,y)}catch(_){}}), /* a joystick outside can be the hand (the full-interface simulation) */sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
 
 // ---------- one tab per phone: when a newer tab opens on this phone, it takes this tab's place in the circle (same spot, same number),
 // and if this tab holds the line, the line is handed to it. Then this tab steps aside.

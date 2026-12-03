@@ -24,9 +24,10 @@ button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .clip{overflow:hidden;border-radius:22px;background:#e9dfca}
 .clip iframe{display:block;border:0;width:390px;height:844px;transform-origin:0 0}
 .tag{font-size:14px;font-weight:600;color:var(--mute)}.ph.sel .tag{color:var(--ink)}
-.pad{display:grid;grid-template-columns:repeat(4,36px);grid-template-rows:repeat(2,32px);gap:4px;justify-content:center}
+.pad{display:flex;align-items:center;gap:12px;justify-content:center}
+.joy{position:relative;width:86px;height:86px;border-radius:50%;background:var(--panel);border:1.5px solid var(--line);touch-action:none;cursor:grab}.joy:active{cursor:grabbing}.joy i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--ink);pointer-events:none}.joy::before{content:'';position:absolute;inset:50% 12px auto 12px;height:1px;background:var(--line)}.joy::after{content:'';position:absolute;inset:12px auto 12px 50%;width:1px;background:var(--line)}
 .pad button{min-height:0;padding:0;font-size:16px;border-radius:8px}
-.pad .sh{grid-column:1/5;font-size:13px}
+.pad .sh{font-size:14px;min-height:44px;padding:0 16px;border-radius:22px}
 #scr{display:none;padding:6px 16px 22px}#scr.on{display:block}
 #scr iframe{display:block;margin:0 auto;border:0;width:min(100%,1100px);height:520px;border-radius:14px;box-shadow:0 8px 22px rgba(40,25,10,.2);background:#e9dfca}
 kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
@@ -35,7 +36,7 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px soli
 <body>
 <header>
  <div><h1>Take the Line · full interface</h1>
- <div class="sub">The real game, running in several phones at once: cover, tutorial, waiting room, the game and the ending. Click a phone to hold it (red outline). Then <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> tilt it and <kbd>Space</kbd> shakes it; in the tutorial, click the right or left side of the phone to go on or back. The first phone to join is the leader and starts the game with a shake.</div></div>
+ <div class="sub">The real game, running in several phones at once: cover, tutorial, waiting room, the game and the ending. Click a phone to hold it (red outline). Drag the joystick under it to tilt it and press Shake to shake it (or use the arrow keys and <kbd>Space</kbd>); in the tutorial, click the right or left side of the phone to go on or back. The first phone to join is the leader and starts the game with a shake.</div></div>
  <div class="ctrl">
   <button id="add">+ Add a phone</button>
   <button id="big">Big screen</button>
@@ -49,21 +50,26 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px soli
 (()=>{
 const $=id=>document.getElementById(id),row=$('row');
 const room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/index.html';
-let phones=[],sel=0,scale=.62;
-function fit(){const n=Math.max(1,phones.length),w=Math.min(innerWidth-40,1500),per=(w-(n-1)*18)/n-18;scale=Math.max(.34,Math.min(.72,per/390,(innerHeight-(document.querySelector('header').offsetHeight+150))/844));
+let phones=[],sel=0,scale=.62;const T0=Date.now(); // join order = the order of the phones on this page
+function fit(){const n=Math.max(1,phones.length),w=Math.min(innerWidth-40,1500),per=(w-(n-1)*18)/n-18;scale=Math.max(.34,Math.min(.72,per/390,(innerHeight-(document.querySelector('header').offsetHeight+170))/844));
  phones.forEach(p=>{p.f.style.transform=`scale(${scale})`;p.clip.style.width=390*scale+'px';p.clip.style.height=844*scale+'px'})}
 function select(i){sel=i;phones.forEach((p,k)=>p.el.classList.toggle('sel',k===i))}
 // the keyboard is the hand: keys go to the phone you are holding
 function key(i,type,k){const p=phones[i];if(!p)return;try{const w=p.f.contentWindow;w.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true}))}catch(e){}}
 function add(){if(phones.length>=5)return;const i=phones.length,el=document.createElement('div');el.className='ph';
- el.innerHTML=`<div class="frame"><div class="clip"><iframe title="Phone ${i+1}" src="${APP}?room=${room}&multitab" allow="accelerometer; gyroscope"></iframe></div></div><div class="tag">phone ${i+1}</div>
- <div class="pad"><button data-k="ArrowLeft" aria-label="Tilt left">←</button><button data-k="ArrowUp" aria-label="Tilt up">↑</button><button data-k="ArrowDown" aria-label="Tilt down">↓</button><button data-k="ArrowRight" aria-label="Tilt right">→</button><button class="sh" data-k=" ">Shake</button></div>`;
+ el.innerHTML=`<div class="frame"><div class="clip"><iframe title="Phone ${i+1}" src="${APP}?room=${room}&multitab&jt=${T0+i}" allow="accelerometer; gyroscope"></iframe></div></div><div class="tag">phone ${i+1}</div>
+ <div class="pad"><div class="joy" role="slider" aria-label="Tilt phone ${i+1}: drag the knob" tabindex="0"><i></i></div><button class="sh" data-k=" ">Shake</button></div>`;
  row.appendChild(el);const f=el.querySelector('iframe'),clip=el.querySelector('.clip');phones.push({el,f,clip});
  el.querySelector('.frame').addEventListener('pointerdown',()=>select(i),true);
  f.addEventListener('load',()=>{try{f.contentWindow.addEventListener('pointerdown',()=>select(i),true)}catch(e){}});
  el.querySelectorAll('.pad button').forEach(b=>{const k=b.dataset.k,down=e=>{e.preventDefault();select(i);key(i,'keydown',k)},up=()=>key(i,'keyup',k);
   b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);
   b.addEventListener('keydown',e=>{if(e.key==='Enter'){key(i,'keydown',k);setTimeout(()=>key(i,'keyup',k),k===' '?60:400)}})});
+ // the joystick: drag the knob, the phone tilts that way; let go and it lies flat again
+ {const J=el.querySelector('.joy'),K=J.querySelector('i'),R=28,tilt=(x,y)=>{try{const w=f.contentWindow;w.__setTilt&&w.__setTilt(x,y)}catch(e){}};let on=false;
+  const at=e=>{const r=J.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}K.style.transform=`translate(${dx}px,${dy}px)`;tilt(dx/R*.8,dy/R*.8)};
+  J.addEventListener('pointerdown',e=>{on=true;J.setPointerCapture(e.pointerId);select(i);at(e)});J.addEventListener('pointermove',e=>{if(on)at(e)});
+  const up=()=>{on=false;K.style.transform='';tilt(0,0)};J.addEventListener('pointerup',up);J.addEventListener('pointercancel',up)}
  fit();if(phones.length===1)select(0)}
 const TILT=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '];
 addEventListener('keydown',e=>{if(!TILT.includes(e.key)||(e.target&&/BUTTON|INPUT/.test(e.target.tagName)))return;e.preventDefault();key(sel,'keydown',e.key)});
