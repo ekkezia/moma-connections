@@ -67,10 +67,13 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
  go(1)}
 function begin(){if(done)return;done=true;document.body.classList.remove('cover'); /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
+function nav(d){const st0=step;go(step+d);if(done||step===st0)return;pg.save();pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,paper.width,paper.height);pg.restore();brush.x=d>0?16:W-16;brush.vx=d*2.5;brush.vy=0;move.w=undefined} /* a new slide is a new screen: empty paper, and the line comes in from the side it left by, as if from the next phone */
 function shook(){if(step===0)return;
- const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%4],['red','yellow','blue','green','black'][mat%3])}catch(e){}
+ const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,cur().kind,cur().col)}catch(e){}
  if(step===2){go(3);setTimeout(()=>{if(step===3)go(4)},5200)}}
-function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%4],col=PAL[mat%3];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
+const CT=3200,CCOL=['red','yellow','blue'],curK=()=>step===3?Math.floor((performance.now()-stepT)/CT):0,cur=()=>{const k=curK();return{kind:KINDS[k%4],col:CCOL[k%3],left:step===3?1-((performance.now()-stepT)%CT)/CT:1}};
+function gshape(c,kind,col,x,y,r,rot){if(window.stamp){window.stamp(c,{shape:kind,color:col,x,y,r,rot:rot||0,lw:3});return true}return false} /* the game's own shapes: flat circle, thin-edged triangle, black star, eye */
+function stamp(x,y,r){{const c0=pg,q=cur();c0.save();c0.setTransform(D,0,0,D,0,0);const ok=gshape(c0,q.kind,q.col,x,y,r,(Math.random()-.5)*.9);c0.restore();if(ok)return}const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%4],col=PAL[mat%3];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
  if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
  else if(kind==='crescent'){c.beginPath();c.arc(0,0,r,0,7);c.arc(r*.42,-r*.12,r*.85,0,7,true);c.fill('evenodd')}
  else if(kind==='triangle'){c.beginPath();c.moveTo(0,-r);c.lineTo(r*.95,r*.75);c.lineTo(-r*.95,r*.75);c.closePath();c.fill()}
@@ -89,7 +92,7 @@ addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',o
 let tapFx=null;
 // a tap (click, so iPhones accept it for the motion permission): the right third goes on, the left third goes back, the middle does nothing
 cv.addEventListener('click',e=>{if(step===0){wake();return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
- if(lx<W*.3){if(step>1){tapFx={side:-1,t:performance.now()};go(step-1)}else tapFx={side:-1,t:performance.now(),no:1}}else if(lx>W*.7){tapFx={side:1,t:performance.now()};go(step+1)}});
+ if(lx<W*.3){if(step>1){tapFx={side:-1,t:performance.now()};nav(-1)}else tapFx={side:-1,t:performance.now(),no:1}}else if(lx>W*.7){tapFx={side:1,t:performance.now()};nav(1)}});
 next.onclick=()=>{if(step===0)wake();else go(step+1)};
 skip.onclick=()=>{try{window.SND&&window.SND.unlock()}catch(e){}begin()};
 ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('reload');if(r)r.click();else location.reload()};
@@ -98,9 +101,10 @@ ob.querySelector('#obMore').onclick=()=>{done=true;cancelAnimationFrame(raf);ob.
 function move(){if(step===0)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
  const SPD=(window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.26*Math.min(SPD,1.5))*.9;brush.vy=(brush.vy+ty*.26*Math.min(SPD,1.5))*.9; /* slower than the game: this is where people learn the gesture */const sp=Math.hypot(brush.vx,brush.vy);
  const nx=Math.max(14,Math.min(W-14,brush.x+brush.vx)),ny=Math.max(110,Math.min(H-150,brush.y+brush.vy));
- if(sp>.35){pg.save();pg.setTransform(D,0,0,D,0,0);pg.strokeStyle=INK;pg.lineWidth=3.2;pg.lineCap='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=Math.hypot(nx-brush.x,ny-brush.y)}
+ if(sp>.35){const len=Math.hypot(nx-brush.x,ny-brush.y),TH=window.thickVal?window.thickVal():2.8,pen=window.penName?window.penName():'pen',kk=Math.max(0,1-len/4.6),tw=(.2+1.4*kk*kk)*TH;move.w=(move.w??TH*.4)+(tw-(move.w??TH*.4))*.16;
+  pg.save();pg.setTransform(D,0,0,D,0,0);pg.globalCompositeOperation='destination-over'; /* always under the shapes, as in the game */pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=pen==='pen'?move.w:pen==='fine'?1.6:TH;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=Math.hypot(nx-brush.x,ny-brush.y)}
  {const e=nx>W-30&&tx>.1?1:nx<30&&tx<-.1?-1:0,now=performance.now(); /* near the side and still leaning that way: the little bounce off the edge must not reset the count */ /* roll the line off a side, like in the game: right = next (or join), left = back */
-  if(e&&e===move.e){if(now-move.t>200&&now-stepT>900&&(e>0||step>1)){tapFx={side:e,t:now};const st0=step;go(step+e);move.e=0;if(done)return;if(step!==st0){brush.x=e>0?16:W-16;brush.vx=e*2.5; /* it comes in from the opposite side, like the line arriving from the next phone */return}}}else{move.e=e;move.t=now}}
+  if(e&&e===move.e){if(now-move.t>200&&now-stepT>900&&(e>0||step>1)){tapFx={side:e,t:now};move.e=0;nav(e);if(done||step!==0)return}}else{move.e=e;move.t=now}}
  if(nx===14||nx===W-14)brush.vx*=-.3;if(ny===110||ny===H-150)brush.vy*=-.3;brush.x=nx;brush.y=ny;
  if(step===1&&drawn>Math.min(W,H)*.9)go(2)}
 function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getComputedStyle(ob).paddingTop)||0)+58*s,gap=34*s;
@@ -133,11 +137,11 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   // little rocking arrows at the sides: lift one side, the line goes the other way
   [-1,1].forEach(d=>{const up=d*A>0;g.globalAlpha=up?.9:.3;wline([[px+d*44*s,py+10*s],[px+d*48*s,py-4*s],[px+d*44*s,py-18*s]],{seed:20+d,w:2.4*s,amp:.4*s});g.globalAlpha=1});
   txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31});txt('Keep your phone flat',cx,gy+104*s,16*s,{weight:600,seed:32,alpha:.7})}
- else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%3],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
- else if(step===3){const T=3.2,u=(t%T)/T,k=Math.floor(t/T),a=KINDS[(mat+k)%3],b=KINDS[(mat+k+1)%3],sx=cx,sy=gy-6*s;
-  shape(u<.85?a:b,sx,sy,22*s,PAL[(mat+(u<.85?k:k+1))%5],62,true);g.strokeStyle=INK;g.globalAlpha=.25;g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();g.globalAlpha=1;
-  if(u<.85){g.strokeStyle=u>.6?PAL[0]:INK;g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+(1-u/.85)*Math.PI*2);g.stroke()}
-  txt('It keeps a shape a few seconds, then takes yours',cx,gy+76*s,19*s,{seed:33})}
+ else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);{const q=cur();if(!(17*s*k>1.5)||!gshape(g,q.kind,q.col,cx+48*s,gy+26*s,17*s*k))shape(q.kind,cx+48*s,gy+26*s,17*s*k,PAL[0],50)}}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
+ else if(step===3){const q=cur(),sx=cx,sy=gy-6*s;
+  if(!gshape(g,q.kind,q.col,sx,sy,22*s))shape(q.kind,sx,sy,22*s,PAL[0],62,true);g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();
+  g.strokeStyle=q.left<.3?PAL[0]:'rgba(20,18,16,.7)';g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke();
+  txt('The shape changes',cx,gy+72*s,22*s,{seed:33});txt('every few seconds',cx,gy+98*s,22*s,{seed:35})}
  else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
   txt('Later: roll the line off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});}
  g.restore()}
@@ -146,7 +150,8 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#f3f0e8');G.addColorStop(.5,'#f0ede5');G.addColorStop(1,'#ebe9e2');g.fillStyle=G;g.fillRect(0,0,W,H);
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
-  g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%3],300,true)}
+  {const q=cur(),r=15+Math.sin(performance.now()/200)*1.5+(performance.now()-flash<400?4:0);if(!gshape(g,q.kind,q.col,brush.x,brush.y,r))shape(q.kind,brush.x,brush.y,r,PAL[0],300,true);
+   g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4;g.beginPath();g.arc(brush.x,brush.y,r+8,0,7);g.stroke();if(step===3){g.strokeStyle=q.left<.3?PAL[0]:'rgba(20,18,16,.7)';g.beginPath();g.arc(brush.x,brush.y,r+8,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke()}}}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
 
  document.body.classList.toggle('cover',step===0&&!done);skip.style.display=step>0?'':'none'; // the + (New room) shows only on the cover
