@@ -104,7 +104,7 @@ function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getC
   if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
 function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
  // a soft paper card under each lesson, so the practice line underneath doesn't cross the words
- if(step>0){const card=(x,y,w,h)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,22*s):g.rect(x,y,w,h);g.fill()};g.save();g.globalAlpha=.9*a;g.fillStyle='#ece3cf';card(cx-175*s,gy-112*s,350*s,222*s);if(step===4)card(cx-190*s,H-262*s,380*s,104*s);g.restore()}
+ if(step>0){const card=(x,y,w,h)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,22*s):g.rect(x,y,w,h);g.fill()};g.save();g.globalAlpha=.9*a;g.fillStyle='#ece3cf';card(cx-175*s,gy-112*s,350*s,222*s);g.restore()}
  if(step===0){// overview: ONE line goes round the row of phones, phone to phone, and leaves shapes on the way
   const NP=Math.max(1,LN),ME=LME,T=16,tt=(Date.now()/1000)%T,top=130*s,bot=H-310*s,SPD=.3,KC={circle:'#d0281c',triangle:'#1d4aa6',eye:'#f3c21f'};
   const gx=q=>(q*SPD)%NP,gy=q=>.5+.4*(N(q*.55)-.5)*1.8;
@@ -134,8 +134,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   if(u<.85){g.strokeStyle=u>.6?PAL[0]:INK;g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+(1-u/.85)*Math.PI*2);g.stroke()}
   txt('It keeps a shape a few seconds, then takes yours',cx,gy+76*s,19*s,{seed:33})}
  else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
-  txt('Later: roll the line off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});
-  const y=H-210*s,p2=(t%1.4)/1.4;phone(cx-128*s,y,s*.85,0,90);g.save();g.globalAlpha=Math.max(0,1-p2*2);g.strokeStyle=PAL[0];g.lineWidth=2.5*s;g.beginPath();g.arc(cx-128*s,y,(6+p2*26)*s,0,7);g.stroke();g.restore();txt('Tap to join',cx+22*s,y,34*s,{seed:72})}
+  txt('Later: roll the line off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});}
  g.restore()}
 let raf=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000;BO=reduce?0:Math.floor(t*9);if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
@@ -149,7 +148,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
  if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;
   if(f>0){g.save();const L=tapFx.side<0,gr=g.createLinearGradient(L?0:W,0,L?W*.3:W*.7,0);gr.addColorStop(0,`rgba(208,40,28,${.28*f})`);gr.addColorStop(1,'rgba(208,40,28,0)');g.fillStyle=gr;g.fillRect(L?0:W*.7,0,W*.3,H);g.restore()}
-  const side=(d,label,on)=>{if(!on)return;const big=f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=.5+(big-1)*2;g.fillStyle=INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round(30*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-16*s);g.font=`600 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+12*s);g.restore()};
+  const side=(d,label,on)=>{if(!on)return;const join=d>0&&step===4,pul=join?1+.08*Math.sin(performance.now()/260):1,big=(f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1)*pul,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=join?1:.5+(big-1)*2;g.fillStyle=join?'#2e8b4a':INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round((join?44:30)*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-(join?20:16)*s);g.font=`${join?800:600} ${Math.round((join?20:13)*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+(join?16:12)*s);g.restore()};
   side(-1,'back',step>1);side(1,step===4?'join':'next',true)}
 }
 size();announce();addEventListener('resize',size);frame();
