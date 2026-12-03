@@ -184,7 +184,7 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
  const K=ended?Math.max(0,Math.min(1,(now-ended-2600)/2400)):0;
  if(ended&&K>=1&&!finish.done){finish.done=1;caption(`<b>We drew the line!</b> ${N} phones, one drawing.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newGame}else if(!ended)finish.done=0;
  if(state!=='pause')conf=conf.filter(q=>{q.y+=q.vy*dt;q.x+=q.vx*dt;q.rot+=q.vr*dt;return q.y<PH+30});
- const f=layout(),{bez}=f;x.clearRect(0,0,f.W,f.H);
+ const f=layout(),{bez}=f;if(f.W<60||f.H<60){requestAnimationFrame(draw);return} // hidden (e.g. inside the presentation before the demo slide): keep the loop alivex.clearRect(0,0,f.W,f.H);
  if(K<1){x.save();x.globalAlpha=1-K;x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([6,8]);x.lineDashOffset=now/50;x.beginPath();x.arc(f.cx,f.cy,f.R,0,7);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.fillStyle='rgba(20,18,16,.6)';
   if(!started){x.font='600 15px "Fira Sans Condensed"';x.fillText('waiting for the leader to shake…',f.cx,f.cy+5)}

@@ -85,6 +85,13 @@ canvas.fill{width:100%;height:100%;display:block}
 #simUI .steps button.cur{background:var(--ink);color:var(--paper)}
 #verdict{font-weight:600;line-height:1.3}
 #camLbl{position:absolute;right:12px;top:12px;color:#f7f1e4;font-size:13px;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px}
+.bts .btsList{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:.6vh}.bts .btsList li{font-size:clamp(17px,1.5vw,24px);line-height:1.3}
+.btsFig{margin:0;display:flex;flex-direction:column;gap:8px;align-items:center}.btsFig img{max-width:100%;max-height:66vh;object-fit:contain;border-radius:12px;box-shadow:0 10px 30px rgba(60,40,20,.15)}.btsFig figcaption{font-size:15px;color:var(--mute);text-align:center}
+.btsTL{width:100%;height:auto;max-height:60vh}.btsPath{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-dasharray:2600;stroke-dashoffset:2600}
+.slide.on .btsPath{animation:btsDraw 3.2s ease forwards}@keyframes btsDraw{to{stroke-dashoffset:0}}
+.btsStops text{font-family:'Fira Sans Condensed',sans-serif;font-size:19px;font-weight:600;fill:var(--ink)}.btsStops .when{font-size:14px;font-weight:400;fill:var(--mute)}
+.btsStops g{opacity:0}.slide.on .btsStops g{animation:btsIn .5s ease forwards}@keyframes btsIn{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.btsPath{stroke-dashoffset:0}.slide.on .btsPath,.slide.on .btsStops g{animation:none}.btsStops g{opacity:1}}
 </style>
 </head>
 <body>
@@ -125,7 +132,7 @@ canvas.fill{width:100%;height:100%;display:block}
   <div class="col" style="width:38vw;justify-content:center">
    <div class="kick">Our bridge</div>
    <h2>Play: the most human connector there is.</h2>
-   <p>We start from a children's game from Chile: standing in a line, passing something forward, hand to hand. Nobody wins alone; the thing only moves if everyone takes part.</p>
+   <p>We start from <i>Corre el anillo</i>, a children's game from Chile: standing in a line, passing something forward, hand to hand. Nobody wins alone; the thing only moves if everyone takes part.</p>
   </div>
   <canvas id="stickArt" class="grow" style="height:72vh;align-self:center" aria-label="Stick figures in a row pass a red ball from hand to hand; the ball leaves a line behind it."></canvas>
  </div>
@@ -139,7 +146,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 6 -->
-<section class="slide" data-title="The phone in your pocket" data-notes="No app to install: a link. The phone's own sensors do the work.">
+<section class="slide" data-title="The phone in your pocket" data-notes="Say it: we use interactions native to the phone itself, bumping and shaking, and the technology already inside it, the gyroscope. No app to install: a link.">
  <div class="kick">The medium</div>
  <h2>Use what is already in everyone's pocket.</h2>
  <div class="sens">
@@ -227,6 +234,105 @@ canvas.fill{width:100%;height:100%;display:block}
   </div>
   <div id="camLbl">overhead camera → laptop</div>
  </div>
+</section>
+
+<!-- 16-24 behind the scenes: how the idea moved, and how we worked with Claude -->
+<section class="slide bts" data-skip data-title="BTS: how the line found us" data-notes="Behind the scenes. Read the line left to right: every stop is a turn in the idea.">
+ <div class="kick">Behind the scenes</div>
+ <h2>How the line found us</h2>
+ <svg class="btsTL" viewBox="0 0 1200 300" role="img" aria-label="A line wandering left to right through eight stops: the premise, two first ideas, selected, it doesn't feel right, bodies, Corre el anillo, developer to Miró, ghost shapes.">
+  <path class="btsPath" d="M30 170 C90 110 120 110 160 160 S250 230 300 170 S380 80 440 140 S520 230 580 170 S660 70 720 130 S800 230 860 170 S940 80 1000 140 S1100 210 1170 160"/>
+  <g class="btsStops"></g>
+ </svg>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: the premise" data-notes="Before applying. Say the gyroscope line out loud: it is the technology everyone already holds.">
+ <div class="row" style="height:100%;align-items:center">
+  <div class="col grow">
+   <div class="kick">Before we applied</div>
+   <h2>Connection is already served to us, digitally.</h2>
+   <p>Physically, much less. So the one device everyone already carries becomes our excuse to meet.</p>
+   <ul class="btsList">
+    <li>A <b>formation</b> of phones, not one phone</li>
+    <li>Gestures native to the phone's body: <b>bumping, shaking</b>, and what is built inside it, the <b>gyroscope</b></li>
+    <li><b>Playful and performative</b>, made to start conversations</li>
+    <li>Ending in a <b>surprise</b>, a realisation shared by everyone</li>
+    <li>One screen is small, so people <b>band together</b>: more phones, more canvas</li>
+   </ul>
+   <p class="mute" style="font-size:16px">Reference: screens arranged into one image, as in Nam June Paik's video walls.</p>
+  </div>
+  <figure class="btsFig" style="width:38vw"><img src="media/bts/sketch.jpg" alt="Pen sketch: a phone with a shape; phones side by side with one line crossing the seams; edges with matching zigzags; a row of tall panels."><figcaption>An early sketch: panels side by side, one line crossing the seams, edges that match.</figcaption></figure>
+ </div>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: two first ideas" data-notes="Kezia's rephotography idea, Sofi's satellites and the pantheon. This is what got us selected.">
+ <div class="kick">Two first ideas</div>
+ <div class="cards" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3><span class="dot" style="background:var(--yellow)"></span>Kezia: then and now</h3><p>Your phone sees the world through a small window. Point it at a place, and an old photograph of the same spot is laid over the view. Move until then and now line up.</p></div>
+  <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>Sofi: a new pantheon</h3><p>The sky was where people placed their gods. Now it is full of machines we named after them, Apollo, Artemis, Galileo, that watch, guide and connect us. Two people bump phones, a handshake like Michelangelo's <i>Creation of Adam</i>, and the satellite passing overhead is called down as a god. Circles of people become a constellation, a social network you can stand in.</p></div>
+ </div>
+ <p><b>We were selected</b> with the satellites.</p>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: it doesn't feel right" data-notes="Tuesday morning. Sofi's gut call, and Richard McGuire's Here.">
+ <div class="kick">Tuesday morning</div>
+ <h2>“It doesn't feel right.”</h2>
+ <p>Sofi sent Richard McGuire's <i>Here</i>, one corner of one room across thousands of years, and said the image idea was the stronger one. The satellites felt forced: raw information handed to an audience we weren't sure would care.</p>
+ <p style="font-size:clamp(40px,6vw,96px);font-weight:800;line-height:1;margin-top:2vh">PLAY <span class="mute" style="font-weight:400">&amp;</span> BODY</p>
+ <p class="mute">We needed something primal, something you feel before you understand it.</p>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: bodies" data-notes="Both of us work with bodies. The blob was the first collective portrait.">
+ <div class="kick">Back to our own work</div>
+ <h2>Bodies that merge when people come close.</h2>
+ <p>We both work with the body, so we went back to our own pieces. Seen through the phone camera, people who stand close together melt into one distorted, blobby body. It started to look like a <b>collective portrait</b>: not of one person, but of how close a group dares to get.</p>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: Corre el anillo" data-notes="Sofi's game, and the simulation that convinced Kezia. Then the debate: idea or experience.">
+ <div class="kick">A game from Sofi's childhood</div>
+ <h2>Corre el anillo: the ring passes, hand to hand.</h2>
+ <p>Sofi remembered the Chilean children's game where a ring travels secretly along a line of hands. Kezia wasn't keen, until Sofi built a simulation of phones passing a drop, and the simulation convinced her.</p>
+ <div class="cards" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3><span class="dot" style="background:var(--red)"></span>Sofi: the idea</h3><p>Keep it pure: passing the ball is the connection.</p></div>
+  <div class="card"><h3><span class="dot" style="background:var(--green)"></span>Kezia: the experience</h3><p>Make it something an art audience lingers in: the ball as a drop of darkroom developer that reveals an image from MoMA's collection wherever it rolls.</p></div>
+ </div>
+ <p class="mute" style="font-size:16px">We didn't have the word yet; Claude did: the first version was called <i>develop</i>.</p>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: developer to Miró" data-notes="Antonia's note at the user test, Kezia's earlier MoMA work, and Miró.">
+ <div class="row" style="height:100%;align-items:center">
+  <div class="col grow">
+   <div class="kick">User test</div>
+   <h2>“Be specific with your images.”</h2>
+   <p>Antonia's note at our user test. Photographs were the wrong material for a line passed between hands, so we looked at painters who draw with line and sign.</p>
+   <p>Kezia's earlier MoMA project, a shared drawing made with hand tracking, pointed the same way. We chose <b>Miró</b>: one wandering line, stars, crescents, eyes.</p>
+   <p class="mute" style="font-size:16px">Then the iterations: ink, three coloured balls, an exquisite corpse, a sun print, a machine witness, one line, a brush, and finally <i>Take the Line</i>.</p>
+  </div>
+  <figure class="btsFig" style="width:40vw"><img src="media/phone-paint.gif" alt="An earlier version: a phone draws a black line and stamps a yellow crescent." style="height:62vh;width:auto;border-radius:12px"><figcaption>An earlier version, <i>Pass the brush</i>.</figcaption></figure>
+ </div>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: the waiting problem" data-notes="Guy's note turned the game's weakness into its point.">
+ <div class="row" style="height:100%;align-items:center">
+  <div class="col grow">
+   <div class="kick">The waiting problem</div>
+   <h2>The wait is the chance to talk.</h2>
+   <p>Passing one line means most people are waiting. Guy turned the problem around: waiting is the moment people can speak to each other, if they have a reason to.</p>
+   <p>A goal gives that reason without asking for it. A ghost outline appears on a random phone. Its owner calls out, the room works out who has the line, and everyone guides it there together.</p>
+  </div>
+  <figure class="btsFig" style="width:46vw"><img src="media/bts/game-mode.jpg" alt="Game mode: the phone with a ghost shape, the phone holding the line with a red edge, and the big screen."><figcaption>Game mode: a ghost shape on one phone, the line on another.</figcaption></figure>
+ </div>
+</section>
+
+<section class="slide bts" data-skip data-title="BTS: working with Claude" data-notes="The process worked like the game itself.">
+ <div class="kick">Working with Claude</div>
+ <h2>The idea passed between three hands.</h2>
+ <div class="cards" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3><span class="dot" style="background:var(--red)"></span>From us</h3><p>The premise, the taste, and every turn of direction: Sofi's “it doesn't feel right”, the ring game, the bodies, Antonia's and Guy's notes, the choice of Miró.</p></div>
+  <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>From Claude</h3><p>Things to feel, fast: simulations of the circle, the bump and the satellites; seven playable variations in one night; words when we lacked them (<i>develop</i>); the sound; a rehearsal of this talk; and the bug that made the line vanish.</p></div>
+ </div>
+ <p><b>154 changes in three days</b>: 89 from Sofi's sessions, 65 from Kezia's sessions with Claude.</p>
+ <p class="mute">Like the game: each of us added a mark and passed it on, and none of us saw the whole until it was laid out in a row.</p>
 </section>
 
 <!-- the live stage (painting + camera), shared by the demo and the ending -->
@@ -350,6 +456,16 @@ function fit(cv){const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.c
   for(let i=0;i<N;i++){const holding=k===i&&u<.35,reaching=k===i-1&&u>.3,giving=k===i&&u>=.35;fig(g,xs[i],y,s,reaching?-1:giving?1:0,holding,holding||reaching?-6*s:Math.sin(T*2+i)*1.5)}
   if(bx!=null){g.fillStyle='#d6332a';g.beginPath();g.arc(bx,by2,11*s,0,7);g.fill()}
   g.strokeStyle='rgba(20,18,16,.2)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,y+3);g.lineTo(w,y+3);g.stroke()})()})();
+// ---------- behind the scenes: the timeline's stops ride on its line ----------
+(function btsStops(){const svg=document.querySelector('.btsTL');if(!svg)return;const path=svg.querySelector('.btsPath'),G=svg.querySelector('.btsStops'),L=path.getTotalLength();
+ const S=[['The premise','before applying','circle','#141210'],['Two first ideas','pre-application','triangle','#f2c230'],['Selected','the satellites','star','#1f4fa8'],['“Doesn’t feel right”','Tuesday morning','eye','#d6332a'],['Bodies','a collective portrait','circle','#2f8a4e'],['Corre el anillo','the ring game','triangle','#d6332a'],['Developer → Miró','user test','star','#141210'],['Ghost shapes','the waiting problem','eye','#1f4fa8']];
+ const NS='http://www.w3.org/2000/svg',el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ S.forEach(([name,when,shape,col],i)=>{const p=path.getPointAtLength(L*(.03+.94*i/(S.length-1))),g=el('g',{style:`animation-delay:${.3+i*.35}s`}),up=i%2===0;
+  if(shape==='circle')g.appendChild(el('circle',{cx:p.x,cy:p.y,r:13,fill:col}));
+  else if(shape==='triangle')g.appendChild(el('path',{d:`M${p.x} ${p.y-15}L${p.x+14} ${p.y+11}L${p.x-14} ${p.y+11}Z`,fill:col,stroke:'#141210','stroke-width':2.5}));
+  else if(shape==='star'){for(let k=0;k<4;k++){const a=k*Math.PI/4;g.appendChild(el('line',{x1:p.x+Math.cos(a)*15,y1:p.y+Math.sin(a)*15,x2:p.x-Math.cos(a)*15,y2:p.y-Math.sin(a)*15,stroke:col,'stroke-width':3,'stroke-linecap':'round'}))}}
+  else{g.appendChild(el('path',{d:`M${p.x-17} ${p.y}Q${p.x} ${p.y-16} ${p.x+17} ${p.y}Q${p.x} ${p.y+16} ${p.x-17} ${p.y}Z`,fill:'#f7f1e4',stroke:'#141210','stroke-width':2.5}));g.appendChild(el('circle',{cx:p.x,cy:p.y,r:6,fill:col}))}
+  const y=up?p.y-40:p.y+48,t1=el('text',{x:p.x,y,'text-anchor':'middle'});t1.textContent=name;const t2=el('text',{x:p.x,y:y+20,'text-anchor':'middle',class:'when'});t2.textContent=when;g.append(t1,t2);G.appendChild(g)})})();
 // ---------- start ----------
 let simActive=()=>{};window.__setSim=f=>{simActive=f;go(cur)};
 const start=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1))||1)-1));slides[start].classList.add('on');cur=start;go(start);
