@@ -172,7 +172,7 @@ let ch=null,room='miro';
 // ---------- realtime ----------
 async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
  if(!ok||!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}
- const sb=supabase.createClient(SB_URL,SB_KEY);
+ const sb=supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:40}}});
  ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
  Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>fn(payload)));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
@@ -676,8 +676,8 @@ function gameGuide(){if(!GAME()||!roundOn||finished||!goal||!goal.list)return;co
 function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
 function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
 function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
-function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
-function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<90)return;wlast=now;send('pts',{k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4})}
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
+function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;send('pts',{k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4})}
 function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
  if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
   if(lean>.25){send('catch',{to:incoming.from});incoming=null}else if(performance.now()-incoming.t>6000)incoming=null}
@@ -770,7 +770,15 @@ function showSpinHint(){}
 let finished=false;
 function updateButtons(){{const e=$('edgeFx');if(e)e.classList.toggle('hold',holding)}$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!GAME()||finished)&&(!clean()||myN===1)?'block':'none';showRule()}
 let holder=null;const sayInfo=t=>say(clean()?'':t);
-function onTurn(p){if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+// ---- keeping the line alive ----
+// A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
+// until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
+let passing=null,turnSeen=0,lastHb=performance.now();
+function onTurn(p){lastHb=performance.now();
+ if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
+ else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
+ if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
+ if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=p.shape||myShape();lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
@@ -784,7 +792,7 @@ function cross(dir,ok){if(!holding)return;
  offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
  const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME())t=(t+ring.length)%ring.length;edgeFx(dir==='R'?'outR':'outL');
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
- else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p)}
+ else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);passing={p,dir,t:performance.now(),tries:0}}
  if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
  updateButtons()}
 function onEnd(p,local){finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
@@ -798,8 +806,14 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
 if(qs.has('debug'))window.__dbg={goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
-let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setInterval(()=>{tries++;if(roundOn||tries>40){clearInterval(autoGo);return}
- if(GAME()&&myN===1&&tries>=3&&!roundOn){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
+function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
+setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
+ if(holding)send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
+ if(passing){if(now-passing.t>650*(passing.tries+1)){if(passing.tries<5){passing.tries++;send('turn',passing.p)}else{takeLine('back',[passing.dir==='R'?myN*TW-20:(myN-1)*TW+20,cursor.y]);sayInfo('The next phone did not catch the line, so it came back.')}}return}
+ if(!holding&&now-lastHb>6000+myN*1300){lastHb=now;takeLine('rescue')}},650);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastHb=performance.now();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}});
+let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setInterval(()=>{tries++;if(roundOn||tries>120){clearInterval(autoGo);return}
+ if(GAME()&&!roundOn&&(myN===1?tries>=3:tries>=12+myN*2)){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
@@ -824,7 +838,10 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
   rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
-  sync:p=>{if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
+  ack:p=>{if(passing&&p.n===passing.p.n)passing=null},
+  sync:p=>{lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
+   if(p.holder===me.id)return;if(holding&&p.n!=null&&(p.n>turnN||(p.n===turnN&&p.holder<me.id))){holding=false;passing=null;sid=null;SND.setActive(false);SND.brush(0)}
+   if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
   done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};if(navigator.vibrate)try{navigator.vibrate([20,60,20])}catch(e){}if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
   clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
