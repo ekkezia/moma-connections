@@ -454,23 +454,46 @@ function motif(kind,cx,cy,S,R){const P=[],V=1.35,put=(x,y)=>P.push([cx+(x-cx),cy
  else if(kind==='constellation'){const n=4;for(let i=0;i<n;i++)put(cx-S+i*2*S/(n-1),cy+(i%2?-1:1)*S*(.35+R()*.4))} // stars joined by thin lines
  else if(kind==='spiral'){const turns=1.5,n=9;for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI*2*turns,r=S*(1-i/(n-1))*.95+S*.15;put(cx+Math.cos(a+Math.PI)*r,cy+Math.sin(a+Math.PI)*r)}}
  else if(kind==='blob'){const n=8,ph=R()*6;for(let i=0;i<n;i++){const a=Math.PI+i/n*Math.PI*2,r=S*(.7+.3*Math.sin(a*3+ph));put(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.75)}} // an organic shape
+ else if(kind==='circle'){const n=8;for(let i=0;i<n;i++){const a=Math.PI+i/n*Math.PI*2;put(cx+Math.cos(a)*S*.8,cy+Math.sin(a)*S*.8/1.35)}} // Kandinsky's circle (kept round)
+ else if(kind==='arc'){const n=6;for(let i=0;i<n;i++){const a=Math.PI+i/(n-1)*Math.PI;put(cx+Math.cos(a)*S,cy+Math.sin(a)*S*.6)}} // an arc, like a rising sun
+ else if(kind==='angle'){put(cx-S,cy+S*.5);put(cx-S*.2,cy-S*.7);put(cx+S*.1,cy+S*.6);put(cx+S*.9,cy-S*.3);put(cx+S,cy+S*.4)} // straight lines meeting at sharp angles
+ else if(kind==='triangle'){put(cx-S*.8,cy+S*.6);put(cx,cy-S*.8);put(cx+S*.8,cy+S*.6);put(cx-S*.5,cy+S*.6)}
+ else if(kind==='almond'){for(let i=0;i<4;i++){const a=Math.PI+i/3*Math.PI;put(cx-Math.cos(a)*S,cy-Math.sin(a)*S*.45)}for(let i=1;i<4;i++){const a=i/3*Math.PI;put(cx+Math.cos(a)*S,cy+Math.sin(a)*S*.45)}} // an almond eye
+ else if(kind==='zigzag'){for(let i=0;i<6;i++)put(cx-S+i*S*.4,cy+(i%2?-1:1)*S*.55)}
  else{const n=7;for(let i=0;i<=n;i++){const a=Math.PI+i/n*Math.PI*2.1;put(cx+Math.cos(a)*S*.75,cy+Math.sin(a)*S*.75)}} // a loop
  return P}
-function makeDots(n,seed){const R=dotRng(seed),W=n*TW,kinds=['suneye','ladder','moon','star','constellation','spiral','blob','loop'],M=Math.max(2,Math.round(n*1.1));
+// ---- whose drawing: one artist per game (the same on every phone), and the work the reveal shows at the end ----
+// SHOW_ART_IMAGES: set to false (or open with ?noart) to hide the paintings and keep only the names, if MoMA says no.
+const SHOW_ART_IMAGES=!qs.has('noart');
+const WIKI=f=>'https://en.wikipedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=900';
+const ARTISTS={
+ miro:{name:'Joan Miró',motifs:['suneye','ladder','moon','star','constellation','spiral'],work:'Catalan Peasant with a Guitar',year:'1924',where:'Museo Nacional Thyssen-Bornemisza, Madrid',img:WIKI('Catalan_peasant_with_a_guitar.jpg'),credit:'© Successió Miró / ADAGP, Paris',
+  why:'Miró drew with a few lines and signs: stars, ladders, eyes and moons floating in open space.',more:'See Miró at MoMA: The Birth of the World (1925), floor 5'},
+ kandinsky:{name:'Wassily Kandinsky',motifs:['circle','arc','angle','circle','ladder','spiral'],work:'Several Circles',year:'1926',where:'Solomon R. Guggenheim Museum, New York',img:WIKI('Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg'),credit:'Public domain',
+  why:'Kandinsky thought of circles, arcs and lines as music: each shape had its own sound.',more:''},
+ picasso:{name:'Pablo Picasso',motifs:['almond','angle','triangle','blob','zigzag','loop'],work:"Les Demoiselles d'Avignon",year:'1907',where:'The Museum of Modern Art, New York',img:WIKI("Les_Demoiselles_d'Avignon.jpg"),credit:'© Succession Picasso',
+  why:'Picasso broke faces and bodies into sharp angles, almond eyes and flat planes.',more:'On view at MoMA, floor 5, gallery 502'}};
+function artistOf(seed){const k=qs.get('artist');if(k&&ARTISTS[k])return k;const ks=Object.keys(ARTISTS);return ks[(seed>>>5)%ks.length]}
+const MOTIF_NAME={suneye:'the eye-sun',ladder:'the ladder',moon:'the moon',star:'the star',constellation:'the constellation',spiral:'the spiral',blob:'the shape',loop:'the loop',circle:'the circle',arc:'the arc',angle:'the angle',almond:'the eye',triangle:'the triangle',zigzag:'the zigzag'};
+function makeDots(n,seed){const R=dotRng(seed),W=n*TW,kinds=ARTISTS[artistOf(seed)].motifs,M=Math.max(2,Math.round(n*1.1));
  // one line across the whole row of phones: a Miró motif every so often (often straddling two phones), each dot a corner of the drawing
  let k0=R()*kinds.length|0;const here=[[60,TH*(.42+R()*.16)]];
  for(let j=0;j<M;j++){const cx=110+(j+.5)*(W-220)/M+(R()-.5)*80,cy=TH*(.36+R()*.28),S=190+R()*60,pts=motif(kinds[(k0+j*3)%kinds.length],cx,cy,S,R);
   const a=here[here.length-1],b=pts[0],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>330)here.push([(a[0]+b[0])/2+(R()-.5)*60,(a[1]+b[1])/2+(R()-.5)*120]); // one stepping stone between motifs
-  pts.forEach(p=>here.push(p))}
+  const kd=kinds[(k0+j*3)%kinds.length];pts.forEach(p=>{p.kind=kd;here.push(p)})}
  here.push([W-60,TH*(.42+R()*.16)]);
  here.forEach(p=>{p[1]=Math.max(200,Math.min(TH-180,p[1]));const lx=((p[0]%TW)+TW)%TW;if(lx<45)p[0]+=45-lx;else if(lx>TW-45)p[0]-=lx-(TW-45);p[0]=Math.max(45,Math.min(W-45,p[0]))}); // never on the seam between phones
  for(let i=here.length-2;i>0;i--){const a=here[i],b=here[i+1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<60)here.splice(i,1)}
  for(let i=1;i<here.length;i++)for(let j=0;j<i-1;j++){const a=here[i],b=here[j];if(Math.hypot(a[0]-b[0],a[1]-b[1])<34){a[0]+=(a[0]>=b[0]?1:-1)*40;a[1]+=(a[1]>=b[1]?1:-1)*30}} // keep every dot apart, even when the line comes back on itself
- const out=here.map(([x,y],i)=>{const prev=here[i-1]||[x-60,y],nx=here[i+1]||[x+60,y],dx=nx[0]-prev[0],dy=nx[1]-prev[1],L=Math.hypot(dx,dy)||1;return{x,y,p:Math.min(n-1,Math.floor(x/TW)),lx:-dy/L*30,ly:dx/L*30}});
+ const out=here.map((h,i)=>{const [x,y]=h,prev=here[i-1]||[x-60,y],nx=here[i+1]||[x+60,y],dx=nx[0]-prev[0],dy=nx[1]-prev[1],L=Math.hypot(dx,dy)||1;return{x,y,kind:h.kind,p:Math.min(n-1,Math.floor(x/TW)),lx:-dy/L*30,ly:dx/L*30}});
  out.forEach((d,i)=>d.n=i+1);return out}
 function dotsSeed(){const s=(window.__sess&&window.__sess())||'x';let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
 function ensureDots(){if(!DOTS_ON)return;let rn=0;try{rn=ring.length}catch(e){rn=0}const n=Math.max(1,rn||NPANELS||1),key=n+':'+dotsSeed();if(key!==dotKey){dotKey=key;DOTS=makeDots(n,dotsSeed());dotNext=Math.min(dotNext,DOTS.length)}}
-function drawDots(g,panel){if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();g.save();g.textAlign='center';g.textBaseline='middle';
+let endAt=0;function isOver(){let e=false;try{e=!!ENDED}catch(_){}return e||document.body.classList.contains('ended')}
+function drawReveal(g,panel){if(!endAt)return;const k=Math.min(1,(performance.now()-endAt)/3200),N=DOTS.length,upto=k*(N-1);if(N<2)return;
+ g.save();g.beginPath();g.rect(panel*TW,0,TW,TH);g.clip();g.strokeStyle='#141210';g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.globalAlpha=.9;g.beginPath();g.moveTo(DOTS[0].x,DOTS[0].y);
+ for(let i=1;i<=Math.floor(upto);i++)g.lineTo(DOTS[i].x,DOTS[i].y);const f=upto-Math.floor(upto),a=DOTS[Math.floor(upto)],b=DOTS[Math.min(N-1,Math.floor(upto)+1)];if(f>0)g.lineTo(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f);g.stroke();g.restore()}
+function drawDots(g,panel){if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();if(isOver()&&!endAt)endAt=t;if(!isOver())endAt=0;drawReveal(g,panel);g.save();g.textAlign='center';g.textBaseline='middle';
  for(const d of DOTS){if(d.p!==panel)continue;const i=d.n-1,done=i<dotNext,nxt=i===dotNext;
   if(nxt){const pu=.5+.5*Math.sin(t/260);g.strokeStyle=PAL.red;g.lineWidth=3;g.globalAlpha=.35+.4*pu;g.beginPath();g.arc(d.x,d.y,18+pu*10,0,7);g.stroke();g.globalAlpha=1}
   g.fillStyle=done?'rgba(20,18,16,.35)':nxt?PAL.red:'#141210';g.beginPath();g.arc(d.x,d.y,nxt?9:done?5:6.5,0,7);g.fill();
@@ -485,6 +508,21 @@ function dotCheck(){try{if(!DOTS_ON||!holding||!roundOn||finished)return}catch(e
   if(dotNext>=DOTS.length)setTimeout(()=>{if(holding&&roundOn&&!finished)finishGame()},900)}}
 setInterval(()=>{try{if(DOTS_ON&&holding&&roundOn&&!finished)send('dot',{i:dotNext})}catch(e){}},2000); // keep everyone on the same number
 const onDot=p=>{if(p&&p.i>dotNext)dotNext=p.i};
+// ---- the inspiration card: on the big screen beside the row of panels; on each phone, a small card naming your part ----
+(()=>{const st=document.createElement('style');st.textContent=`#insp{position:fixed;z-index:60;font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;background:#f7f1e4;border:1.5px solid #141210;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.22);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s;pointer-events:none}
+#insp.on{opacity:1;transform:none;pointer-events:auto}#insp img{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:#e9e3d6}
+#insp .k{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:0}#insp h3{margin:2px 0 6px;font-size:30px;font-weight:800;letter-spacing:-.01em}#insp .w{margin:0;font-size:18px}#insp .w i{font-weight:600}
+#insp p{margin:6px 0 0;font-size:15px;line-height:1.35;opacity:.8}#insp .c{font-size:11px;opacity:.5;margin-top:8px}
+#insp.scr{right:2.5vw;top:12vh;width:min(30vw,440px);padding:18px 20px 16px;display:flex;flex-direction:column;gap:10px}
+#insp.ph{left:16px;right:16px;top:calc(env(safe-area-inset-top) + 64px);padding:14px 16px}#insp.ph h3{font-size:22px}#insp.ph .w{font-size:16px}`;document.head.appendChild(st)})();
+let inspShown=false;
+function showInspiration(){if(inspShown||!DOTS_ON)return;ensureDots();if(!DOTS.length)return;inspShown=true;const A=ARTISTS[artistOf(dotsSeed())],scr=(()=>{try{return isScreen}catch(_){return false}})();
+ const el=document.createElement('div');el.id='insp';el.className=scr?'scr':'ph';const img=SHOW_ART_IMAGES&&A.img?`<img src="${A.img}" alt="${A.work}, ${A.name}, ${A.year}" onerror="this.remove()">`:'';
+ if(scr)el.innerHTML=`${img}<div><p class="k">Our line was drawn after</p><h3>${A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p><p>${A.why}</p>${A.more?`<p>${A.more}</p>`:''}<p class="c">${A.where}${SHOW_ART_IMAGES&&A.img?' · '+A.credit:''}</p></div>`;
+ else{let mine=-1;try{mine=myN-1}catch(_){}const kinds=[...new Set(DOTS.filter(d=>d.p===mine&&d.kind).map(d=>d.kind))].map(k=>MOTIF_NAME[k]||k);
+  el.innerHTML=`<p class="k">After ${A.name}</p><h3>${kinds.length?'Your part: '+kinds.slice(0,2).join(' and '):'Our line, after '+A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p>`;el.onclick=()=>el.classList.remove('on')}
+ document.body.appendChild(el);setTimeout(()=>el.classList.add('on'),scr?7000:4200)} // after the line has drawn itself (and, on the big screen, the panels have lined up)
+setInterval(()=>{try{if(isOver())showInspiration();else if(inspShown){inspShown=false;const e=document.getElementById('insp');if(e)e.remove()}}catch(e){}},500);
 if(qs.has('debug'))window.__dot={st:()=>({n:DOTS.length,next:dotNext,dots:DOTS.map(d=>[d.n,d.p,Math.round(d.x),Math.round(d.y)])}),go:i=>{const d=DOTS[i];if(d){cursor.x=d.x;cursor.y=d.y}}};
 function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
  goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
