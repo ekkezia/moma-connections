@@ -194,6 +194,7 @@ const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_2
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');
 // rooms: ?room= is the base (default miro); a 'New room' adds a fresh generation (?r=), and everyone on the base link follows the newest one
+try{if(localStorage.getItem('line-preset')!=='2'){['line-pal','line-pen','line-thick','line-speed','line-next'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('line-preset','2')}}catch(_){} /* once per phone: back to the presets (primary colours, pen, 2.8, speed 1.5, next shape shown); choices made after this are kept */
 window.penName=()=>{try{const v=localStorage.getItem('line-pen');return v==='fine'||v==='brush'||v==='classic'?v:'pen'}catch(_){return'pen'}}; /* classic: the even line, as before (default) */var PEN=window.penName();
 window.thickVal=()=>{try{const v=parseFloat(localStorage.getItem('line-thick'));return v>=1&&v<=7?v:2.8}catch(_){return 2.8}};var THICK=window.thickVal(); // line thickness (Settings; the leader's is used by everyone)
 try{window.__muted=localStorage.getItem('line-sound')==='0'}catch(_){}
