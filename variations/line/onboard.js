@@ -96,9 +96,11 @@ ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('relo
 ob.querySelector('#obMore').onclick=()=>{done=true;cancelAnimationFrame(raf);ob.remove()}; // falls back to the full start sheet (room, sensitivity, credits)
 // ---------- drawing ----------
 function move(){if(step===0)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
- const SPD=(window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.55*SPD)*.9;brush.vy=(brush.vy+ty*.55*SPD)*.9;const sp=Math.hypot(brush.vx,brush.vy);
+ const SPD=(window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.26*Math.min(SPD,1.5))*.9;brush.vy=(brush.vy+ty*.26*Math.min(SPD,1.5))*.9; /* slower than the game: this is where people learn the gesture */const sp=Math.hypot(brush.vx,brush.vy);
  const nx=Math.max(14,Math.min(W-14,brush.x+brush.vx)),ny=Math.max(110,Math.min(H-150,brush.y+brush.vy));
  if(sp>.35){pg.save();pg.setTransform(D,0,0,D,0,0);pg.strokeStyle=INK;pg.lineWidth=3.2;pg.lineCap='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=Math.hypot(nx-brush.x,ny-brush.y)}
+ {const e=nx===W-14&&tx>.12?1:nx===14&&tx<-.12?-1:0,now=performance.now(); /* roll the line off a side, like in the game: right = next (or join), left = back */
+  if(e&&e===move.e){if(now-move.t>320&&now-stepT>900&&(e>0||step>1)){tapFx={side:e,t:now};const st0=step;go(step+e);move.e=0;if(done)return;if(step!==st0){brush.x=e>0?26:W-26;brush.vx=e*2;return}}}else{move.e=e;move.t=now}}
  if(nx===14||nx===W-14)brush.vx*=-.3;if(ny===110||ny===H-150)brush.vy*=-.3;brush.x=nx;brush.y=ny;
  if(step===1&&drawn>Math.min(W,H)*.9)go(2)}
 function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getComputedStyle(ob).paddingTop)||0)+58*s,gap=34*s;
