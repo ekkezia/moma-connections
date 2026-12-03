@@ -380,7 +380,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   gameT=0;lastTick=0;heat=0;
   const want=on&&!game&&!ended&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);DRY.gain.setTargetAtTime(want?DRUMS:0,A.currentTime,want?.6:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2,A.currentTime,.05);if(!want){next=-1;return}
   const nowW=Date.now()/1000,k0=Math.floor(nowW/BEAT);if(next<k0)next=k0+1;
-  while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=chord(bar),nx=chord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[roleOf(r)](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
+  while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=hchord(bar),nx=hchord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[roleOf(r)](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
  function bump(x){energy=Math.min(3,energy+x)}
  function start(){if(qs.has('screen')||qs.has('noband'))return;if(!ctx())return;if(A.state==='suspended')A.resume();on=true;if(!timer)timer=setInterval(tick,60)}
  // ---- the tutorial: a quick jazz turnaround (I–VI–ii–V–I) for every step; going on, the key rises (C, D, E, then F, the band's key);
@@ -398,7 +398,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   const ns=A.createBufferSource(),hp=A.createBiquadFilter(),ng=A.createGain();ns.buffer=nb;hp.type='highpass';hp.frequency.value=6000;ng.gain.value=vol*.35;ns.connect(hp);hp.connect(ng);ng.connect(p||D);ns.start(t)}
  function stepIn(n,prev){if(A.state==='suspended')A.resume();if(n===prev||prev<1||n<1)return;
   if(qs.get('steps')==='turnaround')return turnaround(n,prev);
-  const fwd=n>prev,bar=Math.floor(Date.now()/1000/BEAT/4),c=chord(bar),tones=[...c.v,...c.v.map(m=>m+12)].sort((a,b)=>a-b),t=A.currentTime+.02;
+  const fwd=n>prev,bar=Math.floor(Date.now()/1000/BEAT/4),c=hchord(bar),tones=[...c.v,...c.v.map(m=>m+12)].sort((a,b)=>a-b),t=A.currentTime+.02;
   const k=Math.max(0,Math.min(tones.length-2,(fwd?prev:n)-1+1)),pair=fwd?[tones[k],tones[k+1]]:[tones[k+1],tones[k]]; // step 1→2 starts on the chord's 2nd note, 2→3 on the 3rd…
   pair.forEach((m,i)=>ting(m+12>96?m:m+12,t+i*.13,i?.16:.12))}
  function turnaround(n,prev){const fwd=n>prev,R=KEYS[Math.min(3,(fwd?prev:n)-1)],t=A.currentTime+.02;
@@ -427,12 +427,27 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // (those are one voice per shape); this is the players themselves.
  const DUET=1.8; // how loud the pass duet is, against everything else
  const REG={bass:['acoustic_bass',38,57,.36*DUET,1300],piano:['acoustic_grand_piano',62,84,.3*DUET,2800],sax:['tenor_sax',53,74,.3*DUET,2500],guitar:['electric_guitar_jazz',52,72,.24*DUET,2200],vibes:['vibraphone',70,91,.2*DUET,5000],marimba:['marimba',62,84,.24*DUET,2800],chimes:['chimes',81,100,.1*DUET,9000]};
- // the game's progression: ii – V – IV – I in F (Gm7, C7, Bbmaj7, Fmaj7), voiced with the root at the bottom so each chord is clear.
- // EVERY musical move takes the next chord: a stamp plays one chord, a pass plays the next (both phones on it), and so on round the loop.
- // So if #1 stamps and then passes to #2: the stamp is Gm7, the pass is C7, the next stamp or pass is Bbmaj7…
- const PROG=[{root:43,v:[55,58,62,65],n:'Gm7'},{root:36,v:[48,52,55,58],n:'C7'},{root:46,v:[58,62,65,69],n:'Bbmaj7'},{root:41,v:[53,57,60,64],n:'Fmaj7'}];
- let hk=0; // the next chord in PROG
- const hchord=k=>TRY?PROG[((k%4)+4)%4]:chord(k);
+ // the game's progression comes from a jazz standard. EVERY musical move takes the next chord: a stamp plays one chord, a pass plays
+ // the next (both phones on it), and so on round the song. The waiting band before the game plays the same changes, one per bar.
+ // Pick with window.__song or ?song=… (the simulation has a menu). Chords are written as symbols and voiced root-first, so each one is clear.
+ const SONGS={
+  atrain:{name:'Take the A Train',ch:['C6','C6','D7#11','D7#11','Dm7','G7','C6','G7']},
+  twofive:{name:'ii–V–IV–I in F',ch:['Gm7','C7','Bbmaj7','Fmaj7']},
+  autumn:{name:'Autumn Leaves',ch:['Cm7','F7','Bbmaj7','Ebmaj7','Am7b5','D7','Gm6','Gm6']},
+  fly:{name:'Fly Me to the Moon',ch:['Am7','Dm7','G7','Cmaj7','Fmaj7','Bm7b5','E7','Am7']},
+  bossa:{name:'Blue Bossa',ch:['Cm7','Cm7','Fm7','Fm7','Dm7b5','G7','Cm7','Cm7']},
+  rhythm:{name:'I Got Rhythm',ch:['Bb6','G7','Cm7','F7','Dm7','G7','Cm7','F7']},
+  allthings:{name:'All the Things You Are',ch:['Fm7','Bbm7','Eb7','Abmaj7','Dbmaj7','G7','Cmaj7','Cmaj7']},
+  blues:{name:'Blues in F',ch:['F7','Bb7','F7','F7','Bb7','Bb7','F7','D7','Gm7','C7','F7','C7']}};
+ const QUAL={'6':[0,4,7,9],'maj7':[0,4,7,11],'7':[0,4,7,10],'m7':[0,3,7,10],'m6':[0,3,7,9],'m7b5':[0,3,6,10],'7#11':[0,4,10,18]},PCS={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const voiced={};
+ function sym(c){if(voiced[c])return voiced[c];const m=c.match(/^([A-G])(b|#)?(.*)$/);let pc=PCS[m[1]]+(m[2]==='b'?-1:m[2]==='#'?1:0);pc=(pc+12)%12;
+  const q=QUAL[m[3]]||QUAL['7'],r=62+((pc-2+12)%12); // the chord's root between D4 and C#5, the rest stacked on it
+  return voiced[c]={n:c,root:36+((pc-0+12)%12)-(pc>=11?12:0),v:q.map(x=>r+x)}}
+ const song=()=>SONGS[window.__song||qs.get('song')||'atrain']||SONGS.atrain;
+ const PROG={get length(){return song().ch.length}}; // (kept for the names below)
+ let hk=0; // the next chord of the song
+ const hchord=k=>{if(!TRY)return chord(k);const L=song().ch;return sym(L[((k%L.length)+L.length)%L.length])};
  const voiceOf=r=>r==='drums'&&TRY?'chimes':r; // in the duets and ornaments the drummer plays chimes (drums under a melody sounded odd)
  const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
@@ -513,7 +528,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
   if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
  }
- return{start,step,lobbyShake,seat,roleOf,bump,duet,ornament,resetHarmony(){hk=0},chordName:()=>PROG[((hk%4)+4)%4].n,bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ return{start,step,lobbyShake,seat,roleOf,bump,duet,ornament,resetHarmony(){hk=0},chordName:()=>hchord(hk).n,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
 const wrap=(name,f)=>{const o=BASE[name];if(typeof o!=='function')return;BASE[name]=function(){try{f.apply(null,arguments)}catch(e){}return o.apply(BASE,arguments)}};
