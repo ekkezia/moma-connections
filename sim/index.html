@@ -36,8 +36,8 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
   <button id="hide">Only one screen</button>
   <button id="snd">Sound off</button>
   <button id="again">↺ Restart</button>
-  <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary">Primary</option><option value="poster">Poster</option><option value="moma">MoMA</option></select></label>
-  <label>Line <select id="pen"><option value="even">Uniform</option><option value="pen">Pen</option></select></label>
+  <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary" selected>Primary</option><option value="poster">Poster</option><option value="moma">MoMA</option></select></label>
+  <label>Line <select id="pen"><option value="even">Uniform</option><option value="pen" selected>Pen</option></select></label>
   <label>Thickness <input type="range" id="lw" min="1" max="7" step="0.2" value="2.8"><b id="lwV">2.8</b></label>
   <label>Phones <input type="range" id="n" min="3" max="6" value="4"><b id="nV">4</b></label>
   <label>Speed <input type="range" id="sp" min="0.5" max="3" step="0.5" value="1"><b id="spV">1×</b></label>
@@ -53,8 +53,8 @@ const $=id=>document.getElementById(id),cv=$('stage'),x=cv.getContext('2d');
 const QS=new URLSearchParams(location.search),EMBED=QS.has('embed');if(EMBED)document.body.classList.add('embed');if(QS.get('n'))$('n').value=Math.max(3,Math.min(6,+QS.get('n')||4));
 const PW=300,PH=600,LW=3,LIFE=10; // a phone's panel; one stroke thickness; seconds a shape stays on the line
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0',mpink:'#f29bbf',msky:'#7fc4ea',mgreen:'#1f9e4a',myellow:'#f7d117',mroyal:'#2747c8',mpeach:'#f5a97f',porange:'#e2561f',pred:'#d12c1f',pblue:'#2b4fa2',pgreen:'#4d8b4b'};
-const PALETTES={mix:['red','blue','yellow','green','black','orange','sky','pink'],primary:['red','blue','yellow'],poster:['porange','pred','pblue','pgreen','black'],moma:['mpink','msky','mgreen','myellow','mroyal','mpeach']};let PEN='even',lineW=2.8; // settings: palette, line style, thickness
-const SHAPES=['circle','triangle','eye','star'];let COLS=PALETTES.mix;
+const PALETTES={mix:['red','blue','yellow','green','black','orange','sky','pink'],primary:['red','blue','yellow'],poster:['porange','pred','pblue','pgreen','black'],moma:['mpink','msky','mgreen','myellow','mroyal','mpeach']};let PEN='pen',lineW=2.8; // settings: palette, line style, thickness
+const SHAPES=['circle','triangle','eye','star'];let COLS=PALETTES.primary;
 const an=s=>(s==='eye'?'an ':'a ')+s,cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pick=a=>a[Math.random()*a.length|0];
 let GROUND=null,N=4,phones=[],holder=0,L=null,goal=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,started=false,lobbyT=0,T=0,mouse=null,sound=false,ac=null,conf=[];
