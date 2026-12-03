@@ -69,11 +69,12 @@ function begin(){if(done)return;done=true;document.body.classList.remove('cover'
  (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function nav(d){const st0=step;go(step+d);if(done||step===st0)return;pg.save();pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,paper.width,paper.height);pg.restore();brush.x=d>0?16:W-16;brush.vx=d*2.5;brush.vy=0;move.w=undefined} /* a new slide is a new screen: empty paper, and the line comes in from the side it left by, as if from the next phone */
 // each slide is a small challenge; "next" opens only when it is done (Skip tutorial is always there)
-const ok={},KSEQ=['circle','triangle','eye','triangle','star','triangle'];let note=null;
-const target=()=>step===1?{x:W*.72,y:H*.68,r:26,kind:'ring',say:'Bring the line here'}:step===2?{x:W*.3,y:H*.66,r:30,kind:'circle',say:'Bring the line here, then shake'}:step===3?{x:W*.68,y:H*.64,r:32,kind:'triangle',say:'Wait for the triangle, then stamp it here'}:null;
+const FREE=!!window.__free,ok={},KSEQ=['circle','triangle','eye','triangle','star','triangle'];let note=null;
+const target=()=>step===1?{x:W*.72,y:H*.68,r:26,kind:'ring',say:'Bring the line here'}:FREE&&(step===2||step===3)?{x:W/2,y:H*.66,r:0,kind:'free',say:step===2?'Shake to stamp it anywhere':'Stamp the new shape too'}:step===2?{x:W*.3,y:H*.66,r:30,kind:'circle',say:'Bring the line here, then shake'}:step===3?{x:W*.68,y:H*.64,r:32,kind:'triangle',say:'Wait for the triangle, then stamp it here'}:null;
 if(/[?&]debug/.test(location.search))window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:target(),kind:cur().kind,done});
 function passed(){ok[step]=true;flash=performance.now();(window.__haptic||(()=>{}))([30,40,60])}
 function shook(){if(step===0)return;const tg=target();
+ if(tg&&!ok[step]&&step>1&&tg.kind==='free'){if(step===3&&curK()<1){note={t:performance.now(),s:'Wait for the shape to change'};return}const r=18+Math.random()*16;stamp(brush.x,brush.y,r);passed();try{window.SND&&window.SND.shape(r*2,cur().kind,cur().col)}catch(e){}return}
  if(tg&&!ok[step]&&step>1){const q=cur(),near=Math.hypot(brush.x-tg.x,brush.y-tg.y)<tg.r+22;
   if(!near){note={t:performance.now(),s:'Move the line onto the outline first'};(window.__haptic||(()=>{}))(120);return}
   if(q.kind!==tg.kind){note={t:performance.now(),s:'Wrong shape: wait for the '+tg.kind};(window.__haptic||(()=>{}))(120);return}
@@ -150,7 +151,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
  else if(step===3){const q=cur(),sx=cx,sy=gy-6*s;
   if(!gshape(g,q.kind,q.col,sx,sy,22*s))shape(q.kind,sx,sy,22*s,PAL[0],62,true);g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();
   g.strokeStyle=q.left<.3?PAL[0]:'rgba(20,18,16,.7)';g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke();
-  txt('Wait for the correct shape',cx,gy+70*s,21*s,{seed:33});txt('and stamp it',cx,gy+95*s,21*s,{seed:35});txt('The shape changes every few seconds',cx,gy+120*s,14*s,{weight:600,seed:37,alpha:.7})}
+  if(FREE){txt('The shape changes',cx,gy+70*s,21*s,{seed:33});txt('every few seconds',cx,gy+95*s,21*s,{seed:35})}else{txt('Wait for the correct shape',cx,gy+70*s,21*s,{seed:33});txt('and stamp it',cx,gy+95*s,21*s,{seed:35});txt('The shape changes every few seconds',cx,gy+120*s,14*s,{weight:600,seed:37,alpha:.7})}}
  else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
   txt('Later: roll the line off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});}
  g.restore()}
@@ -159,7 +160,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#f3f0e8');G.addColorStop(.5,'#f0ede5');G.addColorStop(1,'#ebe9e2');g.fillStyle=G;g.fillRect(0,0,W,H);
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  {const tg=step>0&&target();if(tg){const lab=(str,y,col,wt)=>{g.save();g.font=`${wt||600} ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=col||INK;g.globalAlpha=.85;const tw=g.measureText(str).width,lx=Math.max(tw/2+10,Math.min(W-tw/2-10,tg.x));g.fillText(str,lx,y);g.restore()};
-   if(!ok[step]){g.save();g.translate(tg.x,tg.y);g.strokeStyle=INK;g.globalAlpha=.55+.2*Math.sin(t*4);g.lineWidth=2.2;g.setLineDash([6,6]);g.beginPath();if(tg.kind==='triangle'){const r=tg.r;g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}else g.arc(0,0,tg.kind==='circle'?tg.r*.85:tg.r,0,7);g.stroke();g.restore();
+   if(!ok[step]){g.save();g.translate(tg.x,tg.y);g.strokeStyle=INK;g.globalAlpha=.55+.2*Math.sin(t*4);g.lineWidth=2.2;g.setLineDash([6,6]);g.beginPath();if(tg.kind==='free'){}else if(tg.kind==='triangle'){const r=tg.r;g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}else g.arc(0,0,tg.kind==='circle'?tg.r*.85:tg.r,0,7);g.stroke();g.restore();
     const nt=note&&performance.now()-note.t<2600?note.s:null;lab(nt||tg.say,tg.y+tg.r+22*s,nt?'#c8372d':INK,nt?700:600)}
    else{if(step===1){g.save();g.strokeStyle='#2e8b4a';g.lineWidth=3;g.beginPath();g.arc(tg.x,tg.y,tg.r,0,7);g.stroke();g.restore()}lab('Done! Now roll the line off the right side \u203a',tg.y+tg.r+22*s,'#2e8b4a',700)}}}
  if(step>0){// the brush, wearing your shape
