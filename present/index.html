@@ -42,9 +42,9 @@ canvas.fill{width:100%;height:100%;display:block}
 #ctl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;align-items:center;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:999px;padding:6px 8px;opacity:.08;transition:opacity .25s}
 #ctl:hover,#ctl:focus-within{opacity:1}
 #ctl button,#ctl select{min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0 12px;font-size:14px;cursor:pointer}
-#wake{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:rgba(20,18,16,.82);color:#f7f1e4;border-radius:999px;padding:14px 22px;font-size:20px;cursor:pointer;border:0}
-#endcard{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:6vh 6vw 5vh;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.95) 55%);display:none;align-items:flex-end;justify-content:space-between;gap:4vw;pointer-events:none}
-#endcard.on{display:flex}#endcard h2{max-width:20ch}#endcard p{max-width:40ch}
+#wake{position:absolute;left:50%;top:2vw;transform:translateX(-50%);z-index:6;background:rgba(20,18,16,.82);color:#f7f1e4;border-radius:999px;padding:14px 22px;font-size:20px;cursor:pointer;border:0}
+#endcard{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:6vh 6vw 5vh;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.95) 55%);display:flex;opacity:0;visibility:hidden;transition:opacity 1.6s ease,visibility 0s 1.6s;align-items:flex-end;justify-content:space-between;gap:4vw;pointer-events:none}
+#endcard.on{opacity:1;visibility:visible;transition:opacity 1.6s ease}#endcard h2{max-width:20ch}#endcard p{max-width:40ch}
 #endcard .qr{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(247,241,228,.94);border-radius:14px;padding:12px}
 #endcard .qr canvas{width:150px;height:150px;image-rendering:pixelated}
 /* chrome */
@@ -257,7 +257,7 @@ drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=short
 // ---------- the live painting: loaded once, kept alive ----------
 const paint=$('paint');paint.src='../variations/brush/?screen&embed&room='+room;
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
-let lastState={};addEventListener('message',e=>{const d=e.data||{};if(d.brushState){lastState=d.brushState;$('phones').textContent=`room "${room}" · ${d.brushState.phones} phone${d.brushState.phones===1?'':'s'} here`}if(d.brushKey)key({key:d.brushKey,preventDefault(){}})});
+let lastState={},endT=0;addEventListener('message',e=>{const d=e.data||{};if(d.brushState){lastState=d.brushState;if(endT&&performance.now()-endT>2500&&!d.brushState.replaying)$('endcard').classList.add('on');$('phones').textContent=`room "${room}" · ${d.brushState.phones} phone${d.brushState.phones===1?'':'s'} here`}if(d.brushKey)key({key:d.brushKey,preventDefault(){}})});
 paint.addEventListener('load',()=>{try{paint.contentWindow.addEventListener('pointerdown',()=>$('wake').remove(),{once:true})}catch(e){}});
 $('wake').onclick=()=>{$('wake').remove();tell({brush:'unlock'})};
 // ---------- camera: asked for as soon as the page opens ----------
@@ -270,11 +270,11 @@ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){let saved='';try
 $('cDev').onchange=e=>startCam(e.target.value);
 const sizes=['small','','large'];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si])};
 $('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.classList.toggle('off');$('cSwap').onclick=()=>$('stage').classList.toggle('swap');
-$('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>$('endcard').classList.toggle('on');
+$('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
 // ---------- slides ----------
 const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
 function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');
- const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('endcard').classList.toggle('on',st==='ending');$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
+ const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
  if(st==='ending')tell({brush:'replay',speed:+$('cSpd').value});
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
  $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
