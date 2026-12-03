@@ -9,14 +9,14 @@ const css=document.createElement('style');css.textContent=`
 #ob canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ob button{position:absolute;font:600 16px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;background:rgba(255,252,244,.5);border:1.5px solid rgba(20,18,16,.55);min-height:44px;min-width:64px;padding:0 16px;cursor:pointer;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}
 #ob button:focus-visible{outline:3px solid #1d4aa6;outline-offset:2px}
-#obSkip,#obNext,#obMore{opacity:0!important;pointer-events:none!important}
-#obSkip{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#obNext,#obMore{opacity:0!important;pointer-events:none!important}
+#obSkip{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);border:0!important;background:transparent!important;font-weight:600!important;font-size:15px!important;opacity:.6;text-decoration:underline;text-underline-offset:3px}
 #obNext{right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #obMore{right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);border:0!important;background:transparent!important;font-weight:400!important;font-size:14px!important;opacity:.6;min-width:44px!important}
 #obReload{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);border:0!important;background:transparent!important;min-width:44px!important;padding:0!important;opacity:.55}
 #obReload svg{width:22px;height:22px;fill:none;stroke:#141210;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #obLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.appendChild(css);
-const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><button id="obReload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button><button id="obMore" type="button" aria-label="Settings and credits">settings</button><button id="obSkip" type="button">Skip</button><button id="obNext" type="button">Next</button>';
+const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><button id="obReload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button><button id="obMore" type="button" aria-label="Settings and credits">settings</button><button id="obSkip" type="button" style="display:none">Skip tutorial</button><button id="obNext" type="button">Next</button>';
 document.body.appendChild(ob);const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive');
 // ---------- a boiling, hand-drawn line ----------
 const N=x=>{const i=Math.floor(x),f=x-i,h=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s)},u=f*f*(3-2*f);return h(i)*(1-u)+h(i+1)*u};
@@ -146,7 +146,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%3],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
 
- document.body.classList.toggle('cover',step===0&&!done); // the + (New room) shows only on the cover
+ document.body.classList.toggle('cover',step===0&&!done);skip.style.display=step>0?'':'none'; // the + (New room) shows only on the cover
  if(step>0)indicator(s,t);guide(s,t);
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
  if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;

@@ -62,7 +62,7 @@ html.fp90 body{transform:translateY(var(--fh)) rotate(-90deg)}html.fp270 body{tr
 #fin .finRest{display:flex;flex-direction:column;align-items:center;opacity:0;animation:finIn .8s 3.8s forwards}@keyframes finIn{to{opacity:1}}
 #fin .mos{display:flex;gap:4px;margin-top:18px;padding:14px 16px}#fin .mos i{display:flex;align-items:flex-end;justify-content:center;width:30px;height:52px;border:2.5px solid #141210;border-radius:7px;background:#fff8ec;font:700 13px "Fira Sans Condensed",system-ui,sans-serif;font-style:normal;padding-bottom:4px;box-sizing:border-box;animation:gather 3.2s ease-in-out infinite}#fin .mos i.me{background:#f3c21f}
 @keyframes gather{0%,12%{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}45%,88%{transform:none}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
-body.finshow #fin{display:flex;animation:finfade 19s forwards}@keyframes finfade{0%{opacity:0;transform:scale(.9)}8%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+body.finshow #fin{display:flex;animation:finfade 19s forwards}body.finshow.finout #fin{animation:none;opacity:0;transition:opacity .6s}@keyframes finfade{0%{opacity:0;transform:scale(.9)}8%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 body.clean #num{display:flex}body.ended #num,body.ended #hint{display:none!important}#num small{position:absolute;left:41px;font-size:11px;color:rgba(20,18,16,.5);white-space:nowrap;font-weight:500}
 #shk{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);width:60px;height:60px;border-radius:50%;background:rgba(247,241,228,.55);border:1px solid rgba(20,18,16,.14);display:none;align-items:center;justify-content:center;z-index:3;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);pointer-events:none}
 #shk canvas{width:44px;height:44px}#shk.go{animation:jig .75s ease-in-out}
@@ -854,7 +854,7 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
   if(cand){const b=cand.b;
    if(b.shape!==lineShape){buzzWrong();wrongB=b;wrongT=performance.now();return} // the explanation shows next to the outline, only after a mistake
    lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:0,ch:SND.chordIdx()});
-   if(cand.k===goal.ai){fillActive();return}
+   taught.stampOK=true;if(cand.k===goal.ai){fillActive();return}
    b.saved=true;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);SND.shape(b.r,b.shape,col);haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
   const R=SIZES.medium*(0.7+Math.random()*.6);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
  if(!holding)return;
@@ -883,7 +883,7 @@ function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)retu
  // every phone is told what its own outlines need (the next in the chain first); the others have to find out by talking
  if(a.t!==myN-1){const mine=goal.list.find((b,k)=>k>goal.ai&&b.t===myN-1&&!b.saved);if(mine)a=mine}
  const oops=holding&&wrongB&&performance.now()-wrongT<3500&&goal.list.includes(wrongB);if(oops)a=wrongB;
- if(a.t!==myN-1)return;let l1,l2=null;
+ if(a.t!==myN-1)return;if(taught.stampOK&&!oops)return; /* once you have stamped a right shape, no more hints (only after a mistake) */let l1,l2=null;
  if(!holding){const h=ring.find(o=>o.id===holder),key=a.t+':'+a.x+':'+a.y;if(!askKey)askKey=key;l1=`Your phone needs ${an(a.shape)}`;l2=askKey!==key?null:h&&nameOf(h.id)?`Ask ${nameOf(h.id)} (#${h.n}) for the line, carrying ${an(a.shape)}!`:`Ask for the line, carrying ${an(a.shape)}!`}
  else if(lineShape!==a.shape){if(!oops)return;l1=`This needs ${an(a.shape)}`;l2=`the line carries ${an(lineShape)}`}else{l1=`Shake here to stamp ${an(a.shape)}`}
  // the words sit right next to the outline they are about, with a little arrow pointing at it
@@ -996,8 +996,8 @@ drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(GAME()&&roundOn)drawCarry(x,W
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
-  if(nearR){arrow(x,W-14,cy,1,t);pill(x,'Roll it off to pass it on',W-14,cy-46,'right')}
-  else if(nearL){arrow(x,14,cy,-1,t);pill(x,'Roll it off to pass it back',14,cy-46,'left')}
+  if(nearR&&!taught.pass){arrow(x,W-14,cy,1,t);pill(x,'Roll it off to pass it on',W-14,cy-46,'right')}
+  else if(nearL&&!taught.pass){arrow(x,14,cy,-1,t);pill(x,'Roll it off to pass it back',14,cy-46,'left')}
   else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al)}}}
  else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);if(!GAME())pill(x,TOGETHER?'The line is elsewhere · shake to add your shapes':'The line is somewhere else',dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
 function step(){move();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,W,H,a);guides(f);requestAnimationFrame(step);return}
@@ -1025,7 +1025,7 @@ function onTurn(p){if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
- if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=SHAPES.includes(p.shape)?p.shape:myShape();lineNext=p.next&&p.next!==lineShape?p.next:pickNext(lineShape);if(p.col)lineCol=p.col;lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0);setTimeout(sendCarry,60)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();haptic([15,70,25,50,40,30,70])
@@ -1039,7 +1039,7 @@ function cross(dir,ok){if(!holding)return;
  offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
  const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME()){t=(t+ring.length)%ring.length;let k=0;while(ring[t]&&ring[t].away&&t!==i&&k++<ring.length)t=(t+(dir==='R'?1:-1)+ring.length)%ring.length;if(t===i)return}edgeFx(dir==='R'?'outR':'outL');
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
- else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,next:GAME()?lineNext:undefined,col:GAME()?lineCol:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);passing={p,dir,t:performance.now(),tries:0}}
+ else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,next:GAME()?lineNext:undefined,col:GAME()?lineCol:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);taught.pass=true;passing={p,dir,t:performance.now(),tries:0}}
  haptic([70,30,40,50,25,70,12])
  updateButtons()}
 // the game is over for this phone: it leaves the room, so the next game doesn't count it (Play again reloads)
@@ -1085,6 +1085,7 @@ function leaderId(){const L=(window.__lobby||[]).filter(id=>!(lastSt[id]&&lastSt
 const isLead=()=>!!me.id&&leaderId()===me.id;
 addEventListener('touchmove',e=>{if(document.body.classList.contains('playing')&&!(e.target&&e.target.closest&&e.target.closest('#plusMenu')))e.preventDefault()},{passive:false}); // no touching during the game: tilt and shake only
 $('again').onclick=()=>location.reload();
+addEventListener('pointerdown',e=>{const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout')||B.contains('sheet'))return;if(e.target&&e.target.closest&&e.target.closest('#plus,#plusMenu,#saveRow'))return;B.add('finout');setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},4000)}); // tap the end screen: text away, then the options
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked,pal:window.palName()};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
