@@ -386,6 +386,7 @@ function drawPts(sid,pts,w){if(!pts.length)return;if(!ETCH){pts.forEach(p=>inkSe
  const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
 function blobPath(g,r,seed){const k=(seed*997)%6.283;g.beginPath();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=r*(1+.05*Math.sin(3*a+k)+.03*Math.sin(5*a+k*2.1)+.025*Math.sin(2*a+k*.7));i?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(q,0)}g.closePath()}
 const srng=s=>{let a=(s|0)+0x9e3779b9;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+window.stamp=(g,o)=>stamp(g,o); /* the tutorial (onboard.js) draws its shapes with the game's own */
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r,lw=o.lw||LW;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=lw;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
  const seed=o.rot||1;
  switch(o.shape){
