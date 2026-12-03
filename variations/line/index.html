@@ -722,6 +722,10 @@ function addOutline(t){const n=ring.length||1,pend=goal.list.length-goal.ai;if((
  let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==(last&&last.shape));if(!opts.length)opts=SHAPES;const b={t,shape:opts[Math.random()*opts.length|0],x:0,y:0,r:50};
  for(let k=0;k<40;k++){b.x=Math.round(TW*(.28+Math.random()*.44));b.y=Math.round(TH*(.26+Math.random()*.48));if(goal.list.every((o,i)=>i<goal.ai||o.t!==t||Math.hypot(o.x-b.x,o.y-b.y)>=b.r*4))break}
  goal.list.push(b)}
+// whoever holds the line keeps the outlines honest: every phone in the circle (also one that joined late) has one to ask for
+setInterval(()=>{if(!GAME()||!holding||!roundOn||finished||!goal||!goal.list)return;goal.total=Math.max(goal.total||0,CHAINS*Math.max(3,ring.length));let changed=false;
+ for(let t=0;t<ring.length;t++)if(!pendingFor(t)){const n0=goal.list.length;addOutline(t);if(goal.list.length>n0)changed=true}
+ if(changed){send('goal',goal);onGoal(goal)}},2000);
 function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;goal.k=(goal.k||0)+1;const ch={shape:a.shape,msg:`${a.shape[0].toUpperCase()+a.shape.slice(1)}! ${goal.k} of ${goal.total}`};send('cheer',ch);celebrate(ch);
  goal.ai++;score=goal.k;
  if(goal.k>=goal.total){goal=null;send('goalDone',{k:score});edgeFx('in');SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons();return}
