@@ -25,7 +25,7 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays.
   - The `playing` and `ended` classes on `<body>` (already set by the game): the waiting band plays before the game, only the leader's drums play during it, and everything is silent after the end.
   - **Three one-line hooks. Please keep them when editing:**
-    1. `onboard.js`, at the start of `go(n)`: `window.SND.step(n,step)`. Each tutorial step plays a jazz turnaround that rises going forward and falls going back.
+    1. `onboard.js`, at the start of `go(n)`: `window.SND.step(n,step)`. Each tutorial step rings a triangle tuned to the band's current chord: two notes rising going forward, falling going back (`?steps=turnaround` brings back the old jazz turnaround).
     2. `index.html`, the shake handler before the game (`if(GAME()&&!roundOn){…`): `SND.lobbyShake(isLeaderStarting)`. A shake in the circle plays your instrument; the leader's start plays a count-off.
     3. The game's existing calls `SND.setChord`, `SND.shape` and `SND.right` also set the pace of the leader's drums. Keep calling them as before.
 - URL switches: `?band=5` plays five instruments on one phone, to hear the whole band. `?nodrums` turns off the drums during the game. `?noband` turns off the waiting band.
@@ -40,7 +40,7 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   - If you rename these functions or change how the game starts, ends or pauses, keep `bandSync()` setting those two body classes.
 - **From the welcome** button (or `?journey`):
   - The simulation starts at the welcome screen. Phones arrive one by one, each goes through the cover and the four tutorial steps, then waits in the circle.
-  - Phone #1 plays the step chords, and the band grows with each arrival.
+  - Phone #1 plays the step sounds, and the band grows with each arrival.
   - When everyone is in, the leader shakes (the count-off) and the game starts.
   - The code is `jStep`, `jScreen`, `jPhase` and `jArrived`, just above `// ---------- a game ----------`. If you change the tutorial's steps or wording in `onboard.js`, update `J.steps` and `J.subs` to match.
 - With `?embed` (the presentation's demo slide), Sound stays off, so the simulation is silent there.

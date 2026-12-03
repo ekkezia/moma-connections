@@ -371,7 +371,20 @@ const BAND=(()=>{
  const KEYS=[60,62,64,65],Q={maj:[4,7,11,14],dom:[4,7,10,14],min:[3,7,10,14]};
  function voicing(r,q,floor){return Q[q].map(x=>{let m=r+x;while(m<floor)m+=12;while(m>=floor+12)m-=12;return m}).sort((a,b)=>a-b)}
  function step(n,prev){if(!ctx())return;bus=FX;try{stepIn(n,prev)}finally{bus=null}}
- function stepIn(n,prev){if(A.state==='suspended')A.resume();if(n===prev||prev<1||n<1)return;const fwd=n>prev,R=KEYS[Math.min(3,(fwd?prev:n)-1)],t=A.currentTime+.02;
+ // the step sound: a triangle (the little metal one), tuned to whatever chord the band is on right now, so it always fits.
+ // Going on, it rings two notes upward, and each step starts higher up the chord; going back, the same two notes fall.
+ // (The earlier jazz turnaround in C, D, E, F is kept: ?steps=turnaround.)
+ function ting(m,t,vol){if(!A)return;const f0=440*Math.pow(2,(m-69)/12),D=bus||OUT,p=A.createStereoPanner?A.createStereoPanner():null;if(p){p.pan.value=rnd(-.2,.3);p.connect(D)}
+  [[1,1,2.2],[2.76,.45,1.4],[5.4,.28,.9],[8.93,.16,.6],[13.3,.08,.35]].forEach(([r,a,dec])=>{if(f0*r>16000)return;const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=f0*r*rnd(.998,1.002);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.002);g.gain.exponentialRampToValueAtTime(.0002,t+dec);o.connect(g);g.connect(p||D);o.start(t);o.stop(t+dec+.05)});
+  const nb=A.createBuffer(1,A.sampleRate*.02|0,A.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length); // the beater's tick
+  const ns=A.createBufferSource(),hp=A.createBiquadFilter(),ng=A.createGain();ns.buffer=nb;hp.type='highpass';hp.frequency.value=6000;ng.gain.value=vol*.35;ns.connect(hp);hp.connect(ng);ng.connect(p||D);ns.start(t)}
+ function stepIn(n,prev){if(A.state==='suspended')A.resume();if(n===prev||prev<1||n<1)return;
+  if(qs.get('steps')==='turnaround')return turnaround(n,prev);
+  const fwd=n>prev,bar=Math.floor(Date.now()/1000/BEAT/4),c=chord(bar),tones=[...c.v,...c.v.map(m=>m+12)].sort((a,b)=>a-b),t=A.currentTime+.02;
+  const k=Math.max(0,Math.min(tones.length-2,(fwd?prev:n)-1+1)),pair=fwd?[tones[k],tones[k+1]]:[tones[k+1],tones[k]]; // step 1→2 starts on the chord's 2nd note, 2→3 on the 3rd…
+  pair.forEach((m,i)=>ting(m+12>96?m:m+12,t+i*.13,i?.16:.12))}
+ function turnaround(n,prev){const fwd=n>prev,R=KEYS[Math.min(3,(fwd?prev:n)-1)],t=A.currentTime+.02;
   let seq=[[0,'maj'],[9,'dom'],[2,'min'],[7,'dom'],[12,'maj']];if(!fwd)seq=[[7,'dom'],[2,'min'],[9,'dom'],[0,'maj']];
   seq.forEach(([deg,q],i)=>{const last=i===seq.length-1,tt=t+i*.15+(last?.08:0),floor=fwd?R-2+i*3:R+10-i*3,vo=voicing(R+deg,q,floor);
    vo.forEach((m,j)=>note('acoustic_grand_piano',m,tt+j*.006,(last?.13:.1),{dur:last?1.1:.16,rel:last?.6:.08,lp:2800,pan:.1}));
