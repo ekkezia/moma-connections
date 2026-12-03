@@ -24,10 +24,11 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
 - What the sound needs from the game, and where it gets it:
   - `window.__me.id` and `window.__lobby` (the ids in arrival order): this decides which instrument this phone plays.
   - The `playing` and `ended` classes on `<body>` (already set by the game): the waiting band plays before the game, only the leader's drums play during it, and everything is silent after the end.
-  - **Three one-line hooks. Please keep them when editing:**
+  - **One-line hooks. Please keep them when editing:**
     1. `onboard.js`, at the start of `go(n)`: `window.SND.step(n,step)`. Each tutorial step rings a triangle tuned to the band's current chord: two notes rising going forward, falling going back (`?steps=turnaround` brings back the old jazz turnaround).
     2. `index.html`, the shake handler before the game (`if(GAME()&&!roundOn){…`): `SND.lobbyShake(isLeaderStarting)`. A shake in the circle plays your instrument; the leader's start plays a count-off.
     3. The game's existing calls `SND.setChord`, `SND.shape` and `SND.right` also set the pace of the leader's drums. Keep calling them as before.
+    4. On the phones, `SND.cross()` (I pass the line) and `SND.arrive()` (the line reaches me) play a duet: the passer plays a short swung question on their instrument, the receiver answers on theirs. Keep calling both, in the same places.
 - URL switches: `?band=5` plays five instruments on one phone, to hear the whole band. `?nodrums` turns off the drums during the game. `?noband` turns off the waiting band.
 
 ## The simulation has sound (`/sim/?v=8` and later)

@@ -282,7 +282,8 @@ const SND_OLD2=Object.assign(SND_OLD,{setChord(k){if(k!=null)SND_OLD.setTurn(k)}
 // Also here: the tutorial's step chords (SND.step) and the sound of a shake in the circle (SND.lobbyShake).
 // ======================================================================================================
 const BAND=(()=>{
- const BPM=112,SW=.64;let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
+ const BPM=112,SW=.64,DRUMS=.5; // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
+let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
  const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}]; // Gm9 C13 Fmaj9 Dm9, as in the game
  const INST={acoustic_bass:[1,3],acoustic_grand_piano:[3,6],tenor_sax:[2,5],electric_guitar_jazz:[2,5],vibraphone:[4,7],marimba:[3,6]},NAMES=['C','Eb','Gb','A'];
@@ -354,14 +355,14 @@ const BAND=(()=>{
   function tick(){if(!A)return;FX.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);
   const b=document.body,ended=!!b&&b.classList.contains('ended'),game=!!b&&b.classList.contains('playing'),S=seat(),lead=S.i===0;
   if(game&&on&&!ended&&!window.__muted&&lead&&!qs.has('nodrums')){ // the game: the leader is the drummer and keeps playing, alone
-   OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(1,A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
+   OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(DRUMS,A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
    if(!gameT){gameT=now+.08;gk=0;gameStart=now;energy=0;curBpm=BPM}
    energy*=Math.exp(-dt/9);const mins=(now-gameStart)/60,target=Math.min(168,BPM+7*Math.min(4,mins)+13*Math.min(2.5,energy));curBpm+=(target-curBpm)*Math.min(1,dt/2.5); // passes and stamps push the pace; it settles back when things calm down
    heat=Math.max(0,Math.min(1,(curBpm-BPM)/45));
    while(gameT<now+.3){BEAT=60/curBpm;const pos=gk%4,bar=Math.floor(gk/4);try{PART.drums(gk,gameT,chord(bar),chord(bar+1),pos,bar,1)}catch(e){}gameT+=BEAT;gk++}
    BEAT=60/BPM;return}
   gameT=0;lastTick=0;heat=0;
-  const want=on&&!game&&!ended&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);DRY.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);if(!want){next=-1;return}
+  const want=on&&!game&&!ended&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);DRY.gain.setTargetAtTime(want?DRUMS:0,A.currentTime,want?.6:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2,A.currentTime,.05);if(!want){next=-1;return}
   const nowW=Date.now()/1000,k0=Math.floor(nowW/BEAT);if(next<k0)next=k0+1;
   while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=chord(bar),nx=chord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[ROLES[r%ROLES.length]](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
  function bump(x){energy=Math.min(3,energy+x)}
@@ -404,13 +405,36 @@ const BAND=(()=>{
    case'guitar':[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.03,.14,{dur:.9,lp:2200}));break;
    case'vibes':for(let i=0;i<5;i++)note('vibraphone',c.v[i%4]+12+(i>3?12:0),t+i*.05,.09,{dur:1,lp:5200});break;
    default:[0,1,2,1].forEach((k,i)=>note('marimba',c.v[k],t+i*.07,.14,{dur:.4,lp:2600}))}}
- return{start,step,lobbyShake,seat,bump,bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ // ---- the line passes: a two-bar duet between the two players' instruments ----
+ // The one who passes plays a short swung question on their instrument; the one who receives answers on theirs, landing on the
+ // next chord. Each phone plays only its own half, so the duet really happens between the two phones. Different from the stamps
+ // (those are one voice per shape); this is the players themselves.
+ const REG={bass:['acoustic_bass',38,57,.36,1300],piano:['acoustic_grand_piano',62,84,.3,2800],sax:['tenor_sax',53,74,.3,2500],guitar:['electric_guitar_jazz',52,72,.24,2200],vibes:['vibraphone',70,91,.2,5000],marimba:['marimba',62,84,.24,2800]};
+ const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
+ const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
+ function duet(kind){if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind)}finally{bus=null}}
+ function duetIn(kind){const S=seat(),role=S.role,bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
+  const ci=(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci);
+  const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl; // swung eighths
+  if(role==='drums'){ // the drummer talks with the drums: brushes, then toms
+   if(kind==='call'){brushTap(at(0),.14,{dec:.06});brushTap(at(1),.1,{dec:.05});[95,118,150].forEach((f,i)=>tom(f,at(i+2),.2,-.2+i*.2))}
+   else{[190,150,118,95].forEach((f,i)=>tom(f,at(i),.2-i*.02,.3-i*.2));hit('kick-1',at(4),.08,{f:500});hit('ride-pp',at(4),.07,{f:7000,cut:.5})}return}
+  const [inst,lo,hi,vol,lp]=REG[role]||REG.piano,pool=[...new Set([c.root,...c.v].map(m=>fold(m,lo,hi)))].sort((a,b)=>a-b);
+  const pick=(x)=>typeof x==='number'?pool[Math.min(pool.length-1,x)]:pool[Math.min(pool.length-1,+x.slice(1))]-1; // 'b2' = a half step under the 2nd note (a jazz approach)
+  const T=(kind==='call'?CALLS:ANSWERS)[Math.random()*4|0];
+  T.forEach((x,i)=>{const last=i===T.length-1,m=pick(x)+(role==='guitar'?0:0),d=last?(kind==='answer'?bl*1.6:bl*.45):bl*(i%2?(1-SW):SW)*.95;
+   note(inst,m,at(i),vol*(i%2?.8:1)*(last&&kind==='answer'?1.1:1),{dur:d,atk:role==='sax'?.035:.008,rel:last?.35:.06,lp,pan:kind==='call'?-.15:.15});
+   if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
+  if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
+ }
+ return{start,step,lobbyShake,seat,bump,duet,bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
 const wrap=(name,f)=>{const o=BASE[name];if(typeof o!=='function')return;BASE[name]=function(){try{f.apply(null,arguments)}catch(e){}return o.apply(BASE,arguments)}};
 let lastChord=null;
 wrap('setChord',k=>{if(k!=null&&k!==lastChord){if(lastChord!=null)BAND.bump(.5);lastChord=k}}); // every pass anywhere in the circle moves the chord: the drummer hears it
 wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
+if(!qs.has('screen')){BASE.cross=()=>BAND.duet('call');BASE.arrive=()=>BAND.duet('answer')} // the line passes: the duet
 const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:BAND.step,lobbyShake:BAND.lobbyShake,band:BAND});
 window.SND=SND; // handy for trying sounds from the console
 })();
