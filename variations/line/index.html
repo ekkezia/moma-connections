@@ -302,6 +302,10 @@ const SND_TAPE=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,l
  function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}if(!ticker)ticker=setInterval(tick,30)}
  const now=()=>ctx()?A.currentTime:0;
  return{unlock,
+  // an outline filled: vibraphone runs up the chord, the bass lands, the sax answers
+  right(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>note('vibraphone',m+12,t+i*.08,.32,{lp:5200}));note('acoustic_bass',c.root-12,t,.5,{dur:.7});note('acoustic_grand_piano',c.v[0],t+.33,.2);note('tenor_sax',c.v[3],t+.34,.3,{dur:.8});for(let i=0;i<10;i++)note('marimba',c.v[(i*3)%4]+24,t+.55+i*.11+Math.random()*.06,.13-i*.009,{lp:4800})}, // ...and marimba drops, like rain shaken from a tree
+  // the wrong shape: a sour piano cluster and a sax falling a half step
+  wrong(){const t=now();if(!A)return;const c=chord(turn);note('acoustic_grand_piano',c.root+12,t,.28,{exact:1});note('acoustic_grand_piano',c.root+13,t,.28,{exact:1});note('tenor_sax',c.root+11,t+.02,.36,{dur:.2,exact:1});note('tenor_sax',c.root+10,t+.24,.36,{dur:.5,exact:1});note('acoustic_bass',c.root-12,t+.24,.45,{dur:.45})},
   setTurn(n){turn=n||0},setChord(k){if(k!=null)turn=k},chordIdx:()=>turn,energy:()=>E,_tick:()=>tick(),
   // only the phone holding the brush keeps time; the others (and the big screen) just answer
   setActive(on){active=!!on;if(!on){drawing=false}},
@@ -387,6 +391,8 @@ const SND_CHUNGHWA=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=nu
   if(!ticker)ticker=setInterval(tick,30)}
  const now=()=>ctx()?A.currentTime:0;
  return{unlock,_tick:()=>tick(),energy:()=>E,
+  right(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>mk('vibraphone',m+12,t+i*.08,.26,{lp:5000}));perc('high',t+.3,.12);for(let i=0;i<10;i++)mk('marimba',c.v[(i*3)%4]+24,t+.55+i*.11,.12-i*.008)},
+  wrong(){const t=now();if(!A)return;const c=chord(turn);mk('marimba',c.root+23,t,.34);mk('marimba',c.root+24,t,.34);perc('low',t,.3)},
   setTurn(n){turn=n||0},setChord(k){if(k!=null)turn=k},chordIdx:()=>turn,setActive(){},
   // shake → a shape: marimba with the recording's pluck on top; stars and constellations are the high tone and vibraphone
   shape(r,shape){const t=now();if(!A)return;const c=chord(turn),big=(r||40)>60;E=Math.min(1,E+.12);
@@ -539,7 +545,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ const h={cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  function recStart(){rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
@@ -611,12 +617,22 @@ const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||w
  addEventListener('pointerdown',ctx,true);addEventListener('touchend',ctx,true);
  function tone(f,t0,d,type,v,f2){const a=ctx();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
- return{wrong(){tone(196,0,.2,'sawtooth',.09,150);tone(147,.22,.34,'sawtooth',.09,104)},
-  right(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.085,.55,'triangle',.13));tone(1567.98,.36,.7,'sine',.05)},
-  kept(){tone(659.25,0,.35,'triangle',.1);tone(987.77,.09,.45,'triangle',.08)}}})();
+ return{wrong(){try{if(SND.wrong)return SND.wrong()}catch(e){}tone(196,0,.2,'sawtooth',.09,150);tone(147,.22,.34,'sawtooth',.09,104)},
+  right(){try{if(SND.right)return SND.right()}catch(e){}[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.085,.55,'triangle',.13));tone(1567.98,.36,.7,'sine',.05)},
+  kept(){try{if(SND.right)return SND.right()}catch(e){}tone(659.25,0,.35,'triangle',.1);tone(987.77,.09,.45,'triangle',.08)}}})();
+// every phone celebrates a filled outline: the band plays, the phone buzzes, shapes rain down the screen
+let cheer=null;
+// like shaking a tree: leaves flutter down, swaying, and a few of the found shape fall with them
+function celebrate(p){const n=46,LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:i<7?p.shape:'leaf',c:LC[i%LC.length],r:i<7?12+Math.random()*8:7+Math.random()*7}))};
+ FX.right();if(navigator.vibrate)try{navigator.vibrate([60,40,60,40,180])}catch(e){}}
+function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000;if(el>3.4){cheer=null;return}const al=Math.min(1,(3.4-el)/.7);g.save();g.globalAlpha=al;
+ cheer.parts.forEach(q=>{q.y+=q.vy;q.ph+=.06;const sway=Math.sin(q.ph)*q.sw,rot=q.rot+Math.sin(q.ph)*.9;q.x+=sway*.9;
+  if(q.s==='leaf'){g.save();g.translate(q.x,q.y);g.rotate(rot);g.fillStyle=q.c;g.beginPath();g.moveTo(-q.r*1.4,0);g.quadraticCurveTo(0,-q.r*.9,q.r*1.4,0);g.quadraticCurveTo(0,q.r*.9,-q.r*1.4,0);g.fill();g.strokeStyle='rgba(20,18,16,.35)';g.lineWidth=1;g.beginPath();g.moveTo(-q.r*1.4,0);g.lineTo(q.r*1.2,0);g.stroke();g.restore()}
+  else stamp(g,{shape:q.s,color:SHAPE_COL[q.s],r:q.r,x:q.x,y:q.y,rot:rot*.4})});g.restore();
+ if(cheer.msg)pill(g,cheer.msg,W/2,H*.42,'center')}
 const buzzWrong=()=>{FX.wrong();if(navigator.vibrate)try{navigator.vibrate([90,60,90,60,90])}catch(e){}};
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
-function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;const col=SHAPE_COL[a.shape];SND.shape(a.r,a.shape,col);FX.right();setTimeout(()=>{try{SND.spiral()}catch(e){}},250);if(navigator.vibrate)try{navigator.vibrate([40,40,40,40,120])}catch(e){}
+function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;const ch={shape:a.shape,msg:`${a.shape[0].toUpperCase()+a.shape.slice(1)}! ${goal.ai+1} of ${goal.list.length}`};send('cheer',ch);celebrate(ch);
  goal.ai++;if(goal.ai>=goal.list.length){const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');
   if(k>=CHAINS){SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}else setTimeout(()=>newGoal(k),900)}
  else{send('goal',goal);onGoal(goal)}}
@@ -715,7 +731,6 @@ function arrow(x,X,Y,dir,t){const o=Math.sin(t*4)*6,L=112,hx=X+dir*o,tx=hx-dir*L
 // the edges: each border between two phones has its own pattern and colour, drawn on both sides of it. Match your edges with the phones beside you. The last phone's right edge matches the first one's left: a circle.
 const EDGE_COLS=['#1d4aa6','#2e8b4a','#e2a400','#8e5fd1','#e47fb0','#2bb3c0','#f08a3c','#7a5230']; // no red: red belongs to the line's holder
 function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=side==='L'?1:-1,k=b%8;s=s||1;g.save();
- const gr=g.createLinearGradient(X,0,X+d*34*s,0);gr.addColorStop(0,c+'55');gr.addColorStop(1,c+'00');g.fillStyle=gr;g.fillRect(Math.min(X,X+d*34*s),0,34*s,H0);
  g.strokeStyle=c;g.fillStyle=c;g.lineWidth=3*s;g.lineCap='round';g.lineJoin='round';const x0=X+d*9*s;g.beginPath();
  if(k===0){for(let y=0;y<=H0;y+=4)g[y?'lineTo':'moveTo'](x0+d*Math.sin(y/14)*6*s,y);g.stroke()}
  else if(k===1){for(let y=0;y<H0;y+=30*s){g.moveTo(X,y);g.arc(X,y+15*s,15*s,-Math.PI/2,Math.PI/2,d<0)}g.stroke()}
@@ -726,7 +741,7 @@ function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=si
  else if(k===6){g.setLineDash([16*s,12*s]);g.lineWidth=7*s;g.moveTo(x0,0);g.lineTo(x0,H0);g.stroke()}
  else{for(let y=12*s;y<H0;y+=30*s){g.moveTo(X,y-9*s);g.lineTo(X+d*15*s,y);g.lineTo(X,y+9*s)}g.stroke()}
  g.restore()}
-function drawEdges(g,Wd,Hd,me1,n,s){if(n<2||!me1)return;const i=me1-1;edgePattern(g,0,Hd,'L',(i-1+n)%n,s);edgePattern(g,Wd,Hd,'R',i,s)}
+function drawEdges(g,Wd,Hd,me1,n,s){if(g===x)drawCheer(g);if(n<2||!me1)return;const i=me1-1;edgePattern(g,0,Hd,'L',(i-1+n)%n,s);edgePattern(g,Wd,Hd,'R',i,s)}
 window.__edges=drawEdges;
 function guides(f){drawEdges(x,W,H,myN,ring.length,1);gameGuide();const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
@@ -804,7 +819,7 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
   rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
-  goal:onGoal,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
+  goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
   done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};if(navigator.vibrate)try{navigator.vibrate([20,60,20])}catch(e){}if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
   clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
