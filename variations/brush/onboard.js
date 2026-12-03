@@ -40,6 +40,14 @@ const paper=document.createElement('canvas'),pg=paper.getContext('2d');let W=0,H
 function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHeight;cv.width=W*D;cv.height=H*D;const old=paper.width?paper:null,keep=old&&document.createElement('canvas');if(keep){keep.width=old.width;keep.height=old.height;keep.getContext('2d').drawImage(old,0,0)}
  paper.width=W*D;paper.height=H*D;if(keep)pg.drawImage(keep,0,0,paper.width,paper.height);if(!brush.x){brush.x=W/2;brush.y=H*.5}}
 const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let mat=0,drawn=0,lastP=null;
+// ---------- the lobby: phones see each other as soon as the page opens (before the game starts) ----------
+// Everyone computes the same wandering lines from the shared clock, so a line that leaves one phone enters the next at the same height.
+let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random().toString(36).slice(2,8),t:Date.now()};
+(async()=>{try{if(!window.supabase)await window.sbReady;if(!window.supabase||!window.__sb)return;const room=(qs.get('room')||(document.getElementById('room')||{}).value||'miro');
+ lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby-'+room,{config:{presence:{key:meInfo.id}}});
+ lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);if(i>=0){LN=ids.length;LME=i;liveRow=true}});
+ lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
+function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
 const STEPS=[{k:'wake',say:'What you draw travels. What others draw finds you. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp your shape'},{k:'spin',say:'Spin it flat for a new shape'},{k:'begin',say:'Shake to begin'}];
 let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
@@ -50,7 +58,7 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
  try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>0)))}catch(e){}
  go(1)}
-function begin(){if(done)return;done=true;cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
+function begin(){if(done)return;done=true; /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  if(navigator.vibrate)try{navigator.vibrate([40,40,80])}catch(e){}ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function shook(){if(step===0)return;const now=performance.now();if(step===4&&now-stepT>700){begin();return}
  const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}try{window.SND&&window.SND.shape(r*2,['star','crescent','triangle','circle'][mat%4],['red','yellow','blue','green','black'][mat%5])}catch(e){}
@@ -88,9 +96,9 @@ function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getC
   if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
 function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
  if(step===0){// overview, not a lesson: everyone's line sets off from their own phone and wanders through the others'
-  const NP=4,ME=1,T=15,tt=(t-introT0)%T,COL=['#1d4aa6','#141210','#d0281c','#2e8b4a'],KD=['crescent','star','triangle','dot'],DIR=[1,1,-1,-1],SPD=[.27,.31,.24,.29],top=130*s,bot=H-310*s;
+  const NP=LN,ME=LME,T=16,tt=(Date.now()/1000)%T,C5=['#d0281c','#141210','#f3c21f','#1d4aa6','#2e8b4a'],K4=['dot','triangle','star','crescent'],COL=[...Array(NP)].map((_,i)=>C5[i%5]),KD=[...Array(NP)].map((_,i)=>K4[i%4]),DIR=[...Array(NP)].map((_,i)=>i<NP/2?1:-1),SPD=[...Array(NP)].map((_,i)=>.24+.03*((i*7)%4)),top=130*s,bot=H-310*s;
   const refl=x=>{const m=((x%(2*NP))+2*NP)%(2*NP);return m<NP?m:2*NP-m},gx=(i,q)=>refl(i+.5+DIR[i]*SPD[i]*q),gy=(i,q)=>.5+.4*(N(q*.55+i*31.7)-.5)*1.8;
-  const fade=tt>T-1.2?(T-tt)/1.2:1,mw=46*s,mh=84*s,gap=10*s,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-236*s;g.globalAlpha=a*fade;
+  const fade=tt>T-1.2?(T-tt)/1.2:1,gap=8*s,mw=Math.min(46*s,(W-36*s)/NP-gap),mh=mw*84/46,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-150*s-mh;g.globalAlpha=a*fade;
   for(let i=0;i<NP;i++){// on my screen: only the stretches that pass through my phone
    let seg=[],k=0;for(let q=0;q<=tt;q+=.06){const X=gx(i,q);if(X>=ME&&X<=ME+1)seg.push([(X-ME)*W,top+(bot-top)*gy(i,q)]);else if(seg.length){if(seg.length>1)wline(seg,{seed:500+i*20+k++,w:(i===ME?3.6:3)*s,amp:.8*s,col:COL[i]});seg=[]}}
    if(seg.length>1)wline(seg,{seed:500+i*20+k,w:(i===ME?3.6:3)*s,amp:.8*s,col:COL[i]});
@@ -114,6 +122,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
+ if(liveRow){g.save();g.globalAlpha=.09;g.font=`800 ${Math.round(330*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.globalAlpha=.4;g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(`you are #${LME+1} of ${LN}`,W/2,H*.44+150*s);g.restore()}
  if(step>0)indicator(s,t);guide(s,t)}
 size();announce();addEventListener('resize',size);frame();
 })();

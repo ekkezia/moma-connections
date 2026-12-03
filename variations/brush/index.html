@@ -151,7 +151,7 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
-const me={id:Math.random().toString(36).slice(2,8),t:Date.now()};
+const me={id:Math.random().toString(36).slice(2,8),t:Date.now()};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
 const SHAPES=['circle','triangle','star','crescent','eye','spiral','dots','comet'];
