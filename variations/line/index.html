@@ -485,7 +485,7 @@ const LIFE=(+qs.get('life')||10)*1000,CHAINS=+qs.get('chains')||2; // how long t
 const SHAPE_COL={circle:'red',triangle:'blue',eye:'yellow'};const shapeOfPhone=i=>SHAPES[((i%SHAPES.length)+SHAPES.length)%SHAPES.length];
 function drawGhost(x,panel){if(!GAME()||!goal||!goal.list)return;const t=performance.now()/1000;
  goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
-  x.save();x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.6+.2*Math.sin(t*3):.22)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';shapeOutline(x,o);
+  x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';shapeOutline(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';shapeOutline(x,o);
   if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
   x.setLineDash([]);x.fillStyle=x.strokeStyle;for(let d=0;d<=i;d++){x.beginPath();x.arc(gx+(d-i/2)*14,g0.y+g0.r+24,4.5,0,7);x.fill()} // one, two or three dots: the order
   x.restore()})}
@@ -606,8 +606,17 @@ function onMotion(e){const now=performance.now();let a=e.acceleration,m;
 function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
 let aim={x:TW/2,y:TH/2},wv={x:0,y:0},wsid=null,wbuf=[],wlast=0,wstill=0;const waiting=()=>TOGETHER&&roundOn&&!holding&&!finished&&myN>0;
 const myShape=()=>shapeOfPhone(myN-1);
+// right / wrong: a bright rising chime and a low buzzing fall. Their own little audio context, woken by the first tap.
+const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(c&&c.state==='suspended')c.resume().catch(()=>{});return c};
+ addEventListener('pointerdown',ctx,true);addEventListener('touchend',ctx,true);
+ function tone(f,t0,d,type,v,f2){const a=ctx();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+ return{wrong(){tone(196,0,.2,'sawtooth',.09,150);tone(147,.22,.34,'sawtooth',.09,104)},
+  right(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.085,.55,'triangle',.13));tone(1567.98,.36,.7,'sine',.05)},
+  kept(){tone(659.25,0,.35,'triangle',.1);tone(987.77,.09,.45,'triangle',.08)}}})();
+const buzzWrong=()=>{FX.wrong();if(navigator.vibrate)try{navigator.vibrate([90,60,90,60,90])}catch(e){}};
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
-function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;const col=SHAPE_COL[a.shape];SND.shape(a.r,a.shape,col);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);if(navigator.vibrate)try{navigator.vibrate([40,40,40,40,120])}catch(e){}
+function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;const col=SHAPE_COL[a.shape];SND.shape(a.r,a.shape,col);FX.right();setTimeout(()=>{try{SND.spiral()}catch(e){}},250);if(navigator.vibrate)try{navigator.vibrate([40,40,40,40,120])}catch(e){}
  goal.ai++;if(goal.ai>=goal.list.length){const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');
   if(k>=CHAINS){SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}else setTimeout(()=>newGoal(k),900)}
  else{send('goal',goal);onGoal(goal)}}
@@ -618,10 +627,13 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()){if(!holding)return;lineTick();const col=SHAPE_COL[lineShape]||'red',a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
   if(a&&a.t===myN-1&&Math.hypot(SX-(a.t*TW+a.x),SY-a.y)<a.r*NEAR){
    if(lineShape===a.shape){emit({k:'stamp',t:myN-1,shape:a.shape,color:col,r:a.r,by:me.id,x:a.t*TW+a.x,y:a.y,rot:0,ch:SND.chordIdx()});fillActive();return}
-   say(`This one needs a ${a.shape}. The line is carrying a ${lineShape}.`);setTimeout(()=>say(''),2600)}
+   buzzWrong();say(`Wrong shape: this one needs a ${a.shape}, the line carries a ${lineShape}.`);setTimeout(()=>say(''),2600);return}
+  // any other unfilled outline here, with the wrong shape: refused too, so no outline gets covered
+  const wrongLater=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape!==lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*1.6);
+  if(wrongLater){buzzWrong();say(`Wrong shape: that outline needs a ${wrongLater.shape}.`);setTimeout(()=>say(''),2600);return}
   // a later outline in the chain, stamped early with the right shape: it is kept, and counts when its turn comes
   const later=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape===lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*NEAR);
-  if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
+  if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);FX.kept();if(navigator.vibrate)try{navigator.vibrate([40,40,40])}catch(e){}say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
   const R=SIZES.medium*(0.7+Math.random()*.6);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}rule=localRule();showRule();return}
  if(!holding)return;
  if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
