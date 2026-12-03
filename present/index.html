@@ -51,6 +51,10 @@ canvas.fill{width:100%;height:100%;display:block}
 #join canvas{width:132px;height:132px;image-rendering:pixelated}
 #join b{font-size:22px;display:block}#join span{font-size:15px;color:var(--mute);display:block;max-width:24ch;word-break:break-all}
 #join.hide{display:none}
+#joinMin{position:absolute;right:-22px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:rgba(247,241,228,.97);box-shadow:0 4px 14px rgba(0,0,0,.14);display:grid;place-items:center;cursor:pointer;padding:0}
+#joinMin svg{transition:transform .3s}
+#join{transition:padding .3s;padding-right:44px}#join.min{padding:0;width:0;height:52px;border:0;box-shadow:none;background:transparent}
+#join.min canvas,#join.min .jt{display:none}#join.min #joinMin{right:0}#join.min #joinMin svg{transform:rotate(180deg)}
 #ctl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;align-items:center;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:999px;padding:6px 8px;opacity:.08;transition:opacity .25s}
 #ctl:hover,#ctl:focus-within{opacity:1}
 #ctl button,#ctl select{min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0 12px;font-size:14px;cursor:pointer}
@@ -348,7 +352,7 @@ canvas.fill{width:100%;height:100%;display:block}
  <iframe id="paint" title="The live painting" allow="autoplay; fullscreen; camera; microphone"></iframe>
  <iframe id="simf" title="The phones in a circle" src="../sim/?embed&amp;n=5"></iframe>
  <video id="cam" autoplay playsinline muted></video>
- <div id="join"><canvas id="qr1"></canvas><div><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div></div>
+ <div id="join"><canvas id="qr1"></canvas><div class="jt"><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div><button id="joinMin" aria-label="Fold the join code" title="Fold / unfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
  <button id="wake">Click once to wake the sound</button>
  <div id="endcard"><div class="col"><div class="kick">Pass the line</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
@@ -394,11 +398,12 @@ let backup=null;fetch('media/backup.json').then(r=>r.ok?r.json():null).then(j=>{
 $('ctl').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setTimeout(()=>e.target.blur(),50)});
 const sizes=['small','','large'],camH=['30vh','40vh','52vh'],camS=[.72,.86,1];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si]);$('stage').style.setProperty('--camH',camH[si]);$('stage').style.setProperty('--cs',camS[si])};
 // demo layouts and camera shapes (L and C keys); remembered on this laptop, or set with ?layout=stack|pip|split&cam=wide|square|tall
-const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['wide',1.7778],['square',1],['tall',.5625]];let li=0,shi=0;
-try{li=+(localStorage.getItem('present-lay')||0);shi=+(localStorage.getItem('present-shape')||0)}catch(e){}
+const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['wide',1.7778],['square',1],['tall',.5625]];let li=2,shi=1;
+try{const a=localStorage.getItem('present-lay2'),b=localStorage.getItem('present-shape2');if(a!==null)li=+a;if(b!==null)shi=+b}catch(e){}
 {const q=new URLSearchParams(location.search),a=LAYS.findIndex(l=>l[0]===q.get('layout')),b=SHAPES.findIndex(x=>x[0]===q.get('cam'));if(a>=0)li=a;if(b>=0)shi=b}
 function applyLay(){const st=$('stage');LAYS.forEach(l=>st.classList.remove('lay-'+l[0]));li%=3;shi%=3;st.classList.add('lay-'+LAYS[li][0]);st.style.setProperty('--ar',SHAPES[shi][1]);
- $('cLay').textContent='Layout: '+LAYS[li][1];$('cShape').textContent='Camera: '+SHAPES[shi][0];try{localStorage.setItem('present-lay',li);localStorage.setItem('present-shape',shi)}catch(e){}}
+ $('cLay').textContent='Layout: '+LAYS[li][1];$('cShape').textContent='Camera: '+SHAPES[shi][0];try{localStorage.setItem('present-lay2',li);localStorage.setItem('present-shape2',shi)}catch(e){}}
+$('joinMin').onclick=e=>{e.stopPropagation();$('join').classList.toggle('min')};
 $('cLay').onclick=()=>{li++;applyLay()};$('cShape').onclick=()=>{shi++;applyLay()};applyLay();
 // the simulation: when the real game ends, the deck asks the big screen for every phone's panel and the circle becomes the row
 const sim=$('simf'),toSim=m=>{try{sim.contentWindow.postMessage(m,'*')}catch(e){}};let rowSent=false,wasDone=false,panelWait=0;
