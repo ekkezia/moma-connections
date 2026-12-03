@@ -325,7 +325,9 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.003);g.gain.exponentialRampToValueAtTime(.0002,t+dec*(o.short?.5:1));os.connect(g);g.connect(p||D);os.start(t);os.stop(t+dec+.05)})}
  const shimmer=(tones,t,vol)=>[...tones,...tones.map(m=>m+12)].sort((a,b)=>b-a).forEach((m,i)=>chime(m,t+i*.045+rnd(0,.012),vol*(1-i*.08),{short:1})); // a bell-tree run downward
  function note(inst,m,t,vol,o={}){if(!A)return;if(inst==='chimes'){chime(m,t,vol,o);return}const n=nearest(inst,m);if(!n)return;const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():null;
-  s.buffer=n.buf;s.playbackRate.value=Math.pow(2,(m-n.base)/12);lp.type='lowpass';lp.frequency.value=o.lp||2600;const dur=o.dur||.5,atk=o.atk||.012;
+  s.buffer=n.buf;const rate=Math.pow(2,(m-n.base)/12);lp.type='lowpass';lp.frequency.value=o.lp||2600;const dur=o.dur||.5,atk=o.atk||.012;
+  if(o.scoop){s.playbackRate.setValueAtTime(rate*Math.pow(2,-o.scoop/12),t);s.playbackRate.exponentialRampToValueAtTime(rate,t+.075)}else s.playbackRate.value=rate; // a scoop up into the note
+  if(o.vib&&dur>.35){const lf=A.createOscillator(),lg=A.createGain();lf.frequency.value=4.8+Math.random()*.8;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(rate*o.vib,t+Math.min(.5,dur*.7));lf.connect(lg);lg.connect(s.playbackRate);lf.start(t);lf.stop(t+dur+.5)} // vibrato that blooms on a held note
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.setTargetAtTime(0,t+dur,o.rel||.12);
   s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??0;g.connect(p);p.connect(bus||OUT)}else g.connect(bus||OUT);s.start(t);s.stop(t+dur+1.2)}
  // one drum sample (ride, closed hi-hat, kick, snare)
@@ -364,17 +366,50 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(pos%2)hit(pos===1?'chick-1':'chick-2',t,.12*v,{cut:.09,pan:-.2});                        // the closed hi-hat, on 2 and 4
    if(pos===0||(heat>.55&&pos===2&&Math.random()<.6))hit('kick-1',t,.035*(1+.5*heat)*v,{f:500});                                                   // a feathered bass drum on 1
    if((bar%4===3||(heat>.6&&bar%2===1))&&pos===3)tomFill(t,.16*(1+.3*heat)*v)},                                                    // every four bars, a soft tom fill into the next
-  bass(k,t,c,nx,pos,bar,v){const r=c.root,minor=c.v[1]-c.v[0]===3,third=r+(minor?3:4),fifth=r+7,six=r+9;
-   const m=pos===0?r:pos===1?(Math.random()<.5?third:r+2):pos===2?(Math.random()<.6?fifth:six):(nx.root+(Math.random()<.5?1:-1));
-   note('acoustic_bass',m,t,.3*v,{dur:BEAT*.92,lp:1300,pan:-.05})},                           // walking, one note a beat, leaning into the next chord
+  bass(k,t,c,nx,pos,bar,v){const B=PL.bass||(PL.bass={last:43});const fit=m=>{while(m-B.last>7)m-=12;while(B.last-m>7)m+=12;while(m<33)m+=12;while(m>55)m-=12;return m}; // walking: never far from the last note
+   const S=scaleOf(c),r=fit(c.root),nr=fit(nx.root);let m;
+   if(pos===0)m=r;else if(pos===3)m=nr+(B.last>nr?1:-1);                                       // one: the root; four: a half step into the next root
+   else{const dir=nr>=B.last?1:-1;let x=B.last+dir;for(let i=0;i<3&&!S.pcs.has(((x%12)+12)%12);i++)x+=dir;if(pos===2&&Math.random()<.35)x=fit(c.root+7);m=x} // two and three: steps on the way there
+   B.last=m;note('acoustic_bass',m,t+rnd(-.006,.008),.3*v*(pos===0?1.08:pos===2?1:.9)*rnd(.92,1.06),{dur:BEAT*.92,lp:1300,pan:-.05})},                           // walking, one note a beat, leaning into the next chord
   piano(k,t,c,nx,pos,bar,v){if(pos===0&&Math.random()<.85)c.v.forEach((m,i)=>note('acoustic_grand_piano',m-12+(i===3?0:0),t+i*.008,.5*v,{dur:BEAT*.45,lp:2600,pan:.15}));
    if(pos===1&&Math.random()<.7)c.v.slice(1).forEach((m,i)=>note('acoustic_grand_piano',m-12,t+BEAT*SW+i*.008,.36*v,{dur:BEAT*.3,lp:2400,pan:.15}))}, // Charleston comping
-  sax(k,t,c,nx,pos,bar,v){if(!(bar%2===0&&pos===1)||Math.random()<.2)return;                 // a short phrase every other bar, sometimes a rest
+  sax(k,t,c,nx,pos,bar,v){if(pos!==0)return;const P=player('sax');if(bar%2===0)P.phrase(t,c,nx,'call',v);else if(Math.random()<.45)P.phrase(t,c,nx,'answer',v*.85)}, // a horn player: phrases over two bars, a question, sometimes a short answer
+  _oldsax(k,t,c,nx,pos,bar,v){if(!(bar%2===0&&pos===1)||Math.random()<.2)return;
    const pool=[...c.v.map(m=>m-12),c.v[0]],len=3+(Math.random()*3|0);let tt=t+BEAT*SW,j=Math.random()*pool.length|0;
    for(let q=0;q<len;q++){const d=q%2?BEAT*(1-SW):BEAT*SW;note('tenor_sax',pool[j]-(pool[j]>78?12:0),tt,(.28-q*.02)*v,{dur:d*.95+(q===len-1?.35:0),atk:.04,rel:.1,lp:2400,pan:-.3});tt+=d;j=Math.max(0,Math.min(pool.length-1,j+(Math.random()<.5?1:-1)))}},
   guitar(k,t,c,nx,pos,bar,v){if(pos%2===1)[c.root+12,c.v[0]-12,c.v[2]-12].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.012,.14*v,{dur:BEAT*.4,lp:2000,pan:.35}))}, // soft chords on 2 and 4
-  vibes(k,t,c,nx,pos,bar,v){if(bar%2===0&&pos===0)c.v.forEach((m,i)=>note('vibraphone',m+12,t+i*BEAT/3,(.22-i*.025)*v,{dur:1.4,lp:5000,pan:-.4}))},
-  marimba(k,t,c,nx,pos,bar,v){if(Math.random()<.55)note('marimba',c.v[(k*3)%4],t+BEAT*SW,.15*v,{dur:.4,lp:2600,pan:.45})}};
+  vibes(k,t,c,nx,pos,bar,v){if(pos!==0)return;const P=player('vibes');if(bar%2===1)P.phrase(t,c,nx,'answer',v);else if(bar%4===0)P.phrase(t,c,nx,'call',v*.8)}, // answers in the gaps, a longer line every four bars
+  marimba(k,t,c,nx,pos,bar,v){const P=player('marimba');P.ostinato(t,c,nx,pos,v)}};
+ // ---- a player: remembers where its last note was, so each phrase starts where the last one left off (no jumps), and plays like a person:
+ // motifs that come back (and move with the chords), lines that rise and fall stepwise, strong beats on chord notes, a half-step slide into
+ // the last note, a breath between phrases, louder towards the top of a line, a little loose in time, scoops and vibrato on the horn.
+ const SCALE={maj:[0,2,4,5,7,9,11],dor:[0,2,3,5,7,9,10],mix:[0,2,4,5,7,9,10],loc:[0,1,3,5,6,8,10],lyd7:[0,2,4,6,7,9,10],mm:[0,2,3,5,7,9,11]};
+ function scaleOf(c){const r=c.v[0],iv=new Set(c.v.map(m=>((m-r)%12+12)%12)),pc=((r%12)+12)%12;let q='maj';
+  if(iv.has(3)){q=iv.has(6)?'loc':iv.has(11)?'mm':'dor'}else if(iv.has(10)){q=iv.has(6)?'lyd7':'mix'}
+  return{pcs:new Set(SCALE[q].map(x=>(x+pc)%12)),ct:new Set([...iv].map(x=>(x+pc)%12))}}
+ const PL={},MOTIFS={call:[[1,2,3,4,6],[0,1,2,3,4,5,6],[2,3,4,6,7],[0,2,3,5,6],[1,2,3,5,7,8]],answer:[[1,2,4],[2,3,5],[0,1,3],[3,4,6]]};
+ const RANGE={sax:[55,74,.3,2400],vibes:[72,91,.2,5200],marimba:[64,84,.16,2800]};
+ function player(role){if(PL[role])return PL[role];const [lo,hi,vol,lp]=RANGE[role],inst={sax:'tenor_sax',vibes:'vibraphone',marimba:'marimba'}[role];
+  const P={last:Math.round((lo+hi)/2),motif:null,motifUses:0,dir:1,
+   notesIn(c){const S=scaleOf(c),out=[];for(let m=lo;m<=hi;m++)if(S.pcs.has(((m%12)+12)%12))out.push(m);return{out,S}},
+   near(list,m){let b=list[0];for(const x of list)if(Math.abs(x-m)<Math.abs(b-m))b=x;return b},
+   phrase(t0,c,nx,kind,v){
+    if(!P.motif||P.motifUses>=2||kind==='answer'){const M=MOTIFS[kind];P.motif=M[Math.random()*M.length|0].slice();P.motifUses=0}P.motifUses++; // a motif is played twice, then a new one
+    const slots=P.motif,bl=BEAT,at=sl=>t0+(Math.floor(sl/2)+(sl%2?SW:0))*bl+rnd(-.008,.012); // swung eighths, a little loose
+    const A1=P.notesIn(c),A2=P.notesIn(nx);let cur=P.near(A1.out,P.last+rnd(-2,2)),dir=P.last>(lo+hi)/2?-1:1;const peak=Math.floor(slots.length*rnd(.4,.7));
+    slots.forEach((sl,i)=>{const C=sl>=8?A2:A1,list=C.out,last=i===slots.length-1;
+     if(i>0){let idx=list.indexOf(P.near(list,cur));const stepN=Math.random()<.18?2:1;if(i===peak)dir=-dir;idx=Math.max(0,Math.min(list.length-1,idx+dir*stepN));cur=list[idx];if(cur>=hi-1||cur<=lo+1)dir=-dir}
+     if(sl%2===0&&!C.S.ct.has(((cur%12)+12)%12)){const up=list.find(x=>x>cur&&C.S.ct.has(((x%12)+12)%12)),dn=[...list].reverse().find(x=>x<cur&&C.S.ct.has(((x%12)+12)%12));cur=(up&&dn)?(up-cur<cur-dn?up:dn):(up||dn||cur)} // strong beats land on chord notes
+     let m=cur;if(last){const tgt=[...list].filter(x=>C.S.ct.has(((x%12)+12)%12));m=P.near(tgt.length?tgt:list,cur);cur=m}
+     const next=slots[i+1],gap=next==null?(kind==='call'?bl*1.4:bl*1.1):((Math.floor(next/2)+(next%2?SW:0))-(Math.floor(sl/2)+(sl%2?SW:0)))*bl;
+     const arch=1+.25*Math.sin(Math.PI*i/Math.max(1,slots.length-1)),acc=sl%2?.82:1,vel=vol*v*arch*acc*rnd(.9,1.08);
+     if(last&&role!=='marimba'&&Math.random()<.5)note(inst,m-1,at(sl)-bl*.12,vel*.6,{dur:bl*.1,atk:.02,rel:.03,lp}); // a half-step slide into the last note
+     note(inst,m,at(sl),vel,{dur:last?gap:gap*(role==='sax'?.92:.8),atk:role==='sax'?.03:.006,rel:last?.35:.06,lp,pan:role==='sax'?-.3:role==='vibes'?-.4:.45,scoop:role==='sax'&&(i===0||last)&&Math.random()<.6?1:0,vib:role==='sax'&&last?.012:0})});
+    P.last=cur},
+   ostinato(t,c,nx,pos,v){ // the marimba: a soft broken chord on the off-beats, walking smoothly from chord to chord
+    if(Math.random()<.3)return;const {out,S}=P.notesIn(pos===3?nx:c),ct=out.filter(x=>S.ct.has(((x%12)+12)%12));let m=P.near(ct,P.last+P.dir*3);if(m===P.last)m=P.near(ct.filter(x=>x!==P.last),P.last+P.dir*3)||m;
+    if(m>=hi-2||m<=lo+2)P.dir=-P.dir;P.last=m;note(inst,m,t+BEAT*SW+rnd(-.006,.01),vol*v*(pos%2?.8:1)*rnd(.85,1.1),{dur:BEAT*.4,lp,pan:.45})}};
+  return PL[role]=P}
  // ---- the scheduler: looks a little ahead, plays whatever falls in the window ----
   function tick(){if(!A)return;FX.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);
   const b=document.body,ended=!!b&&b.classList.contains('ended'),game=!!b&&b.classList.contains('playing'),paused=!!b&&b.classList.contains('paused'),S=seat(),lead=S.i===0;
