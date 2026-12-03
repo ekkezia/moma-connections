@@ -50,6 +50,31 @@ body.clean #num{display:flex}#num small{position:absolute;left:41px;font-size:11
 #shkT{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 96px);width:min(220px,60vw);text-align:right;font-size:13px;font-style:italic;color:rgba(20,18,16,.6);z-index:3;pointer-events:none;transition:opacity .8s}
 @keyframes jig{0%,100%{transform:translate(0,0) rotate(0)}12%{transform:translate(-6px,1px) rotate(-9deg)}26%{transform:translate(6px,-1px) rotate(8deg)}40%{transform:translate(-5px,0) rotate(-6deg)}54%{transform:translate(4px,1px) rotate(5deg)}68%{transform:translate(-2px,0) rotate(-2deg)}}
 @media (prefers-reduced-motion:reduce){#shk.go{animation:none}}
+/* instruction glyphs: same hand-drawn ink as the canvas (4px black round strokes, red/blue/yellow fills on cream) */
+.gi{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.gp{fill:#f7f1e4;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.how figure{margin:0;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;text-align:center}
+.how svg{width:100%;height:auto;display:block}
+.how figcaption b{display:block;font-size:19px;font-weight:600;line-height:1.1}.how figcaption span{font-size:13px;color:var(--mute)}
+#sheet details.set{display:flex;flex-direction:column;gap:10px}#sheet summary{cursor:pointer;color:var(--mute);font-size:15px;margin-bottom:10px}
+#sheet .fine{font-size:13px;color:var(--mute);line-height:1.4}
+.gtilt,.gshake,.gspin,.gpop,.gi-j{transform-box:fill-box;transform-origin:center}
+.gtilt{animation:gtilt 2.4s ease-in-out infinite}.gdraw{stroke-dasharray:260;animation:gdraw 2.4s ease-in-out infinite}
+.gshake,.gi-j{animation:gshake 2s ease-in-out infinite}.gblink{animation:gblink .5s linear infinite}
+.gpop{animation:gpop 2s ease-out infinite}.gspin{animation:gspin 3s linear infinite}.gspiral{stroke-dasharray:240;animation:gdraw 3s linear infinite}
+.gslide{animation:gslide 2.6s ease-in-out infinite}
+@keyframes gtilt{0%,100%{transform:translateX(-30px) rotate(-14deg)}50%{transform:translateX(30px) rotate(14deg)}}
+@keyframes gdraw{0%{stroke-dashoffset:260}60%,100%{stroke-dashoffset:0}}
+@keyframes gshake{0%,45%,100%{transform:rotate(0)}6%{transform:rotate(-14deg)}12%{transform:rotate(12deg)}18%{transform:rotate(-10deg)}24%{transform:rotate(8deg)}30%{transform:rotate(-4deg)}36%{transform:rotate(0)}}
+@keyframes gblink{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes gpop{0%,28%{transform:scale(0)}38%{transform:scale(1.2)}45%,88%{transform:scale(1)}100%{transform:scale(0)}}
+@keyframes gspin{to{transform:rotate(360deg)}}
+@keyframes gslide{0%{transform:translateX(0)}70%,100%{transform:translateX(90px)}}
+#shkPh{position:fixed;right:calc(env(safe-area-inset-right) + 78px);top:calc(env(safe-area-inset-top) + 8px);width:64px;height:58px;z-index:3;pointer-events:none;display:none}
+#spinHint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);display:none;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 16px 6px 8px;font-size:15px;font-weight:600;z-index:3;pointer-events:none;white-space:nowrap}
+#spinHint svg{width:34px;height:34px}
+@media (prefers-reduced-motion:reduce){.gtilt,.gshake,.gi-j,.gblink,.gpop,.gspin,.gslide{animation:none}.gdraw,.gspiral{animation:none;stroke-dashoffset:0}}
 body.clean #take{align-self:center;min-height:42px;padding:0 20px;border-radius:999px;font-size:15px;background:rgba(20,18,16,.78)}
 body.scrfull #scr{padding:0;gap:0}body.scrfull #scr .bar{display:none}
 body.scrfull #cap{position:fixed;left:0;right:0;bottom:0;padding:14px 20px 18px;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.92) 45%);pointer-events:none}body.scrfull #cap .btn{pointer-events:auto}
@@ -63,6 +88,8 @@ body.embed #fsX{display:none!important}
 <div id="phone">
  <div id="num" aria-label="Your number in the row"></div>
  <div id="shk" aria-hidden="true"><canvas id="shkSw" width="88" height="88"></canvas></div><div id="shkL">Shake</div><div id="shkT"></div>
+ <svg id="shkPh" viewBox="0 0 70 64" aria-hidden="true"><g class="gi-j"><rect class="gp" x="24" y="8" width="24" height="46" rx="6" stroke-width="3.5"/></g><path class="gi gblink" d="M16 24 l-7 -4 M14 36 h-9 M16 48 l-7 4 M56 24 l7 -4 M58 36 h9 M56 48 l7 4" stroke-width="3"/></svg>
+ <div id="spinHint" aria-hidden="true"><svg viewBox="0 0 44 44"><path class="gi gspiral" d="M22 22 c4 0 5 5 1 6.5 c-6 2 -10 -4 -7 -9 c4 -7 15 -5 16 3 c1.5 10 -10 16 -19 11" stroke-width="3"/><g class="gspin" style="transform-origin:22px 22px"><rect class="gp" x="16" y="12" width="12" height="20" rx="3" stroke-width="3"/></g></svg><span>Spin it flat for a spiral</span></div>
  <div class="top"><div><b>Pass the brush</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
  <div id="hint">Hold your phone flat.</div>
  <div class="bottom">
@@ -73,16 +100,22 @@ body.embed #fsX{display:none!important}
 </div>
 <div id="sheet">
  <h1>Pass the brush</h1>
- <p>One brush for the whole room, and no fingers. Hold your phone flat.</p>
- <p>The painting is spread across all the phones, side by side: each phone is one panel. When the brush reaches you, <b>tilt</b> to drag a line across your panel, and carry it over the edge into your neighbour's. <b>Shake</b> to drop a shape. <b>Spin</b> the phone flat to draw a spiral. Every time the brush crosses into the next phone, Claude reads what you drew and chooses the next person's colour and shape.</p>
- <p>When you start, your camera takes one quick look around you and keeps only the colours (no picture is saved or sent). That colour becomes your panel's ground, and it fades into your neighbours' colours at the edges, so the whole row is one gradient.</p>
- <p class="mute" style="font-size:13px">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
- <p>Sit in a circle in the order your phones show. The painting is finished when the brush leaves the last phone. Then put the phones together to see it whole.</p>
- <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
- <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
- <label>Full-screen canvas <input type="checkbox" id="clean" checked style="width:22px;height:22px;accent-color:var(--ink)"></label>
+ <p>One brush for the whole room, and no fingers. Hold your phone flat, sit in a circle, and pass the brush from phone to phone.</p>
+ <div class="how">
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gdraw" d="M20 124 C60 92 70 138 110 106 S168 82 184 112"/><g class="gtilt"><rect class="gp" x="78" y="30" width="44" height="80" rx="9"/><circle cx="100" cy="70" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></g></svg><figcaption><b>Tilt</b><span>lean it flat to draw a line</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><g class="gshake"><rect class="gp" x="70" y="38" width="44" height="80" rx="9"/></g><path class="gi gblink" d="M52 62 l-10 -6 M50 80 h-12 M52 98 l-10 6"/><path class="gi gblink" d="M132 62 l10 -6 M134 80 h12 M132 98 l10 6"/><circle class="gpop" cx="158" cy="42" r="19" fill="#1d4aa6" stroke="#141210" stroke-width="4"/></svg><figcaption><b>Shake</b><span>drop a shape</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gspiral" d="M100 76 c8 0 10 10 2 13 c-12 4 -20 -8 -14 -18 c8 -14 30 -10 32 6 c3 20 -20 32 -38 22 c-20 -11 -16 -42 8 -46"/><g class="gspin"><rect class="gp" x="88" y="54" width="24" height="44" rx="6"/></g><path d="M164 28 l4 10 l10 2 l-8 6 l2 10 l-8 -6 l-8 6 l2 -10 l-8 -6 l10 -2z" fill="#f3c21f" stroke="#141210" stroke-width="3" stroke-linejoin="round"/></svg><figcaption><b>Spin</b><span>turn it flat for a spiral</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><rect class="gp" x="10" y="30" width="80" height="100" rx="10"/><rect class="gp" x="110" y="30" width="80" height="100" rx="10" stroke-dasharray="8 7"/><path class="gi" d="M26 94 C42 70 58 102 78 84"/><circle class="gslide" cx="38" cy="84" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></svg><figcaption><b>Pass it on</b><span>carry it over the edge</span></figcaption></figure>
+ </div>
  <button class="go" id="start">Start</button>
  <p id="err"></p>
+ <details class="set"><summary>Room and settings</summary>
+  <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
+  <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
+  <label>Full-screen canvas <input type="checkbox" id="clean" checked style="width:22px;height:22px;accent-color:var(--ink)"></label>
+ </details>
+ <p class="fine">Your camera takes one quick look around and keeps only the colours; no picture is saved or sent. That colour becomes your panel's ground and fades into your neighbours' at the edges. Each time the brush crosses into the next phone, Claude reads what you drew and picks the next person's colour and shape. When the brush leaves the last phone, put the phones together in order to see the painting whole.</p>
+ <p class="fine">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
 </div>
 <div id="scr">
  <div class="bar"><div style="flex:1"><h1>Pass the brush</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
@@ -463,7 +496,7 @@ if(isScreen){document.body.classList.add('screen');
 // =================== PHONE VIEW ===================
 const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
-let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0;
+let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
 // keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
 const keys={};addEventListener('keydown',e=>{keys[e.key]=1;if(e.key===' ')shake();if(e.key==='s')spin()});addEventListener('keyup',e=>{keys[e.key]=0});
@@ -472,9 +505,9 @@ function onMotion(e){const now=performance.now();let a=e.acceleration,m;
  if(m>SHK&&now-lastShake>850){lastShake=now;muteTilt=now+350;shake()}
  const rr=e.rotationRate;if(rr&&rr.alpha!=null&&Math.abs(rr.alpha)>220){spinCount++;if(spinCount>4&&now-lastSpin>1300){lastSpin=now;spinCount=0;spin()}}else spinCount=Math.max(0,spinCount-1)}
 function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
-function shake(){if(!holding)return;const r=rule||localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
+function shake(){if(!holding)return;if(!taught.shake){taught.shake=true;$('shkPh').style.display='none';setTimeout(()=>showSpinHint(),3000)}const r=rule||localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
  emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,r.shape);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
-function spin(){if(!holding)return;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
+function spin(){if(!holding)return;taught.spin=true;$('spinHint').style.display='none';emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
 function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
 function move(){if(!holding){SND.brush(0);return}const now=performance.now();
  let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
@@ -484,7 +517,7 @@ function move(){if(!holding){SND.brush(0);return}const now=performance.now();
  const x0=(myN-1)*TW;let nx=cursor.x+vel.x;const ny=Math.max(8,Math.min(TH-8,cursor.y+vel.y));
  if(nx>=x0+TW){cursor.x=x0+TW;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
  if(nx<=x0){if(myN>1){cursor.x=x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=x0+8;vel.x*=-.3}
- if(sp>.35){if(!sid){sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
+ if(sp>.35){if(!sid){taught.tilt=true;sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
   lastActive=now;cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];drawPts(sid,[p],4);SND.line(nx,ny);buf.push(p);still=0}
  else if(sid&&++still>20){flush(true);sid=null;SND.lift()}
  SND.brush(sid&&sp>.35?sp:0);flush(false)}
@@ -496,10 +529,12 @@ function drawFull(x,cw,chh,a){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const
 function pill(x,text,X,Y,align){x.font='600 14px "Fira Sans Condensed",system-ui,-apple-system,sans-serif';const w=x.measureText(text).width+22,L=align==='right'?X-w:align==='left'?X:X-w/2;
  x.fillStyle='rgba(247,241,228,.82)';x.beginPath();x.roundRect?x.roundRect(L,Y-15,w,30,15):x.rect(L,Y-15,w,30);x.fill();x.fillStyle='rgba(20,18,16,.8)';x.textAlign='left';x.textBaseline='middle';x.fillText(text,L+11,Y+1)}
 // a ghost phone drifting and tilting: "move your phone"
-function ghostPhone(x,t,alpha){const cx=W/2+Math.sin(t*.7)*W*.22,cy=H*.5+Math.sin(t*1.4)*H*.14,rot=Math.sin(t*.7)*.38;
- for(let k=6;k>=0;k--){const tt=t-k*.09,px=W/2+Math.sin(tt*.7)*W*.22,py=H*.5+Math.sin(tt*1.4)*H*.14;x.fillStyle=`rgba(20,18,16,${alpha*.05*(6-k)/6})`;x.beginPath();x.arc(px,py,3,0,7);x.fill()}
- x.save();x.translate(cx,cy);x.rotate(rot);x.globalAlpha=alpha;x.strokeStyle='rgba(20,18,16,.55)';x.lineWidth=2;x.fillStyle='rgba(247,241,228,.35)';
- x.beginPath();x.roundRect?x.roundRect(-17,-31,34,62,7):x.rect(-17,-31,34,62);x.fill();x.stroke();x.beginPath();x.moveTo(-5,-26);x.lineTo(5,-26);x.stroke();x.restore();x.globalAlpha=1}
+function ghostPhone(x,t,alpha){const P=tt=>[W/2+Math.sin(tt*.7)*W*.22,H*.5+Math.sin(tt*1.4)*H*.14],[cx,cy]=P(t),rot=Math.sin(t*.7)*.38;
+ // the line the phone would draw, fading behind it: moving = drawing
+ x.save();x.lineCap='butt';x.lineJoin='round';for(let k=0;k<26;k++){const a=P(t-k*.06),b=P(t-(k+1)*.06);x.strokeStyle=`rgba(20,18,16,${alpha*.55*(1-k/26)})`;x.lineWidth=4;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+ x.translate(cx,cy);x.rotate(rot);x.globalAlpha=alpha;x.strokeStyle=PAL.black;x.lineWidth=4;x.fillStyle='rgba(247,241,228,.92)';
+ x.beginPath();x.roundRect?x.roundRect(-20,-36,40,72,9):x.rect(-20,-36,40,72);x.fill();x.stroke();
+ x.fillStyle=PAL.red;x.beginPath();x.arc(0,0,7,0,7);x.fill();x.lineWidth=3;x.stroke();x.restore();x.globalAlpha=1}
 function arrow(x,X,Y,dir,t){const o=Math.sin(t*4)*6,L=112,hx=X+dir*o,tx=hx-dir*L;x.save();x.lineCap='round';x.lineJoin='round';
  x.strokeStyle=PAL.black;x.lineWidth=7;x.beginPath();x.moveTo(tx,Y+10);x.bezierCurveTo(tx+dir*L*.35,Y-22,hx-dir*L*.45,Y+18,hx-dir*12,Y);x.stroke(); // the brush line, with a little sway
  x.fillStyle=PAL.black;x.beginPath();x.moveTo(hx+dir*6,Y);x.lineTo(hx-dir*16,Y-13);x.lineTo(hx-dir*12,Y);x.lineTo(hx-dir*16,Y+13);x.closePath();x.fill(); // head
@@ -510,22 +545,23 @@ function guides(f){const t=performance.now()/1000,n=ring.length,a=myN-1,lx=curso
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
   if(nearR){arrow(x,W-14,cy,1,t);pill(x,myN<n?`Pass the brush forward to #${myN+1}`:'Finish the painting',W-14,cy-46,'right')}
   else if(nearL){arrow(x,14,cy,-1,t);pill(x,`Pass the brush back to #${myN-1}`,14,cy-46,'left')}
-  else if(performance.now()-lastActive>2500){const al=Math.min(1,(performance.now()-lastActive-2500)/800);ghostPhone(x,t,al);if(al>.5)pill(x,'Tilt your phone to paint',W/2,H*.18,'center')}}
+  else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al);if(al>.5)pill(x,taught.tilt?'Tilt your phone to paint':'Hold it flat, then tilt to draw a line',W/2,H*.18,'center')}}}
  else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);pill(x,`#${h.n} has the brush`,dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
 function step(){move();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,W,H,a);guides(f);requestAnimationFrame(step);return}
  const f=drawView(x,W,H,10,holding||Math.floor(cursor.x/TW)===a,a,a+1);
  // the edges: who is on the other side
  x.font='600 13px "Fira Sans Condensed"';x.fillStyle='rgba(20,18,16,.55)';x.textAlign='center';
  const n=ring.length,mid=f.oy+TH*f.s/2;
- if(holding&&performance.now()-lastActive>2500){const al=Math.min(1,(performance.now()-lastActive-2500)/800);ghostPhone(x,performance.now()/1000,al)}
+ {const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(holding&&idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,performance.now()/1000,al)}}
  if(myN){x.save();x.translate(f.ox+10,mid);x.rotate(-Math.PI/2);x.fillText(myN>1?'◀ #'+(myN-1):'',0,0);x.restore();
   x.save();x.translate(f.ox+TW*f.s-10,mid);x.rotate(Math.PI/2);x.fillText(myN<n?'#'+(myN+1)+' ▶':'the end ▶',0,0);x.restore()}
  requestAnimationFrame(step)}
 
-let jig=null;function showRule(){const on=holding&&clean();$('shk').style.display=on?'flex':'none';$('shkL').style.display=on?'block':'none';swatch($('shkSw'),rule);
+let jig=null;function showRule(){const on=holding&&clean();$('shk').style.display=on?'flex':'none';$('shkL').style.display=on?'block':'none';$('shkPh').style.display=on&&!taught.shake?'block':'none';swatch($('shkSw'),rule);
  if(on&&!jig)jig=setInterval(()=>{const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')},3200);if(!on&&jig){clearInterval(jig);jig=null}
  $('shkT').textContent=on&&rule&&rule.reading?'“'+rule.reading+'”':'';$('shkT').style.opacity=1;clearTimeout(ruleShown);ruleShown=setTimeout(()=>$('shkT').style.opacity=0,7000);
- $('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
+ $('card').style.display=holding?'block':'none';if(!holding)$('spinHint').style.display='none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
+let spinT=0;function showSpinHint(){if(!holding||!clean()||taught.spin)return;const e=$('spinHint');e.style.display='flex';clearTimeout(spinT);spinT=setTimeout(()=>e.style.display='none',6000)}
 let finished=false;
 function updateButtons(){$('saveRow').style.display=finished&&!holding?'flex':'none';$('take').style.display=!roundOn&&(!clean()||myN===1)?'block':'none';showRule()}
 let holder=null;const sayInfo=t=>say(clean()?'':t);
