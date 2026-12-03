@@ -80,7 +80,7 @@ function voice(shape,v){v=v||1;const c=chord();({
  triangle:()=>{[0,2,3].forEach((k,i)=>smp('electric_guitar_jazz',c.v[k]-12,i*.13,(.34-i*.03)*v,1.4));smp('electric_guitar_jazz',c.v[0],.42,.22*v,1.6)},
  eye:()=>{smp('tenor_sax',c.v[0]-12,0,.36*v,.3);smp('tenor_sax',c.v[2]-12,.3,.4*v,.95)},
  star:()=>{for(let i=0;i<6;i++)smp('vibraphone',c.v[(i*3)%4]+12+(i%2?12:0),i*.06,(.26-i*.025)*v)}})[shape]()}
-function right(shape){if(orn()){SND.band.ornament(shape,holder,turnK,true);return}const c=chord();voice(shape,1.35);smp('acoustic_bass',c.root-12,0,.5,.7);for(let i=0;i<8;i++)smp('marimba',c.v[(i*3)%4]+12,.95+i*.11+Math.random()*.06,.11-i*.01)}
+function right(shape){if(orn()){SND.band.ornament(shape,holder,null,true);return}const c=chord();voice(shape,1.35);smp('acoustic_bass',c.root-12,0,.5,.7);for(let i=0;i<8;i++)smp('marimba',c.v[(i*3)%4]+12,.95+i*.11+Math.random()*.06,.11-i*.01)}
 function buzz(){smp('acoustic_bass',34,0,.5,.25);smp('acoustic_bass',33,.16,.5,.35)}
 function fanfare(){const c=chord();c.v.forEach((n,i)=>{smp('vibraphone',n,i*.09,.3);smp('marimba',n+12,.5+i*.09,.2)});smp('acoustic_bass',c.root-12,0,.5,1.2)}
 function note(){} // (the old beeps are gone)
@@ -124,7 +124,7 @@ function jScreen(g,i){const ph=jPhase(i);g.textAlign='center';
   g.fillStyle=PAL.red||'#d0281c';g.beginPath();g.arc(PW/2+Math.sin(jt*1.7+i)*60,PH*.62+Math.cos(jt*1.3+i)*40,9,0,7);g.fill();return true}
  return false}
 // ---------- a game ----------
-function newGame(){window.__bandSeed=Math.random(); /* a new band each game: the leader keeps the drums, the others get instruments at random (sound.js) */N=+$('n').value;ended=0;started=false;lobbyT=2.6;jt=0;jStep0=0;jShook=false;T=0;holder=0;conf=[];state=manual?'manual':'play';
+function newGame(){window.__bandSeed=Math.random();try{SND.band.resetHarmony()}catch(e){} /* a new band each game: the leader keeps the drums, the others get instruments at random (sound.js) */N=+$('n').value;ended=0;started=false;lobbyT=2.6;jt=0;jStep0=0;jShook=false;T=0;holder=0;conf=[];state=manual?'manual':'play';
  phones=Array.from({length:N},()=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
   return{c,g,buzz:0,msg:null,msgT:0,hold:0}});
  {GROUND=document.createElement('canvas');GROUND.width=PW*2;GROUND.height=PH*2;const g=GROUND.getContext('2d');g.scale(2,2);g.fillStyle='#f1eee6';g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}}
@@ -146,7 +146,7 @@ function needed(){const all=[...new Set(phones.map((_,i)=>pending(i)).filter(Boo
 function pickNext(cur){const n=needed();if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(s=>s!==cur);return o.length?pick(o):pick(SHAPES.filter(s=>s!==cur))}
 function start(){started=true;phones.forEach(p=>p.buzz=.6);L.shape=pickNext(null);L.next=pickNext(L.shape);L.until=T+LIFE;arrive(0,PH/2,0);note(4,.5,'sine',.1)}
 function arrive(i,y,dir){try{sound&&window.SND&&SND.band&&SND.band.bump(.5)}catch(e){}
- try{if(sound&&dir&&window.SND&&SND.band&&SND.band.duet){const f=holder,k=turnK;SND.band.duet('call',f,k);setTimeout(()=>SND.band.duet('answer',i,k+1),140)}}catch(e){} // the pass is a duet: #f's instrument asks, #i's answers (sound.js)
+ try{if(sound&&dir&&window.SND&&SND.band&&SND.band.duet){const f=holder;SND.band.duet('call',f);setTimeout(()=>SND.band.duet('answer',i),140)}}catch(e){} // the pass is a duet: #f's instrument asks, #i's answers (sound.js)
 holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
  const a=active();if(!a)return;caption(a.t===i?`The line is on #${i+1}'s phone. Its outline needs ${an(a.shape)}; the line carries ${an(L.shape)}.`:`The line is on #${i+1}'s phone, carrying ${an(L.shape)}. #${a.t+1} needs ${an(a.shape)} and asks for it out loud.`,'tilt to draw · shake to stamp · roll the line off an edge to pass it to the next person')}
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
@@ -161,7 +161,7 @@ function wrong(o){const p=phones[o.t];p.buzz=1;p.msg=[`This needs ${an(o.shape)}
  caption(`Wrong shape. #${o.t+1}'s outline needs ${an(o.shape)}, but the line carries ${an(L.shape)}.`,'the phone buzzes and refuses the stamp')}
 function shake(){if(ended||!started)return;const o=pending(holder);
  if(o&&Math.hypot(o.x-L.x,o.y-L.y)<o.r*1.3){o.shape===L.shape?fill(o):wrong(o);return}
- stamp(phones[holder].g,{shape:L.shape,color:L.col,r:18+Math.random()*16,x:L.x,y:L.y,rot:(Math.random()-.5)*.8});L.col=pick(COLS.filter(c=>c!==L.col));if(orn())SND.band.ornament(L.shape,holder,turnK,false);else voice(L.shape,.7)}
+ stamp(phones[holder].g,{shape:L.shape,color:L.col,r:18+Math.random()*16,x:L.x,y:L.y,rot:(Math.random()-.5)*.8});L.col=pick(COLS.filter(c=>c!==L.col));if(orn())SND.band.ornament(L.shape,holder,null,false);else voice(L.shape,.7)}
 function finish(){ended=performance.now();rain('mix');rain('mix');fanfare();caption('<b>We drew the line!</b> Every outline is filled.','now everyone puts their phones side by side…')}
 
 // ---------- the line moves ----------
