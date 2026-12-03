@@ -144,7 +144,7 @@ body.screen #edgeFx{display:none}
 </div>
 <div id="sheet">
  <button id="reload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button>
- <h1>Take the Line</h1>
+ <h1><img src="title.png" alt="Take the Line" style="height:1.6em;width:auto;vertical-align:middle"></h1>
  <p>One brush for the whole room, and no fingers. Hold your phone flat, sit in a circle, and pass the line from phone to phone.</p>
  <div class="how">
   <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gdraw" d="M20 124 C60 92 70 138 110 106 S168 82 184 112"/><g class="gtilt"><rect class="gp" x="78" y="30" width="44" height="80" rx="9"/><circle cx="100" cy="70" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></g></svg><figcaption><b>Tilt</b><span>lean it flat to draw a line</span></figcaption></figure>
@@ -164,10 +164,10 @@ body.screen #edgeFx{display:none}
  <p class="fine">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
 </div>
 <div id="scr">
- <div class="bar"><div style="flex:1"><h1>Take the Line</h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+ <div class="bar"><div style="flex:1"><h1><img src="title.png" alt="Take the Line" style="height:1.6em;width:auto;vertical-align:middle"></h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
   <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
   <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="live" checked style="width:20px;height:20px;min-height:0;accent-color:var(--ink)">Show live</label>
-  <select id="modeS" aria-label="Mode" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="multi">Multi-ink</option><option value="game">Game mode</option></select><button class="btn" id="newP">New painting</button><button class="btn" id="newRoomS">New room</button><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="nextS"> Show next shape</label><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
+  <select id="modeS" aria-label="Mode" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="multi">Multi-ink</option><option value="game">Game mode</option></select><button class="btn" id="newP">New painting</button><button class="btn" id="newRoomS">New room</button><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="nextS" style="width:20px;height:20px;min-height:0;flex:none"> Show next shape</label><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
  <canvas id="big"></canvas><button id="fsX">Exit full screen</button>
  <div id="cap"></div>
 </div>

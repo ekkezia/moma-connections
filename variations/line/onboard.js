@@ -36,6 +36,7 @@ function shape(kind,x,y,r,col,seed,still){if(!(r>1.5))return;const j=still?()=>0
 function arrow(x0,y,x1,s,seed){const P=[];for(let u=0;u<=1;u+=.1)P.push([x0+(x1-x0-10*s)*u,y+Math.sin(u*Math.PI*2)*7*s*(1-u)]);wline(P,{w:5*s,amp:.9*s,seed});
  g.fillStyle=INK;g.beginPath();g.moveTo(x1+4*s,y);g.lineTo(x1-14*s,y-11*s);g.lineTo(x1-10*s,y);g.lineTo(x1-14*s,y+11*s);g.closePath();g.fill();g.fillStyle=PAL[0];g.beginPath();g.arc(x0,y,6*s,0,7);g.fill()}
 function txt(str,x,y,size,o={}){const{weight=800,seed=3,align='center',alpha=1}=o;g.save();g.globalAlpha=alpha;g.translate(x+jit(seed,.7),y+jit(seed+9,.7));g.rotate(jit(seed+3,.012));g.font=`${weight} ${size}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';g.fillStyle=INK;g.fillText(str,0,0);g.restore()}
+const TITLE=new Image();TITLE.src='title.png'; // the title, written with the game's own line
 const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
 // ---------- the practice paper: what you draw while learning stays until you begin ----------
 const paper=document.createElement('canvas'),pg=paper.getContext('2d');let W=0,H=0,D=1;
@@ -117,7 +118,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   // the row of phones, small: the same single line seen from above, going round
   for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/34,0,600+i*7,i===ME?INK:'rgba(20,18,16,.4)');if(i===ME)txt('you',x,my+mh+14*s,13*s,{weight:600,seed:620})}
   {let Q=[],pX=-1,k=0;for(let q=0;q<=tt;q+=.08){const X=gx(q);if(pX>X){if(Q.length>1)wline(Q,{seed:640+k++,w:1.6*s,amp:.3*s});Q=[]}const c=Math.min(NP-1,Math.floor(X)),f=X-c;Q.push([mx0+c*(mw+gap)+f*mw,my+8*s+(mh-16*s)*gy(q)]);pX=X}if(Q.length>1)wline(Q,{seed:640+k,w:1.6*s,amp:.3*s})}
-  g.globalAlpha=a;txt('Take the Line',cx,84*s,34*s,{seed:5});txt('One line travels from phone to phone.',cx,H-122*s,19*s,{weight:600,seed:660});txt('Bring each outline the shape it needs.',cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
+  g.globalAlpha=a;if(TITLE.complete&&TITLE.naturalWidth){const tw=Math.min(W-40*s,330*s),th=tw*TITLE.naturalHeight/TITLE.naturalWidth;g.drawImage(TITLE,cx-tw/2,84*s-th/2,tw,th)}else txt('Take the Line',cx,84*s,34*s,{seed:5});txt('One line travels from phone to phone.',cx,H-122*s,19*s,{weight:600,seed:660});txt('Bring each outline the shape it needs.',cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
  else if(step===1){// the real movement: the phone stays where it is, flat in the hand, and rocks; the line rolls toward the low side
   const A=Math.sin(t*1.3)*.5,Bt=Math.sin(t*.9)*.35,PS=s*1.7,px=cx,py=gy-14*s,sc=1-Math.abs(A)*.45,sv=1-Math.abs(Bt)*.3;
   const P=q=>[px-Math.cos(q*1.3)*15*PS*sc,py-Math.cos(q*.9)*26*PS*sv]; // where the line is: the integral of the tilt
