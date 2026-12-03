@@ -31,13 +31,21 @@ canvas.fill{width:100%;height:100%;display:block}
 #stage{position:fixed;inset:0;visibility:hidden;z-index:2;background:#e4d9c2}
 #stage.on{visibility:visible}
 #paint{position:absolute;inset:0;width:100%;height:100%;border:0;background:#e4d9c2;transition:all .4s ease}
-#cam{position:absolute;right:2vw;bottom:2vw;width:26vw;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#222;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:all .4s ease;z-index:3}
+#cam{position:absolute;right:2vw;bottom:2vw;width:26vw;aspect-ratio:var(--ar,1.7778);object-fit:cover;border-radius:12px;background:#222;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:all .4s ease;z-index:3}
 #cam.small{width:18vw}#cam.large{width:38vw}#cam.left{right:auto;left:2vw}#cam.off{display:none}
 #stage.swap #cam{inset:0;width:100%;height:100%;border-radius:0;right:auto;bottom:auto;left:0;top:0;z-index:1}
 #simf{position:absolute;left:0;right:0;top:0;height:calc(100vh - var(--camH,40vh) - 3vh);width:100%;border:0;display:none;background:transparent;z-index:1}
 #stage.demo #simf{display:block}#stage.demo #wake{left:auto;right:2vw;transform:none}#stage.demo #paint{visibility:hidden}#stage.demo.live #paint{visibility:visible}#stage.demo.live #simf{display:none}
-#stage.demo #cam{left:50%;right:auto;top:auto;bottom:1.5vh;height:var(--camH,40vh);width:auto;transform:translateX(-50%)}
-#stage.demo.live #cam{left:auto;right:2vw;transform:none;height:24vh}
+#stage.demo #cam{left:50%;right:auto;top:auto;bottom:1.5vh;height:var(--camH,40vh);width:calc(var(--camH,40vh) * var(--ar,1.7778));max-width:96vw;transform:translateX(-50%)}
+/* layout 2, big camera: the camera fills the left, the simulation sits in a card at the bottom right */
+#stage.demo.lay-pip #cam{left:32vw;top:50%;bottom:auto;height:auto;width:min(62vw,calc(94vh * var(--cs,1) * var(--ar,1.7778)));transform:translate(-50%,-50%)}
+#stage.demo.lay-pip #simf{left:auto;top:auto;right:1.5vw;bottom:2vh;width:35vw;height:50vh;background:rgba(228,217,194,.94);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+/* layout 3, side by side: the camera on the left half, the simulation on the right half */
+#stage.demo.lay-split #cam{left:25vw;top:50%;bottom:auto;height:auto;width:min(calc(47vw * var(--cs,1)),calc(90vh * var(--cs,1) * var(--ar,1.7778)));transform:translate(-50%,-50%)}
+#stage.demo.lay-split #simf{left:50vw;top:0;width:50vw;height:100vh}
+#stage.demo.lay-pip #join,#stage.demo.lay-split #join{left:auto;right:2vw}
+#stage.demo.lay-pip #wake,#stage.demo.lay-split #wake{right:auto;left:2vw;top:auto;bottom:2vw}
+#stage.demo.live #cam{left:auto;right:2vw;top:auto;bottom:2vw;transform:none;height:24vh;width:calc(24vh * var(--ar,1.7778))}
 #stage.swap #paint{inset:auto;right:2vw;bottom:2vw;width:30vw;height:calc(30vw * .5625);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:3}
 #join{position:absolute;left:2vw;top:2vw;z-index:4;background:rgba(247,241,228,.94);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 #join canvas{width:132px;height:132px;image-rendering:pixelated}
@@ -195,7 +203,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 11 demo -->
-<section class="slide" data-stage="demo" data-title="Demo" data-notes="Top: the five phones in a circle (a simulation). Bottom: the live camera. When the real game ends, the circle becomes a row with the real panels. J hides the join code; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
+<section class="slide" data-stage="demo" data-title="Demo" data-notes="Top: the five phones in a circle (a simulation). Bottom: the live camera. When the real game ends, the circle becomes a row with the real panels. J hides the join code; L changes the layout, C the camera shape; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
 </section>
 
 <!-- 12 recording (optional) -->
@@ -345,7 +353,7 @@ canvas.fill{width:100%;height:100%;display:block}
  <div id="endcard"><div class="col"><div class="kick">Pass the line</div><h2>Every phone here is a brush.</h2><p>We made this together a few minutes ago. Let's make the next one with you: open the link, stand in a line, and pass it on.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
-  <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cView">Live painting</button><button id="cRow">Row now</button><button id="cRing">Back to circle</button><button id="cSwap">Swap</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
+  <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cView">Live painting</button><button id="cRow">Row now</button><button id="cRing">Back to circle</button><button id="cSwap">Swap</button><button id="cLay">Layout</button><button id="cShape">Camera shape</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
   <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cEnd">End card</button>
  </div>
 </div>
@@ -384,7 +392,14 @@ $('cRec').onclick=()=>tell({brush:'exportRec'});$('cLoad').onclick=()=>$('cFile'
 // a bundled safety net: media/backup.json (a saved rehearsal) plays with B, and on the ending slide if nothing was painted live
 let backup=null;fetch('media/backup.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ev)backup=j}).catch(()=>{});
 $('ctl').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setTimeout(()=>e.target.blur(),50)});
-const sizes=['small','','large'],camH=['30vh','40vh','52vh'];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si]);$('stage').style.setProperty('--camH',camH[si])};
+const sizes=['small','','large'],camH=['30vh','40vh','52vh'],camS=[.72,.86,1];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si]);$('stage').style.setProperty('--camH',camH[si]);$('stage').style.setProperty('--cs',camS[si])};
+// demo layouts and camera shapes (L and C keys); remembered on this laptop, or set with ?layout=stack|pip|split&cam=wide|square|tall
+const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['wide',1.7778],['square',1],['tall',.5625]];let li=0,shi=0;
+try{li=+(localStorage.getItem('present-lay')||0);shi=+(localStorage.getItem('present-shape')||0)}catch(e){}
+{const q=new URLSearchParams(location.search),a=LAYS.findIndex(l=>l[0]===q.get('layout')),b=SHAPES.findIndex(x=>x[0]===q.get('cam'));if(a>=0)li=a;if(b>=0)shi=b}
+function applyLay(){const st=$('stage');LAYS.forEach(l=>st.classList.remove('lay-'+l[0]));li%=3;shi%=3;st.classList.add('lay-'+LAYS[li][0]);st.style.setProperty('--ar',SHAPES[shi][1]);
+ $('cLay').textContent='Layout: '+LAYS[li][1];$('cShape').textContent='Camera: '+SHAPES[shi][0];try{localStorage.setItem('present-lay',li);localStorage.setItem('present-shape',shi)}catch(e){}}
+$('cLay').onclick=()=>{li++;applyLay()};$('cShape').onclick=()=>{shi++;applyLay()};applyLay();
 // the simulation: when the real game ends, the deck asks the big screen for every phone's panel and the circle becomes the row
 const sim=$('simf'),toSim=m=>{try{sim.contentWindow.postMessage(m,'*')}catch(e){}};let rowSent=false,wasDone=false,panelWait=0;
 function toRow(){if(rowSent)return;rowSent=true;$('join').classList.add('hide');tell({brush:'panels'});panelWait=setTimeout(()=>toSim({sim:'finish'}),1500)}
@@ -408,6 +423,7 @@ function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.tes
  else if(e.key==='k'||e.key==='K'){showSkipped=!showSkipped;$('hint').textContent=(showSkipped?'showing skipped slides · ':'')+'← → slides · K show skipped · O overview · N notes · F full screen';go(cur)}
  else if(e.key==='o'||e.key==='O'||e.key==='Escape'){toggleOver(e.key!=='Escape'||$('over').classList.contains('on')?undefined:false)}
  else if(e.key==='b'||e.key==='B'){if(backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value})}else if(e.key==='t'||e.key==='T')timer()
+ else if(e.key==='l'||e.key==='L'){li++;applyLay()}else if(e.key==='c'||e.key==='C'){shi++;applyLay()}
  else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J')$('join').classList.toggle('hide');
  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1)}
