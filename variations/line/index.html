@@ -216,7 +216,8 @@ document.addEventListener('visibilitychange',()=>{if(isScreen||qs.has('multitab'
 addEventListener('pagehide',()=>{try{ch&&ch.untrack()}catch(_){}});
 function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready})}catch(_){}}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
-function ringOrder(st){lastSt=st;if(locked)return locked.filter(k=>st[k]&&!st[k][0].gone).map((id,i)=>({id,n:i+1,ready:true}));return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1,ready:!!st[id][0].ready}))}
+// during a game the numbers stay fixed: a phone that leaves keeps its place (away), and the line skips it
+function ringOrder(st){lastSt=st;if(locked)return locked.map((id,i)=>({id,n:i+1,ready:true,away:!(st[id]&&!st[id][0].gone)}));return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1,ready:!!st[id][0].ready}))}
 function lockRing(ids){locked=ids&&ids.length?ids.slice():null}
 function swapId(a,b){if(locked){const i=locked.indexOf(a);if(i>=0)locked[i]=b}}
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
@@ -773,12 +774,16 @@ function addOutline(t){const n=ring.length||1,pend=goal.list.length-goal.ai;if((
  for(let k=0;k<40;k++){b.x=Math.round(TW*(.28+Math.random()*.44));b.y=Math.round(TH*(.26+Math.random()*.48));if(goal.list.every((o,i)=>i<goal.ai||o.t!==t||Math.hypot(o.x-b.x,o.y-b.y)>=b.r*4))break}
  goal.list.push(b)}
 // whoever holds the line keeps the outlines honest: every phone in the circle (also one that joined late) has one to ask for
-setInterval(()=>{if(!GAME()||!holding||!roundOn||finished||!goal||!goal.list)return;goal.total=Math.max(goal.total||0,CHAINS*Math.max(3,ring.length));let changed=false;
- for(let t=0;t<ring.length;t++)if(!pendingFor(t)){const n0=goal.list.length;addOutline(t);if(goal.list.length>n0)changed=true}
+setInterval(()=>{if(!GAME()||!holding||!roundOn||finished||!goal||!goal.list)return;let changed=false;
+ // a phone that left: its outlines that are still to do are dropped, so the chain never waits for it
+ for(let k=goal.list.length-1;k>=goal.ai;k--){const b=goal.list[k];if(ring[b.t]&&ring[b.t].away){goal.list.splice(k,1);goal.total=Math.max(goal.k||0,(goal.total||0)-1);changed=true}}
+ if((goal.k||0)>=goal.total&&goal.ai>=goal.list.length){finishGame();return}
+ for(let t=0;t<ring.length;t++)if(!(ring[t]&&ring[t].away)&&!pendingFor(t)){const n0=goal.list.length;addOutline(t);if(goal.list.length>n0)changed=true}
  if(changed){send('goal',goal);onGoal(goal)}},2000);
+function finishGame(){goal=null;send('goalDone',{k:score});edgeFx('in');SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}
 function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;goal.k=(goal.k||0)+1;const ch={shape:a.shape,msg:`${a.shape[0].toUpperCase()+a.shape.slice(1)}! ${goal.k} of ${goal.total}`};send('cheer',ch);celebrate(ch);
  goal.ai++;score=goal.k;
- if(goal.k>=goal.total){goal=null;send('goalDone',{k:score});edgeFx('in');SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons();return}
+ if(goal.k>=goal.total){finishGame();return}
  if(!pendingFor(a.t))addOutline(a.t);if(goal.ai>=goal.list.length)addOutline(Math.random()*(ring.length||1)|0);
  send('goal',goal);onGoal(goal)}
 function tryFill(){if(!GAME()||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a||a.t!==myN-1)return;const gx=a.t*TW+a.x;
@@ -964,7 +969,7 @@ function cross(dir,ok){if(!holding)return;
  if(GAME()&&ring.length<2){cursor.x=(myN-1)*TW+(dir==='R'?TW-14:14);vel.x*=-.4;return}
  if(CATCH&&!ok){const i0=myN-1,t0=dir==='R'?i0+1:i0-1;if(t0>=0&&t0<ring.length){if(!offering){offering={dir,t:performance.now(),to:ring[t0].id,n:t0+1};SND.brush(0);send('offer',{from:me.id,to:ring[t0].id,dir,n:myN});haptic(20)}return}}
  offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
- const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME())t=(t+ring.length)%ring.length;edgeFx(dir==='R'?'outR':'outL');
+ const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME()){t=(t+ring.length)%ring.length;let k=0;while(ring[t]&&ring[t].away&&t!==i&&k++<ring.length)t=(t+(dir==='R'?1:-1)+ring.length)%ring.length;if(t===i)return}edgeFx(dir==='R'?'outR':'outL');
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,next:GAME()?lineNext:undefined,col:GAME()?lineCol:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);passing={p,dir,t:performance.now(),tries:0}}
  haptic([70,30,40,50,25,70,12])
@@ -983,7 +988,7 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.ready])}),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
