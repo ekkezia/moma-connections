@@ -196,6 +196,9 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>{if(['turn','pts','sync','goal','stamp'].includes(ev))window.__heard=Date.now();fn(payload)}));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
  ch.subscribe(s=>{if(s==='SUBSCRIBED'){retrack();if(!isScreen)setTimeout(()=>send('hi',{id:me.id}),300)}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+// a tab in the background (another tab, a locked phone, a laptop left open) stops counting as a phone, unless a game is on
+document.addEventListener('visibilitychange',()=>{if(isScreen)return;if(document.hidden){let on=false;try{on=roundOn&&!finished}catch(_){}if(!on){try{ch&&ch.untrack()}catch(_){}}}else if(!ENDED)retrack()});
+addEventListener('pagehide',()=>{try{ch&&ch.untrack()}catch(_){}});
 function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready})}catch(_){}}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
 function ringOrder(st){lastSt=st;if(locked)return locked.filter(k=>st[k]&&!st[k][0].gone).map((id,i)=>({id,n:i+1,ready:true}));return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1,ready:!!st[id][0].ready}))}

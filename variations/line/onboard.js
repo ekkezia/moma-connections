@@ -50,6 +50,8 @@ let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random(
  lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);window.__lobby=ids;try{window.__onLobby&&window.__onLobby()}catch(_){}if(i>=0){LN=ids.length;LME=i;liveRow=true}});
  lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
 window.__leaveLobby=()=>{try{lch&&lch.untrack&&lch.untrack()}catch(e){}leaveLobby()};
+document.addEventListener('visibilitychange',()=>{if(!lch)return;try{if(document.hidden)lch.untrack();else lch.track({t:meInfo.t})}catch(e){}}); // hidden tabs don't count in the lobby
+addEventListener('pagehide',()=>{try{lch&&lch.untrack()}catch(e){}});
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
 const STEPS=[{k:'wake',say:'One line travels from phone to phone. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp'},{k:'shape',say:'The line carries a shape for a few seconds, then takes yours'},{k:'begin',say:'Tap to join the circle'}];
