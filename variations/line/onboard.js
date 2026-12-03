@@ -50,7 +50,7 @@ let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random(
  lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
-const STEPS=[{k:'wake',say:'What you draw travels. What others draw finds you. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake for a new shape'},{k:'flip',say:'Flip it face down to stamp'},{k:'begin',say:'Shake to begin'}];
+const STEPS=[{k:'wake',say:'What you draw travels. What others draw finds you. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp'},{k:'shape',say:'The line carries a shape for a few seconds, then takes yours'},{k:'begin',say:'Shake to begin'}];
 let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
 const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
 function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
@@ -62,10 +62,8 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
 function begin(){if(done)return;done=true; /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  if(navigator.vibrate)try{navigator.vibrate([40,40,80])}catch(e){}ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function shook(){if(step===0)return;const now=performance.now();if(step===4&&now-stepT>700){begin();return}
- mat++;flash=performance.now();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}try{window.SND&&window.SND.shape(40,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
- if(step===2)go(3)}
-function flipped(){if(step===0||step===4)return;const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}try{window.SND&&window.SND.shape(r*2,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
- if(step===3)go(4)}
+ const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}try{window.SND&&window.SND.shape(r*2,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
+ if(step===2){go(3);setTimeout(()=>{if(step===3)go(4)},5200)}}
 function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%3],col=PAL[mat%5];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
  if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
  else if(kind==='crescent'){c.beginPath();c.arc(0,0,r,0,7);c.arc(r*.42,-r*.12,r*.85,0,7,true);c.fill('evenodd')}
@@ -76,11 +74,9 @@ function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind
 // ---------- sensors (and keys, for a laptop: arrows tilt, space shakes, S spins) ----------
 let lastShake=0,spinCount=0,lastSpin=0;
 function onMotion(e){const now=performance.now(),a=e.acceleration,gg=e.accelerationIncludingGravity||{};const m=a&&a.x!=null?Math.hypot(a.x,a.y,a.z):Math.abs(Math.hypot(gg.x||0,gg.y||0,gg.z||0)-9.81);
- const gz=gg.z;if(gz!=null){if(!upS&&Math.abs(gz)>8)upS=Math.sign(gz);if(upS){const up=gz*upS;if(up<6.5&&!fS&&!fD)fS=now;if(up<-6&&!fD&&fS){fD=true;if(now-fS<900){blockS=now+800;clearTimeout(pend);flipped()}}if(up>7.5){fS=0;fD=false}}}
- if(m>15&&now-lastShake>850&&now>blockS){lastShake=now;clearTimeout(pend);pend=setTimeout(()=>{if(!fS&&performance.now()>blockS)shook()},260)}}
-let upS=0,fS=0,fD=false,blockS=0,pend=0;
+ if(m>15&&now-lastShake>850){lastShake=now;shook()}}
 function onOri(e){if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))}
-function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}else if(e.key==='s'||e.key==='S'||e.key==='f'||e.key==='F'){e.stopPropagation();flipped()}}
+function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}}
 function onKeyUp(e){keys[e.key]=0}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOri);addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
 cv.addEventListener('pointerdown',()=>{if(step===0)wake()});
@@ -116,9 +112,10 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   g.globalAlpha=a;txt('Pass the line',cx,84*s,34*s,{seed:5});txt('What you draw travels.',cx,H-122*s,19*s,{weight:600,seed:660});txt("What others draw finds you.",cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
  else if(step===1){const u=ph,X=cx-70*s+140*s*u;wline([...Array(Math.max(2,Math.round(24*u)+1))].map((_,i)=>{const v=i/24;return[cx-70*s+140*s*v,gy+34*s+Math.sin(v*8)*9*s]}),{seed:10,w:3*s,amp:.9*s});phone(X,gy-6*s,s*.95,Math.cos(u*8)*.4,30);txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
  else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%3],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
- else if(step===3){const c=Math.cos(t*3.2),pX=cx-30*s;g.save();g.translate(pX,gy);g.scale(1,Math.max(.06,Math.abs(c)));phone(0,0,s*1.05,0,30,c<0?'rgba(20,18,16,.35)':undefined);g.restore();
-  wline([[pX-34*s,gy-48*s],[pX,gy-60*s],[pX+34*s,gy-48*s]],{seed:60,w:2.4*s,amp:.8*s});wline([[pX+26*s,gy-54*s],[pX+34*s,gy-48*s],[pX+28*s,gy-40*s]],{seed:61,w:2.4*s,amp:.8*s});
-  if(c<-.3)shape(KINDS[mat%3],cx+48*s,gy+10*s,17*s,PAL[mat%5],62);txt('Flip it face down to stamp',cx,gy+76*s,24*s,{seed:33})}
+ else if(step===3){const T=3.2,u=(t%T)/T,k=Math.floor(t/T),a=KINDS[(mat+k)%3],b=KINDS[(mat+k+1)%3],sx=cx,sy=gy-6*s;
+  shape(u<.85?a:b,sx,sy,22*s,PAL[(mat+(u<.85?k:k+1))%5],62,true);g.strokeStyle=INK;g.globalAlpha=.25;g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();g.globalAlpha=1;
+  if(u<.85){g.strokeStyle=u>.6?PAL[0]:INK;g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+(1-u/.85)*Math.PI*2);g.stroke()}
+  txt('It keeps a shape a few seconds, then takes yours',cx,gy+76*s,19*s,{seed:33})}
  else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
   txt('Later: roll the brush off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});
   const y=H-210*s,p2=(t%1.6)/1.6,sh=p2<.45?Math.sin(p2*50)*6*s:0;phone(cx-128*s+sh,y,s*.85,p2<.45?Math.sin(p2*50)*.2:0,90);if(p2<.45)marks(cx-128*s+sh,y,s*.85,94);txt('Shake to begin',cx+22*s,y,34*s,{seed:72})}
