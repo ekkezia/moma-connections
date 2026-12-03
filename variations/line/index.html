@@ -966,10 +966,10 @@ function circleOfPhones(n,pend,pulse){const tot=n+pend;if(!tot)return;const cx=W
   const nm=o&&nameOf(o.id);if(nm){x.font='600 11px "Fira Sans Condensed",system-ui,sans-serif';x.globalAlpha=.75;x.fillText(nm.slice(0,8),0,ph/2+9)}x.restore()}
  x.restore()}
 function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420);circleOfPhones(n,pend,pulse);{const who=ring.map(o=>label(o.n,o.id)).join('  ·  ');x.save();x.globalAlpha=.75;x.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';x.fillStyle='#141210';x.textAlign='center';x.fillText(who.length>60?who.slice(0,58)+'…':who,W/2,H*.46+120);x.restore()}
- if(isLead()){const L=[['You are the leader',30,800],[`${n} phone${n===1?'':'s'} in the circle`+(pend?` · ${pend} still on the tutorial`:''),17,600]];
+ if(isLead()){const L=[['You are the leader',30,800]];
   if(n<2&&!qs.has('alone'))L.push(['Waiting for other people to join…',17,600,pulse]);else{L.push(['When everyone is in,',19,700]);L.push(['shake your phone to start the game.',19,700]);L.push(['After that, nobody else can join.',15,500,.7])}
   card(x,L,H*.46)}
- else card(x,[[`You are #${myN}`,30,800],[`${n} phone${n===1?'':'s'} in the circle`,17,600],['Waiting for the leader',19,700,pulse],['to start the game.',19,700,pulse]],H*.46)}
+ else card(x,[[`You are #${myN}`,30,800],['Waiting for the leader',19,700,pulse],['to start the game.',19,700,pulse]],H*.46)}
 function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);document.body.classList.toggle('naming',GAME()&&!roundOn&&!finished&&!!myN&&!outside);if(finished&&GAME()){drawCheer(x);return} // the end: nothing but the painting
 if(GAME()&&!roundOn&&myN&&!outside){waitCard();return}
 drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(GAME()&&roundOn)drawCarry(x,W/2-50,Math.max(52,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+52));gameGuide(f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
