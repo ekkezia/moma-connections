@@ -723,15 +723,13 @@ function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&finished&&!roundOn&&performance.now()-(onEnd.t||0)>4000){finished=false;$('take').click();return}
  if(GAME()){if(!holding)return;lineTick();const col=SHAPE_COL[lineShape]||'red',a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
-  if(a&&a.t===myN-1&&Math.hypot(SX-(a.t*TW+a.x),SY-a.y)<a.r*NEAR){
-   if(lineShape===a.shape){emit({k:'stamp',t:myN-1,shape:a.shape,color:col,r:a.r,by:me.id,x:a.t*TW+a.x,y:a.y,rot:0,ch:SND.chordIdx()});fillActive();return}
-   buzzWrong();say(`Wrong shape: this one needs ${an(a.shape)}, the line carries ${an(lineShape)}.`);setTimeout(()=>say(''),2600);return}
-  // any other unfilled outline here, with the wrong shape: refused too, so no outline gets covered
-  const wrongLater=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape!==lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*1.6);
-  if(wrongLater){buzzWrong();say(`Wrong shape: that outline needs ${an(wrongLater.shape)}.`);setTimeout(()=>say(''),2600);return}
-  // a later outline in the chain, stamped early with the right shape: it is kept, and counts when its turn comes
-  const later=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape===lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*NEAR);
-  if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);FX.kept();haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
+  // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
+  const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
+  if(cand){const b=cand.b;
+   if(b.shape!==lineShape){buzzWrong();say(`Wrong shape: this one needs ${an(b.shape)}, the line carries ${an(lineShape)}.`);setTimeout(()=>say(''),2600);return}
+   emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:0,ch:SND.chordIdx()});
+   if(cand.k===goal.ai){fillActive();return}
+   SND.shape(b.r,b.shape,col);FX.kept();haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
   const R=SIZES.medium*(0.7+Math.random()*.6);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
  if(!holding)return;
  if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
@@ -746,7 +744,7 @@ const goalName=sh=>sh==='dots'?'constellation':sh;
 function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...SHAPES].sort(()=>Math.random()-.5),used=[];
  const list=sh.map(shape=>{let opts=[...Array(n).keys()].filter(i=>n<2||shapeOfPhone(i)!==shape);const fresh=opts.filter(i=>!used.includes(i));if(fresh.length)opts=fresh;const t=opts[Math.random()*opts.length|0];used.push(t);
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
- list.forEach((a,i)=>list.slice(0,i).forEach(b=>{if(a.t===b.t&&Math.abs(a.y-b.y)<150)a.y=Math.round(b.y>TH/2?b.y-260:b.y+260)}));list.forEach(a=>{a.y=Math.max(TH*.26,Math.min(TH*.74,a.y))});
+ list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*NEAR*2.1))break;a.x=Math.round(TW*(.3+Math.random()*.4));a.y=Math.round(TH*(.28+Math.random()*.44))}});
  const g={list,ai:0,k:k||0,n};send('goal',g);onGoal(g)}
 function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,700)}}
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
@@ -888,7 +886,7 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
