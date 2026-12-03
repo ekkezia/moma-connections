@@ -144,7 +144,9 @@ const pending=t=>goal.list.find((o,k)=>k>=goal.ai&&o.t===t&&!o.filled); // the o
 function needed(){const all=[...new Set(phones.map((_,i)=>pending(i)).filter(Boolean).map(o=>o.shape))];return{act:active()?active().shape:null,all}}
 function pickNext(cur){const n=needed();if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(s=>s!==cur);return o.length?pick(o):pick(SHAPES.filter(s=>s!==cur))}
 function start(){started=true;phones.forEach(p=>p.buzz=.6);L.shape=pickNext(null);L.next=pickNext(L.shape);L.until=T+LIFE;arrive(0,PH/2,0);note(4,.5,'sine',.1)}
-function arrive(i,y,dir){try{sound&&window.SND&&SND.band&&SND.band.bump(.5)}catch(e){}holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
+function arrive(i,y,dir){try{sound&&window.SND&&SND.band&&SND.band.bump(.5)}catch(e){}
+ try{if(sound&&dir&&window.SND&&SND.band&&SND.band.duet){const f=holder,k=turnK;SND.band.duet('call',f,k);setTimeout(()=>SND.band.duet('answer',i,k+1),140)}}catch(e){} // the pass is a duet: #f's instrument asks, #i's answers (sound.js)
+holder=i;turnK++;const p=phones[i];p.buzz=1;p.arriveT=performance.now();L.x=dir>0?4:dir<0?PW-4:PW/2;L.y=y;L.pts=[[L.x,L.y]];L.h=dir<0?Math.PI:0;L.vx=L.vy=0;L.wp=null;L.exit=0;L.shakeT=2+Math.random()*3;L.willWrong=Math.random()<.3;
  const a=active();if(!a)return;caption(a.t===i?`The line is on #${i+1}'s phone. Its outline needs ${an(a.shape)}; the line carries ${an(L.shape)}.`:`The line is on #${i+1}'s phone, carrying ${an(L.shape)}. #${a.t+1} needs ${an(a.shape)} and asks for it out loud.`,'tilt to draw · shake to stamp · roll the line off an edge to pass it to the next person')}
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
 function rain(shape){for(let i=0;i<8;i++)conf.push({s:shape==='mix'?SHAPES[i%4]:shape,c:pick(COLS),x:Math.random()*PW,y:-20-Math.random()*PH*.6,vy:160+Math.random()*160,vx:(Math.random()-.5)*40,rot:Math.random()*6,vr:(Math.random()-.5)*3,r:6+Math.random()*6})}

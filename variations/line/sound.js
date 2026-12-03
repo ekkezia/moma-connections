@@ -412,9 +412,10 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const REG={bass:['acoustic_bass',38,57,.36,1300],piano:['acoustic_grand_piano',62,84,.3,2800],sax:['tenor_sax',53,74,.3,2500],guitar:['electric_guitar_jazz',52,72,.24,2200],vibes:['vibraphone',70,91,.2,5000],marimba:['marimba',62,84,.24,2800]};
  const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
- function duet(kind){if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind)}finally{bus=null}}
- function duetIn(kind){const S=seat(),role=S.role,bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
-  const ci=(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci);
+ // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
+ function duet(kind,si,ci){if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
+ function duetIn(kind,si,cix){const role=si!=null?ROLES[si%ROLES.length]:seat().role,bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
+  const ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci);
   const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl; // swung eighths
   if(role==='drums'){ // the drummer talks with the drums: brushes, then toms
    if(kind==='call'){brushTap(at(0),.14,{dec:.06});brushTap(at(1),.1,{dec:.05});[95,118,150].forEach((f,i)=>tom(f,at(i+2),.2,-.2+i*.2))}

@@ -33,11 +33,13 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
 
 ## The simulation has sound (`/sim/?v=8` and later)
 
+**Kezia's order of work for sound:** every new sound is tried in `/sim` first (Sound on, or From the welcome), and only then reaches the game. So `/sim` should always be able to play everything `sound.js` does.
+
 - **Sound on** in `/sim` now also plays the game's band from `sound.js`. Before the start, every simulated phone adds its instrument. During the game, only the leader's drums play, and they speed up as the line passes and outlines fill.
 - The parts in `sim/index.html` that connect it, which need to stay working:
   - the `<script>` that sets `window.__me` and `window.__lobby` and loads `../variations/line/sound.js`;
   - `bandSync()`, called from `draw()`, which sets `body.playing` and `body.ended` and how many instruments play;
-  - `SND.band.bump(...)` at the start of `arrive()` (a pass) and `fill()` (an outline filled).
+  - `SND.band.bump(...)` at the start of `arrive()` (a pass) and `fill()` (an outline filled), and in `arrive()` the pass duet: `SND.band.duet('call', from, turnK)`, then `SND.band.duet('answer', to, turnK+1)`.
   - If you rename these functions or change how the game starts, ends or pauses, keep `bandSync()` setting those two body classes.
 - **From the welcome** button (or `?journey`):
   - The simulation starts at the welcome screen. Phones arrive one by one, each goes through the cover and the four tutorial steps, then waits in the circle.
