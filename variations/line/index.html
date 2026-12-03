@@ -617,20 +617,11 @@ const srng=s=>{let a=(s|0)+0x9e3779b9;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Mat
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r,lw=o.lw||LW;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=lw;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
  const seed=o.rot||1;
  switch(o.shape){
-  case 'circle':{ // a stain, not a disc: no outline, a pale halo, colour rubbed in with many small loops, a soft uneven edge
-   const R=srng(o.seed??(o.lw?Math.round(r*977):Math.round(o.x*7+o.y*13+r*31))),p1=R()*6,p2=R()*6,rad=a=>r*.8*(1+.07*Math.sin(3*a+p1)+.05*Math.sin(5*a+p2));
-   const blob=k=>{g.beginPath();for(let a=0;a<=6.3;a+=.2){const d=rad(a)*k;a?g.lineTo(Math.cos(a)*d,Math.sin(a)*d):g.moveTo(d,0)}g.closePath()};
-   g.fillStyle='rgba(250,246,236,.6)';blob(1.12);g.fill();g.globalAlpha=.5;g.fillStyle=c;blob(.93);g.fill();
-   g.strokeStyle=c;g.lineWidth=Math.max(.6,lw*.3);g.globalAlpha=.42;const n=Math.round(Math.min(260,18+r*3.2));
-   for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*rad(a)*.95,q=r*(.07+R()*.13),a0=R()*6.283;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,q,a0,a0+3+R()*3.2);g.stroke()}
-   g.globalAlpha=1;break}
-  case 'triangle':g.lineWidth=lw*.5;g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
-  case 'star':{ // fine ink lines crossing, each a little different, with a small dot of colour where they meet
-   const R=srng(o.seed??(o.lw?Math.round(r*977):Math.round(o.x*7+o.y*13+r*31)));g.strokeStyle=PAL.black;g.lineWidth=lw*.45;
-   for(let i=0;i<4;i++){const a=i*Math.PI/4+(R()-.5)*.22,l1=r*(.8+R()*.4),l2=r*(.8+R()*.4);g.beginPath();g.moveTo(Math.cos(a)*l1,Math.sin(a)*l1);g.lineTo(-Math.cos(a)*l2,-Math.sin(a)*l2);g.stroke()}
-   g.fillStyle=c;g.beginPath();g.arc(0,0,Math.max(1.5,r*.11),0,7);g.fill();break}
+  case 'circle':g.beginPath();g.arc(0,0,r*.85,0,7);g.fill();break;
+  case 'triangle':g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
+  case 'star':g.strokeStyle=c;g.lineWidth=lw;for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
   case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
-  case 'eye':g.lineWidth=lw*.5;g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
+  case 'eye':g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
    g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
   case 'spiral':if(ETCH){g.lineWidth=3.2;for(let pass=0;pass<2;pass++){g.beginPath();const L=Math.round(5+hsh(seed,1,2)*3);for(let t=0;t<=1.001;t+=.012){const th=t*Math.PI*2*L+pass*.7,e=Math.sin(t*Math.PI)*.8+.2,px=(t-.5)*2*r*.95+Math.cos(th)*r*.5*e,py=Math.sin(th)*r*.5*e+(t-.5)*(t-.5)*r*.6*(pass?-1:1);t?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();g.lineWidth=1.6}break}g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
    g.beginPath();g.arc(0,0,Math.max(5,r*.16),0,7);g.fill();break;
@@ -639,7 +630,7 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r,lw=o.lw||LW;g.save();g
  }
  g.restore()}
 // ---- intersect: where two people's shapes overlap, the overlap becomes its own region (a third colour, both outlines kept), like a Venn diagram, instead of one shape painting over the other. ?flat turns it off.
-const INTERSECT=!qs.has('flat'),CLOSED={triangle:1,crescent:1,eye:1};
+const INTERSECT=!qs.has('flat'),CLOSED={circle:1,triangle:1,crescent:1,eye:1};
 function shapeTrace(g,o,second){const r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();
  if(o.shape==='circle')g.arc(0,0,r*.85,0,7);
  else if(o.shape==='triangle'){g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}
@@ -653,7 +644,7 @@ function mixCol(a,b){const A=hexRGB(PAL[a]||PAL.black),B=hexRGB(PAL[b]||PAL.blac
 function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){if(!CLOSED[e.shape])continue;if(!GAME()&&(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color)))continue;
   const dx=o.x-e.x,dy=o.y-e.y,rr=(o.r+e.r)*1.05;if(dx*dx+dy*dy>rr*rr)continue;
   pg.save();shapeClip(pg,e);shapeClip(pg,o);pg.fillStyle=GAME()?(o.color==='black'||e.color==='black'?(o.color==='yellow'||e.color==='yellow'?PAL.red:PAL.yellow):o.color===e.color?(o.color==='red'?PAL.blue:PAL.red):PAL.black):mixCol(o.color,e.color);const q=Math.max(o.r,e.r)*2.2;pg.fillRect((o.x+e.x)/2-q,(o.y+e.y)/2-q,q*2,q*2);
-  pg.lineWidth=LW*.5;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
+  pg.lineWidth=LW;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
  shapesLog.push(o)}
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
@@ -1012,6 +1003,7 @@ function circleOfPhones(n,pend,pulse){const tot=n+pend;if(!tot)return;const cx=W
   x.beginPath();x.roundRect?x.roundRect(-pw/2,-ph/2,pw,ph,5):x.rect(-pw/2,-ph/2,pw,ph);x.fill();x.stroke();x.setLineDash([]);
   x.fillStyle='#141210';x.font='700 12px "Fira Sans Condensed",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(joined?String(i+1):'…',0,4);
   const nm=o&&nameOf(o.id);if(nm){x.font='600 11px "Fira Sans Condensed",system-ui,sans-serif';x.globalAlpha=.75;x.fillText(nm.slice(0,8),0,ph/2+9)}x.restore()}
+ x.fillStyle='#141210';x.globalAlpha=.8;x.font='700 16px "Fira Sans Condensed",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Stand in a circle, in this order',cx,cy+R+ph/2+36);
  x.restore()}
 function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420);circleOfPhones(n,pend,pulse);{const who=ring.map(o=>label(o.n,o.id)).join('  ·  ');x.save();x.globalAlpha=.75;x.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';x.fillStyle='#141210';x.textAlign='center';x.fillText(who.length>60?who.slice(0,58)+'…':who,W/2,H*.46+120);x.restore()}
  if(isLead()){const L=[['You are the leader',30,800]];
