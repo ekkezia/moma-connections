@@ -145,7 +145,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%3],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
- if(liveRow&&LN<2&&step===0){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,122*s);g.restore()}
+
  document.body.classList.toggle('cover',step===0&&!done); // the + (New room) shows only on the cover
  if(step>0)indicator(s,t);guide(s,t);
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
