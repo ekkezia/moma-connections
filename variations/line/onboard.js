@@ -108,9 +108,9 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
  // a soft paper card under each lesson, so the practice line underneath doesn't cross the words
  // (no paper card behind the lessons: the drawings sit straight on the page)
  if(step===0){// overview: ONE line goes round the row of phones, phone to phone, and leaves shapes on the way
-  const NP=Math.max(1,LN),ME=LME,T=16,tt=(Date.now()/1000)%T,top=130*s,bot=H-310*s,SPD=.3,KC={circle:'#d0281c',triangle:'#1d4aa6',eye:'#f3c21f'};
+  const NP=Math.max(1,LN),ME=LME,T=16,tt=(Date.now()/1000)%T,top=130*s,bot=H-360*s,SPD=.3,KC={circle:'#d0281c',triangle:'#1d4aa6',eye:'#f3c21f'};
   const gx=q=>(q*SPD)%NP,gy=q=>.5+.4*(N(q*.55)-.5)*1.8;
-  const fade=tt>T-1.2?(T-tt)/1.2:1,gap=8*s,mw=Math.min(46*s,(W-36*s)/NP-gap),mh=mw*84/46,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-150*s-mh;g.globalAlpha=a*fade;
+  const fade=tt>T-1.2?(T-tt)/1.2:1,gap=8*s,mw=Math.min(46*s,(W-36*s)/NP-gap),mh=mw*84/46,mx0=cx-(NP*mw+(NP-1)*gap)/2,my=H-200*s-mh;g.globalAlpha=a*fade;
   // on my screen: only the stretches that pass through my phone
   {let seg=[],k=0,pX=-1;for(let q=0;q<=tt;q+=.05){const X=gx(q);if(X>=ME&&X<=ME+1&&!(pX>X)){seg.push([(X-ME)*W,top+(bot-top)*gy(q)])}else{if(seg.length>1)wline(seg,{seed:500+k++,w:3.4*s,amp:.8*s});seg=X>=ME&&X<=ME+1?[[(X-ME)*W,top+(bot-top)*gy(q)]]:[]}pX=X}
    if(seg.length>1)wline(seg,{seed:500+k,w:3.4*s,amp:.8*s})}
@@ -119,7 +119,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   // the row of phones, small: the same single line seen from above, going round
   for(let i=0;i<NP;i++){const x=mx0+i*(mw+gap)+mw/2;phone(x,my+mh/2,mw/34,0,600+i*7,i===ME?INK:'rgba(20,18,16,.4)');if(i===ME)txt('you',x,my+mh+14*s,13*s,{weight:600,seed:620})}
   {let Q=[],pX=-1,k=0;for(let q=0;q<=tt;q+=.08){const X=gx(q);if(pX>X){if(Q.length>1)wline(Q,{seed:640+k++,w:1.6*s,amp:.3*s});Q=[]}const c=Math.min(NP-1,Math.floor(X)),f=X-c;Q.push([mx0+c*(mw+gap)+f*mw,my+8*s+(mh-16*s)*gy(q)]);pX=X}if(Q.length>1)wline(Q,{seed:640+k,w:1.6*s,amp:.3*s})}
-  g.globalAlpha=a;if(TITLE.complete&&TITLE.naturalWidth){const tw=Math.min(W-40*s,330*s),th=tw*TITLE.naturalHeight/TITLE.naturalWidth;g.drawImage(TITLE,cx-tw/2,84*s-th/2,tw,th)}else txt('Take the Line',cx,84*s,34*s,{seed:5});txt('One line travels from phone to phone.',cx,H-122*s,19*s,{weight:600,seed:660});txt('Bring each outline the shape it needs.',cx,H-98*s,19*s,{weight:600,seed:661});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
+  g.globalAlpha=a;if(TITLE.complete&&TITLE.naturalWidth){const tw=Math.min(W-40*s,330*s),th=tw*TITLE.naturalHeight/TITLE.naturalWidth;g.drawImage(TITLE,cx-tw/2,84*s-th/2,tw,th)}else txt('Take the Line',cx,84*s,34*s,{seed:5});txt('A painting made by sitting close.',cx,H-154*s,21*s,{weight:700,seed:660});txt('To finish it, you need each other.',cx,H-126*s,15.5*s,{weight:600,seed:661,alpha:.8});txt("The line can't travel unless you do it together.",cx,H-104*s,15.5*s,{weight:600,seed:662,alpha:.8});txt('tap once to try it',cx,H-68*s,17*s,{weight:600,alpha:.45+.35*Math.sin(t*3),seed:70})}
  else if(step===1){// the real movement: the phone stays where it is, flat in the hand, and rocks; the line rolls toward the low side
   const A=Math.sin(t*1.3)*.5,Bt=Math.sin(t*.9)*.35,PS=s*1.7,px=cx,py=gy-14*s,sc=1-Math.abs(A)*.45,sv=1-Math.abs(Bt)*.3;
   const P=q=>[px-Math.cos(q*1.3)*15*PS*sc,py-Math.cos(q*.9)*26*PS*sv]; // where the line is: the integral of the tilt
