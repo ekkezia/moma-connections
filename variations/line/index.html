@@ -162,7 +162,9 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
-const me={id:Math.random().toString(36).slice(2,8),t:Date.now()};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
+// one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
+if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
+const me={id:Math.random().toString(36).slice(2,8),t:Date.now(),gone:false};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
 const SHAPES=['circle','triangle','eye'];
@@ -176,9 +178,9 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
  Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>{if(['turn','pts','sync','goal','stamp'].includes(ev))window.__heard=Date.now();fn(payload)}));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
- ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t,gone:me.gone});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
-function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
+function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -598,6 +600,20 @@ const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
 let lineShape=null,lineT=0,upSign=0,flipStart=0,flipped=false,flipPos=null,pendingShape=0,shakeBlock=0;const hist=[];function posAt(t){for(let i=hist.length-1;i>=0;i--)if(hist[i][0]<=t)return[hist[i][1],hist[i][2]];return hist.length?[hist[0][1],hist[0][2]]:[cursor.x,cursor.y]}
 let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
+
+// ---------- one tab per phone: when a newer tab opens on this phone, it takes this tab's place in the circle (same spot, same number),
+// and if this tab holds the line, the line is handed to it. Then this tab steps aside.
+let replacedBy=null;
+if('BroadcastChannel' in window&&!qs.has('multitab')){const tc=new BroadcastChannel('pass-the-line-tabs'); // ?multitab: several players in one browser, for testing
+ tc.onmessage=e=>{const d=e.data||{};
+  if(d.type==='hello'&&d.id!==me.id&&!replacedBy){replacedBy=d.id;tc.postMessage({type:'handover',to:d.id,t:me.t});me.gone=true;try{ch&&ch.track({screen:false,t:me.t,gone:true})}catch(_){}
+   say('This phone is continuing in a newer tab.');
+   let waited=0;const iv=setInterval(()=>{waited++;const st=ch?ch.presenceState():{};const there=!!st[replacedBy];
+    if(there||waited>90||!holding){if(holding&&there){try{flush(true)}catch(_){}const left=GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined;
+      send('turn',{from:me.id,to:replacedBy,n:turnN+1,ch:SND.chordIdx(),cursor:[cursor.x,cursor.y],shape:GAME()?lineShape:undefined,left,summary});holding=false}
+     clearInterval(iv);if(!holding){try{ch&&ch.untrack()}catch(_){}setTimeout(()=>location.replace(location.pathname+'?retired'),300)}}},700)}
+  if(d.type==='handover'&&d.to===me.id&&d.t<me.t){me.t=d.t;try{ch&&ch.track({screen:false,t:me.t,gone:false})}catch(_){}}};
+ tc.postMessage({type:'hello',id:me.id})}
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
 // keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
 const keys={};addEventListener('keydown',e=>{keys[e.key]=1;if(e.key===' ')shake()});addEventListener('keyup',e=>{keys[e.key]=0});
