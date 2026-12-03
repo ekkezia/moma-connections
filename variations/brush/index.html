@@ -89,7 +89,7 @@ body.embed #fsX{display:none!important}
  <div id="num" aria-label="Your number in the row"></div>
  <div id="shk" aria-hidden="true"><canvas id="shkSw" width="88" height="88"></canvas></div><div id="shkL">Shake</div><div id="shkT"></div>
  <svg id="shkPh" viewBox="0 0 70 64" aria-hidden="true"><g class="gi-j"><rect class="gp" x="24" y="8" width="24" height="46" rx="6" stroke-width="3.5"/></g><path class="gi gblink" d="M16 24 l-7 -4 M14 36 h-9 M16 48 l-7 4 M56 24 l7 -4 M58 36 h9 M56 48 l7 4" stroke-width="3"/></svg>
- <div id="spinHint" aria-hidden="true"><svg viewBox="0 0 44 44"><path class="gi gspiral" d="M22 22 c4 0 5 5 1 6.5 c-6 2 -10 -4 -7 -9 c4 -7 15 -5 16 3 c1.5 10 -10 16 -19 11" stroke-width="3"/><g class="gspin" style="transform-origin:22px 22px"><rect class="gp" x="16" y="12" width="12" height="20" rx="3" stroke-width="3"/></g></svg><span>Spin it flat for a spiral</span></div>
+ <div id="spinHint" aria-hidden="true"><svg viewBox="0 0 44 44"><path class="gi gspiral" d="M22 22 c4 0 5 5 1 6.5 c-6 2 -10 -4 -7 -9 c4 -7 15 -5 16 3 c1.5 10 -10 16 -19 11" stroke-width="3"/><g class="gspin" style="transform-origin:22px 22px"><rect class="gp" x="16" y="12" width="12" height="20" rx="3" stroke-width="3"/></g></svg><span>Spin it flat to swap your shape</span></div>
  <div class="top"><div><b>Pass the brush</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
  <div id="hint">Hold your phone flat.</div>
  <div class="bottom">
@@ -104,7 +104,7 @@ body.embed #fsX{display:none!important}
  <div class="how">
   <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gdraw" d="M20 124 C60 92 70 138 110 106 S168 82 184 112"/><g class="gtilt"><rect class="gp" x="78" y="30" width="44" height="80" rx="9"/><circle cx="100" cy="70" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></g></svg><figcaption><b>Tilt</b><span>lean it flat to draw a line</span></figcaption></figure>
   <figure><svg viewBox="0 0 200 150" aria-hidden="true"><g class="gshake"><rect class="gp" x="70" y="38" width="44" height="80" rx="9"/></g><path class="gi gblink" d="M52 62 l-10 -6 M50 80 h-12 M52 98 l-10 6"/><path class="gi gblink" d="M132 62 l10 -6 M134 80 h12 M132 98 l10 6"/><circle class="gpop" cx="158" cy="42" r="19" fill="#1d4aa6" stroke="#141210" stroke-width="4"/></svg><figcaption><b>Shake</b><span>drop a shape</span></figcaption></figure>
-  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gspiral" d="M100 76 c8 0 10 10 2 13 c-12 4 -20 -8 -14 -18 c8 -14 30 -10 32 6 c3 20 -20 32 -38 22 c-20 -11 -16 -42 8 -46"/><g class="gspin"><rect class="gp" x="88" y="54" width="24" height="44" rx="6"/></g><path d="M164 28 l4 10 l10 2 l-8 6 l2 10 l-8 -6 l-8 6 l2 -10 l-8 -6 l10 -2z" fill="#f3c21f" stroke="#141210" stroke-width="3" stroke-linejoin="round"/></svg><figcaption><b>Spin</b><span>turn it flat for a spiral</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gspiral" d="M100 76 c8 0 10 10 2 13 c-12 4 -20 -8 -14 -18 c8 -14 30 -10 32 6 c3 20 -20 32 -38 22 c-20 -11 -16 -42 8 -46"/><g class="gspin"><rect class="gp" x="88" y="54" width="24" height="44" rx="6"/></g><path d="M164 28 l4 10 l10 2 l-8 6 l2 10 l-8 -6 l-8 6 l2 -10 l-8 -6 l10 -2z" fill="#f3c21f" stroke="#141210" stroke-width="3" stroke-linejoin="round"/></svg><figcaption><b>Spin</b><span>turn it flat to swap your shape for a new one</span></figcaption></figure>
   <figure><svg viewBox="0 0 200 150" aria-hidden="true"><rect class="gp" x="10" y="30" width="80" height="100" rx="10"/><rect class="gp" x="110" y="30" width="80" height="100" rx="10" stroke-dasharray="8 7"/><path class="gi" d="M26 94 C42 70 58 102 78 84"/><circle class="gslide" cx="38" cy="84" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></svg><figcaption><b>Pass it on</b><span>carry it over the edge</span></figcaption></figure>
  </div>
  <button class="go" id="start">Start</button>
@@ -427,7 +427,10 @@ function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillR
  return{s,ox,oy}}
 function ruleText(r){return r?`Shake → a ${r.size} ${r.color} ${r.shape==='dots'?'constellation':r.shape}`:''}
 function swatch(cv,r){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);if(!r)return;stamp(g,{shape:r.shape,color:r.color,r:r.shape==='comet'?20:30,x:r.shape==='comet'?58:44,y:44,rot:0})}
-function localRule(){const p=Object.keys(PAL);return{shape:SHAPES[Math.random()*SHAPES.length|0],color:p[Math.random()*p.length|0],size:['small','medium','large'][Math.random()*3|0],reading:''}}
+const COLS=['red','black','yellow','blue','green'];const matOf=k=>({shape:SHAPES[k%SHAPES.length],color:COLS[k%COLS.length]});
+let myMat=null;const mats={};window.__mat=()=>myMat;
+function matFree(start){const taken=new Set(ring.filter(o=>o.id!==me.id&&mats[o.id]!=null).map(o=>mats[o.id]));for(let i=0;i<40;i++){const k=(start+i)%40;if(!taken.has(k))return k}return start%40}
+function localRule(){if(myMat!=null)return{...matOf(myMat),size:['small','medium','medium','large'][Math.random()*4|0],reading:''};const p=Object.keys(PAL);return{shape:SHAPES[Math.random()*SHAPES.length|0],color:p[Math.random()*p.length|0],size:['small','medium','large'][Math.random()*3|0],reading:''}}
 function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.shape:'circle',color:PAL[r.color]?r.color:'red',size:SIZES[r.size]?r.size:'medium',reading:String(r.reading||'').slice(0,160)}}
 
 // =================== SCREEN VIEW ===================
@@ -526,11 +529,12 @@ function onMotion(e){const now=performance.now();let a=e.acceleration,m;
  const rr=e.rotationRate;if(rr&&rr.alpha!=null&&Math.abs(rr.alpha)>220){spinCount++;if(spinCount>4&&now-lastSpin>1300){lastSpin=now;spinCount=0;spin()}}else spinCount=Math.max(0,spinCount-1)}
 function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
 const TOGETHER=!qs.has('solo');let aim={x:TW/2,y:TH/2};const waiting=()=>TOGETHER&&roundOn&&!holding&&!finished&&myN>0;
-function shake(){if(waiting()){const r=rule||localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}rule=localRule();showRule();return}
- if(!holding)return;if(!taught.shake){taught.shake=true;$('shkPh').style.display='none';setTimeout(()=>showSpinHint(),3000)}const r=rule||localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
+function shake(){if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}rule=localRule();showRule();return}
+ if(!holding)return;if(!taught.shake){taught.shake=true;$('shkPh').style.display='none';setTimeout(()=>showSpinHint(),3000)}const r=localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
  emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,x:cursor.x,y:cursor.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,r.shape);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
-function spin(){if(waiting()){emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:30+Math.random()*25,x:(myN-1)*TW+aim.x,y:aim.y,rot:Math.random()*6});SND.spiral();return}
- if(!holding)return;taught.spin=true;$('spinHint').style.display='none';emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
+function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
+function spin(){if(!(holding||waiting()))return;taught.spin=true;$('spinHint').style.display='none';setMat(matFree(myMat+1));SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
+function spinOld(){if(!holding)return;taught.spin=true;$('spinHint').style.display='none';emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
 function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<90)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
 function move(){
  if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
@@ -600,7 +604,7 @@ let holder=null;const sayInfo=t=>say(clean()?'':t);
 function onTurn(p){finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
-  sayInfo((p.from?'The brush crossed into your panel. ':'You start. ')+'Tilt to draw, shake for a shape, spin for a spiral. Carry it over the right edge to pass it on.')}
+  sayInfo((p.from?'The brush crossed into your panel. ':'You start. ')+'Tilt to draw, shake to stamp your shape, spin to swap it for a new one. Carry it over the right edge to pass it on.')}
  else{holding=false;rule=localRule();const h=ring.find(o=>o.id===p.to);sayInfo(h?`#${h.n} has the brush.`:'Someone else has the brush.')}
  updateButtons()}
 const CATCH=qs.has('catch');let offering=null,incoming=null;
@@ -626,7 +630,7 @@ let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1; /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function onRing(st){ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
@@ -638,7 +642,8 @@ $('start').onclick=async()=>{SND.unlock();myGround=defaultGround();$('err').text
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
- join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,rule:p=>{if(p.for===me.id&&holding){rule=cleanRule(p);showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
+ join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
+  rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
   done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};if(navigator.vibrate)try{navigator.vibrate([20,60,20])}catch(e){}if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
   clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
