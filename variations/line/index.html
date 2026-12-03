@@ -200,7 +200,7 @@ try{window.__muted=localStorage.getItem('line-sound')==='0'}catch(_){}
 var roomSpd=0,roomNext=null; // the leader's settings, shared with every phone
 window.nextOn0=()=>{try{return localStorage.getItem('line-next')!=='0'}catch(_){return true}};window.nextOn=()=>roomNext==null?window.nextOn0():roomNext; // show the next shape in the strip (setting)
 window.lineSpeed=()=>{if(roomSpd)return roomSpd;let v=1.5;try{const k=parseFloat(localStorage.getItem('line-speed'));if(k>0)v=k}catch(_){}return v}; // how fast the line rolls: 1 = the old speed; the default is 1.5
-const lineSpeed=window.lineSpeed;
+const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.3+.7*Math.min(1,(performance.now()-g0)/90000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
 const BASE=qs.get('room')||'miro',GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
 
 // iPhones can't lock rotation from a web page: if the phone turns to landscape, the page turns back the other way, so it stays portrait on the phone (tilt is read from the phone itself, so it still works)
@@ -686,7 +686,7 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  if(!waiting()&&wsid){wflush(true);wsid=null;wv.x=wv.y=0}
  if(waiting()){let ax=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ay=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(ax)<.08)ax=0;if(Math.abs(ay)<.08)ay=0;if(performance.now()<muteTilt){ax=0;ay=0}
   // while the brush is elsewhere you still own a line: it lives in your own panel, and your shape marks where it is
-  const WS=lineSpeed();wv.x=(wv.x+ax*.55*WS)*.9;wv.y=(wv.y+ay*.55*WS)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5*WS){wv.x*=5*WS/wsp;wv.y*=5*WS/wsp;wsp=5*WS}
+  const WS=lineSpeed()*ramp();wv.x=(wv.x+ax*.55*WS)*.9;wv.y=(wv.y+ay*.55*WS)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5*WS){wv.x*=5*WS/wsp;wv.y*=5*WS/wsp;wsp=5*WS}
   aim.x=Math.max(12,Math.min(TW-12,aim.x+wv.x));aim.y=Math.max(12,Math.min(TH-12,aim.y+wv.y));
   const gx=Math.round((myN-1)*TW+aim.x),gy=Math.round(aim.y);
   if(wsp>.35&&inkNow()){if(!wsid){wsid=me.id+'~'+(sidN++);lastPt[wsid]=[gx,gy];wbuf.push([gx,gy])}drawPts(wsid,[[gx,gy]],4);wbuf.push([gx,gy]);wstill=0}
@@ -697,7 +697,7 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
  if(now<muteTilt){tx=0;ty=0}
  const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
- const SPD=lineSpeed();vel.x=(vel.x+tx*.55*SPD)*.9;vel.y=(vel.y+ty*.55*SPD)*.9;const sp=Math.hypot(vel.x,vel.y),max=5*SPD;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
+ const SPD=lineSpeed()*ramp();vel.x=(vel.x+tx*.55*SPD)*.9;vel.y=(vel.y+ty*.55*SPD)*.9;const sp=Math.hypot(vel.x,vel.y),max=5*SPD;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
  const x0=(myN-1)*TW,V=vis&&clean()?vis:{x0,x1:x0+TW,y0:0,y1:TH};let nx=cursor.x+vel.x;const ny=Math.max(V.y0+12,Math.min(V.y1-12,cursor.y+vel.y));
  if(nx>=V.x1){cursor.x=V.x1;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
  if(nx<=V.x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=V.x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=V.x0+8;vel.x*=-.3}
@@ -886,7 +886,7 @@ let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 // no camera: one paper ground, the same for everyone
 async function useCamera(){myGround={...defaultGround(),real:true};sendGround()}
-$('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
+$('sens').oninput=()=>{SHK=19-(+$('sens').value)*1.6};
 function sendPanel(){if(!myN)return;for(const sc of [1,.5,.35]){const c=document.createElement('canvas');c.width=Math.round(TW*sc);c.height=Math.round(TH*sc);c.getContext('2d').drawImage(paint,(myN-1)*TW,0,TW,TH,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<180000){send('panel',{t:myN-1,img:url});return}}}
 let outside=false;
 function markOutside(){myN=0;if(!outside){outside=true;roundOn=false;holding=false;clearInterval(autoGo);say('A painting is in progress · you can join the next one')}}
@@ -903,7 +903,7 @@ $('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',
 $('start').onclick=async()=>{SND.unlock();autoStart();
  // fullscreen on phones that allow it (Android Chrome); iPhone Safari can't, so there the page asks to be added to the Home Screen
  if(!isScreen){try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen); /* never from inside a frame (the full-interface simulation) */if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
-myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
+myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
  try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}

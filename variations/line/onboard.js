@@ -68,10 +68,19 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
 function begin(){if(done)return;done=true;document.body.classList.remove('cover'); /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function nav(d){const st0=step;go(step+d);if(done||step===st0)return;pg.save();pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,paper.width,paper.height);pg.restore();brush.x=d>0?16:W-16;brush.vx=d*2.5;brush.vy=0;move.w=undefined} /* a new slide is a new screen: empty paper, and the line comes in from the side it left by, as if from the next phone */
-function shook(){if(step===0)return;
+// each slide is a small challenge; "next" opens only when it is done (Skip tutorial is always there)
+const ok={},KSEQ=['circle','triangle','eye','triangle','star','triangle'];let note=null;
+const target=()=>step===1?{x:W*.72,y:H*.68,r:26,kind:'ring',say:'Bring the line here'}:step===2?{x:W*.3,y:H*.66,r:30,kind:'circle',say:'Bring the line here, then shake'}:step===3?{x:W*.68,y:H*.64,r:32,kind:'triangle',say:'Wait for the triangle, then stamp it here'}:null;
+if(/[?&]debug/.test(location.search))window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:target(),kind:cur().kind,done});
+function passed(){ok[step]=true;flash=performance.now();(window.__haptic||(()=>{}))([30,40,60])}
+function shook(){if(step===0)return;const tg=target();
+ if(tg&&!ok[step]&&step>1){const q=cur(),near=Math.hypot(brush.x-tg.x,brush.y-tg.y)<tg.r+22;
+  if(!near){note={t:performance.now(),s:'Move the line onto the outline first'};(window.__haptic||(()=>{}))(120);return}
+  if(q.kind!==tg.kind){note={t:performance.now(),s:'Wrong shape: wait for the '+tg.kind};(window.__haptic||(()=>{}))(120);return}
+  stamp(tg.x,tg.y,tg.r);passed();try{window.SND&&window.SND.shape(tg.r*2,q.kind,q.col)}catch(e){}return}
  const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,cur().kind,cur().col)}catch(e){}
- if(step===2){go(3);setTimeout(()=>{if(step===3)go(4)},5200)}}
-const CT=3200,CCOL=['red','yellow','blue'],curK=()=>step===3?Math.floor((performance.now()-stepT)/CT):0,cur=()=>{const k=curK();return{kind:KINDS[k%4],col:CCOL[k%3],left:step===3?1-((performance.now()-stepT)%CT)/CT:1}};
+}
+const CT=3200,CCOL=['red','yellow','blue'],curK=()=>step===3?Math.floor((performance.now()-stepT)/CT):0,cur=()=>{const k=curK();return{kind:step===3?KSEQ[k%6]:KINDS[0],col:CCOL[k%3],left:step===3?1-((performance.now()-stepT)%CT)/CT:1}};
 function gshape(c,kind,col,x,y,r,rot){if(window.stamp){window.stamp(c,{shape:kind,color:col,x,y,r,rot:rot||0,lw:3});return true}return false} /* the game's own shapes: flat circle, thin-edged triangle, black star, eye */
 function stamp(x,y,r){{const c0=pg,q=cur();c0.save();c0.setTransform(D,0,0,D,0,0);const ok=gshape(c0,q.kind,q.col,x,y,r,(Math.random()-.5)*.9);c0.restore();if(ok)return}const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%4],col=PAL[mat%3];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
  if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
@@ -83,7 +92,7 @@ function stamp(x,y,r){{const c0=pg,q=cur();c0.save();c0.setTransform(D,0,0,D,0,0
 // ---------- sensors (and keys, for a laptop: arrows tilt, space shakes, S spins) ----------
 let lastShake=0,spinCount=0,lastSpin=0;
 function onMotion(e){const now=performance.now(),a=e.acceleration,gg=e.accelerationIncludingGravity||{};const m=a&&a.x!=null?Math.hypot(a.x,a.y,a.z):Math.abs(Math.hypot(gg.x||0,gg.y||0,gg.z||0)-9.81);
- if(m>15&&now-lastShake>850){lastShake=now;shook()}}
+ if(m>11&&now-lastShake>700){lastShake=now;shook()}}
 function onOri(e){if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))}
 window.__obTilt=(x,y)=>{tilt.x=x;tilt.y=y};
 function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}}
@@ -92,7 +101,7 @@ addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',o
 let tapFx=null;
 // a tap (click, so iPhones accept it for the motion permission): the right third goes on, the left third goes back, the middle does nothing
 cv.addEventListener('click',e=>{if(step===0){wake();return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
- if(lx<W*.3){if(step>1){tapFx={side:-1,t:performance.now()};nav(-1)}else tapFx={side:-1,t:performance.now(),no:1}}else if(lx>W*.7){tapFx={side:1,t:performance.now()};nav(1)}});
+ if(lx<W*.3){if(step>1){tapFx={side:-1,t:performance.now()};nav(-1)}else tapFx={side:-1,t:performance.now(),no:1}}else if(lx>W*.7){if(ok[step]||step===4){tapFx={side:1,t:performance.now()};nav(1)}else{tapFx={side:1,t:performance.now(),no:1};note={t:performance.now(),s:'Try it first'}}}});
 next.onclick=()=>{if(step===0)wake();else go(step+1)};
 skip.onclick=()=>{try{window.SND&&window.SND.unlock()}catch(e){}begin()};
 ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('reload');if(r)r.click();else location.reload()};
@@ -104,9 +113,9 @@ function move(){if(step===0)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:
  if(sp>.35){const len=Math.hypot(nx-brush.x,ny-brush.y),TH=window.thickVal?window.thickVal():2.8,pen=window.penName?window.penName():'pen',kk=Math.max(0,1-len/4.6),tw=(.2+1.4*kk*kk)*TH;move.w=(move.w??TH*.4)+(tw-(move.w??TH*.4))*.16;
   pg.save();pg.setTransform(D,0,0,D,0,0);pg.globalCompositeOperation='destination-over'; /* always under the shapes, as in the game */pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=pen==='pen'?move.w:pen==='fine'?1.6:TH;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=Math.hypot(nx-brush.x,ny-brush.y)}
  {const e=nx>W-30&&tx>.1?1:nx<30&&tx<-.1?-1:0,now=performance.now(); /* near the side and still leaning that way: the little bounce off the edge must not reset the count */ /* roll the line off a side, like in the game: right = next (or join), left = back */
-  if(e&&e===move.e){if(now-move.t>200&&now-stepT>900&&(e>0||step>1)){tapFx={side:e,t:now};move.e=0;nav(e);if(done||step!==0)return}}else{move.e=e;move.t=now}}
+  if(e&&e===move.e){if(now-move.t>200&&now-stepT>900&&(e>0?(ok[step]||step===4):step>1)){tapFx={side:e,t:now};move.e=0;nav(e);if(done||step!==0)return}}else{move.e=e;move.t=now}}
  if(nx===14||nx===W-14)brush.vx*=-.3;if(ny===110||ny===H-150)brush.vy*=-.3;brush.x=nx;brush.y=ny;
- if(step===1&&drawn>Math.min(W,H)*.9)go(2)}
+ if(step===1&&!ok[1]){const tg=target();if(Math.hypot(brush.x-tg.x,brush.y-tg.y)<tg.r)passed()}}
 function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getComputedStyle(ob).paddingTop)||0)+58*s,gap=34*s;
  wline([[cx-gap*1.5,y],[cx+gap*1.5,y]],{seed:400,w:1.6*s,amp:.8*s,col:'rgba(20,18,16,.35)'});
  for(let i=1;i<=n;i++){const x=cx+(i-2.5)*gap,r=(i===cur?8:5.5)*s;g.beginPath();g.arc(x+jit(410+i,.5),y+jit(420+i,.5),r,0,7);g.fillStyle=i<cur?INK:'#f1e8d6';g.fill();g.lineWidth=2*s;g.strokeStyle=INK;g.stroke();
@@ -149,6 +158,10 @@ let raf=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000;BO=reduce?0:Math.floor(t*9);if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
  move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#f3f0e8');G.addColorStop(.5,'#f0ede5');G.addColorStop(1,'#ebe9e2');g.fillStyle=G;g.fillRect(0,0,W,H);
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
+ {const tg=step>0&&target();if(tg){const lab=(str,y,col,wt)=>{g.save();g.font=`${wt||600} ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=col||INK;g.globalAlpha=.85;const tw=g.measureText(str).width,lx=Math.max(tw/2+10,Math.min(W-tw/2-10,tg.x));g.fillText(str,lx,y);g.restore()};
+   if(!ok[step]){g.save();g.translate(tg.x,tg.y);g.strokeStyle=INK;g.globalAlpha=.55+.2*Math.sin(t*4);g.lineWidth=2.2;g.setLineDash([6,6]);g.beginPath();if(tg.kind==='triangle'){const r=tg.r;g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}else g.arc(0,0,tg.kind==='circle'?tg.r*.85:tg.r,0,7);g.stroke();g.restore();
+    const nt=note&&performance.now()-note.t<2600?note.s:null;lab(nt||tg.say,tg.y+tg.r+22*s,nt?'#c8372d':INK,nt?700:600)}
+   else{if(step===1){g.save();g.strokeStyle='#2e8b4a';g.lineWidth=3;g.beginPath();g.arc(tg.x,tg.y,tg.r,0,7);g.stroke();g.restore()}lab('Done! Now roll the line off the right side \u203a',tg.y+tg.r+22*s,'#2e8b4a',700)}}}
  if(step>0){// the brush, wearing your shape
   {const q=cur(),r=15+Math.sin(performance.now()/200)*1.5+(performance.now()-flash<400?4:0);if(!gshape(g,q.kind,q.col,brush.x,brush.y,r))shape(q.kind,brush.x,brush.y,r,PAL[0],300,true);
    g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4;g.beginPath();g.arc(brush.x,brush.y,r+8,0,7);g.stroke();if(step===3){g.strokeStyle=q.left<.3?PAL[0]:'rgba(20,18,16,.7)';g.beginPath();g.arc(brush.x,brush.y,r+8,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke()}}}
@@ -159,8 +172,8 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
  if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;
   if(f>0){g.save();const L=tapFx.side<0,gr=g.createLinearGradient(L?0:W,0,L?W*.3:W*.7,0);const tc=L?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${.42*f})`);gr.addColorStop(1,`rgba(${tc},0)`); /* back: sky blue, next: green (not red, which reads as 'wrong') */g.fillStyle=gr;g.fillRect(L?0:W*.7,0,W*.3,H);g.restore()}
-  const side=(d,label,on)=>{if(!on)return;const join=d>0&&step===4,pul=join?1+.08*Math.sin(performance.now()/260):1,big=(f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1)*pul,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=join?1:.5+(big-1)*2;g.fillStyle=join?'#2e8b4a':INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round((join?44:30)*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-(join?20:16)*s);g.font=`${join?800:600} ${Math.round((join?20:13)*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+(join?16:12)*s);g.restore()};
-  side(-1,'back',step>1);side(1,step===4?'join':'next',true)}
+  const side=(d,label,on)=>{if(!on)return;const join=d>0&&(step===4||!!ok[step]),pul=join?1+.08*Math.sin(performance.now()/260):1,big=(f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1)*pul,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=join?1:.5+(big-1)*2;g.fillStyle=join?'#2e8b4a':INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round((join?44:30)*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-(join?20:16)*s);g.font=`${join?800:600} ${Math.round((join?20:13)*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+(join?16:12)*s);g.restore()};
+  side(-1,'back',step>1);side(1,step===4?'join':'next',step===4||!!ok[step])}
 }
 size();announce();addEventListener('resize',size);frame();
 })();
