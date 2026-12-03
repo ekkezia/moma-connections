@@ -545,7 +545,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ const h={sync:p=>{holder=p.holder;if(p.goal){goal=p.goal}},cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  function recStart(){rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
@@ -585,7 +585,7 @@ if(isScreen){document.body.classList.add('screen');
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`pass-the-brush-${room}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
  $('saveB').onclick=savePNG;$('recB').onclick=()=>exportRec();
  $('live').onchange=()=>{shown=$('live').checked||state==='finished'};
- try{if(localStorage.getItem('brush-live')==='0'){$('live').checked=false;shown=false}}catch(e){}$('live').addEventListener('change',()=>{try{localStorage.setItem('brush-live',$('live').checked?'1':'0')}catch(e){}});
+ try{if(localStorage.getItem('line-live')==='0'){$('live').checked=false;shown=false}}catch(e){}$('live').addEventListener('change',()=>{try{localStorage.setItem('line-live',$('live').checked?'1':'0')}catch(e){}});
  function setFull(on){document.body.classList.toggle('scrfull',on);try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
  $('fsB').onclick=()=>setFull(true);$('fsX').onclick=()=>setFull(false);cv.ondblclick=()=>setFull(!document.body.classList.contains('scrfull'));
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('scrfull')});if(qs.has('full'))document.body.classList.add('scrfull');
@@ -799,13 +799,13 @@ $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(tr
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
 if(qs.has('debug'))window.__dbg={goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setInterval(()=>{tries++;if(roundOn||tries>40){clearInterval(autoGo);return}
- if(GAME()&&myN===1&&tries>=2){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
+ if(GAME()&&myN===1&&tries>=3&&!roundOn){clearInterval(autoGo);$('take').click()}else if(GAME()&&myN>1&&!roundOn)sayInfo('Waiting for the first phone to shake…')},700)}
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
@@ -824,7 +824,7 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
   rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
-  goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
+  sync:p=>{if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
   done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};if(navigator.vibrate)try{navigator.vibrate([20,60,20])}catch(e){}if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
   clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
