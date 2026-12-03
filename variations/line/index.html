@@ -852,7 +852,7 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
   // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
   const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
   if(cand){const b=cand.b;
-   if(b.shape!==lineShape){buzzWrong();say(`Wrong shape: this one needs ${an(b.shape)}, the line carries ${an(lineShape)}.`);setTimeout(()=>say(''),2600);return}
+   if(b.shape!==lineShape){buzzWrong();wrongB=b;wrongT=performance.now();return} // the explanation shows next to the outline, only after a mistake
    lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:0,ch:SND.chordIdx()});
    if(cand.k===goal.ai){fillActive();return}
    b.saved=true;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);SND.shape(b.r,b.shape,col);haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
@@ -878,13 +878,14 @@ function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);con
 let arriveT=0;
 function edgeFx(c){if(c==='in')arriveT=performance.now();const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
-let askKey=null;
+let askKey=null,wrongB=null,wrongT=0;
 function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)return;let a=goal.list[goal.ai];if(!a)return;
  // every phone is told what its own outlines need (the next in the chain first); the others have to find out by talking
  if(a.t!==myN-1){const mine=goal.list.find((b,k)=>k>goal.ai&&b.t===myN-1&&!b.saved);if(mine)a=mine}
+ const oops=holding&&wrongB&&performance.now()-wrongT<3500&&goal.list.includes(wrongB);if(oops)a=wrongB;
  if(a.t!==myN-1)return;let l1,l2=null;
  if(!holding){const h=ring.find(o=>o.id===holder),key=a.t+':'+a.x+':'+a.y;if(!askKey)askKey=key;l1=`Your phone needs ${an(a.shape)}`;l2=askKey!==key?null:h&&nameOf(h.id)?`Ask ${nameOf(h.id)} (#${h.n}) for the line, carrying ${an(a.shape)}!`:`Ask for the line, carrying ${an(a.shape)}!`}
- else if(lineShape!==a.shape){l1=`This needs ${an(a.shape)}`;l2=`the line carries ${an(lineShape)}`}else{l1=`Shake here to stamp ${an(a.shape)}`}
+ else if(lineShape!==a.shape){if(!oops)return;l1=`This needs ${an(a.shape)}`;l2=`the line carries ${an(lineShape)}`}else{l1=`Shake here to stamp ${an(a.shape)}`}
  // the words sit right next to the outline they are about, with a little arrow pointing at it
  const sx=f.ox+a.x*f.s,sy=f.oy+a.y*f.s,rr=a.r*f.s,above=sy-rr>200,dir=above?-1:1,py=sy+dir*(rr+(l2?78:52)),tip=sy+dir*(rr+10),t=performance.now()/1000,bob=Math.sin(t*4)*3;
  const px=Math.max(110,Math.min(W-110,sx));pill(x,l1,px,py-(l2?17:0),'center');if(l2)pill(x,l2,px,py+17,'center');
