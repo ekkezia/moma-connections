@@ -1,7 +1,7 @@
 // Onboarding for phones: you learn each gesture by doing it, on a practice paper, then shake to begin on a fresh canvas.
 // Self-contained: it only needs the page's Start button (#start) and, for sound, window.SND.unlock().
 (()=>{
-const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('classic'))return;
+const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('classic')||qs.has('retired'))return;
 const sheet=document.getElementById('sheet'),startBtn=document.getElementById('start');if(!sheet||!startBtn)return;
 // ---------- elements ----------
 const css=document.createElement('style');css.textContent=`

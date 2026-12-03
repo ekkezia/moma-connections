@@ -162,7 +162,9 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const isScreen=qs.has('screen');if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
-const me={id:Math.random().toString(36).slice(2,8),t:Date.now()};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
+// one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
+if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
+const me={id:Math.random().toString(36).slice(2,8),t:Date.now(),gone:false};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
 const SHAPES=['circle','triangle','eye'];
@@ -176,9 +178,9 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
  Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>{if(['turn','pts','sync','goal','stamp'].includes(ev))window.__heard=Date.now();fn(payload)}));
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
- ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+ ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({screen:isScreen,t:me.t,gone:me.gone});if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
-function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
+function ringOrder(st){return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1}))}
 function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -545,7 +547,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={sync:p=>{holder=p.holder;if(p.goal){goal=p.goal}},cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{holder=p.holder;if(p.goal){goal=p.goal}},cheer:()=>{try{SND.right()}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();onDone()},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  function recStart(){rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
@@ -598,6 +600,20 @@ const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
 let lineShape=null,lineT=0,upSign=0,flipStart=0,flipped=false,flipPos=null,pendingShape=0,shakeBlock=0;const hist=[];function posAt(t){for(let i=hist.length-1;i>=0;i--)if(hist[i][0]<=t)return[hist[i][1],hist[i][2]];return hist.length?[hist[0][1],hist[0][2]]:[cursor.x,cursor.y]}
 let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
+
+// ---------- one tab per phone: when a newer tab opens on this phone, it takes this tab's place in the circle (same spot, same number),
+// and if this tab holds the line, the line is handed to it. Then this tab steps aside.
+let replacedBy=null;
+if('BroadcastChannel' in window&&!qs.has('multitab')){const tc=new BroadcastChannel('pass-the-line-tabs'); // ?multitab: several players in one browser, for testing
+ tc.onmessage=e=>{const d=e.data||{};
+  if(d.type==='hello'&&d.id!==me.id&&!replacedBy){replacedBy=d.id;tc.postMessage({type:'handover',to:d.id,t:me.t});me.gone=true;try{ch&&ch.track({screen:false,t:me.t,gone:true})}catch(_){}
+   say('This phone is continuing in a newer tab.');
+   let waited=0;const iv=setInterval(()=>{waited++;const st=ch?ch.presenceState():{};const there=!!st[replacedBy];
+    if(there||waited>90||!holding){if(holding&&there){try{flush(true)}catch(_){}const left=GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined;
+      send('turn',{from:me.id,to:replacedBy,n:turnN+1,ch:SND.chordIdx(),cursor:[cursor.x,cursor.y],shape:GAME()?lineShape:undefined,left,summary});holding=false}
+     clearInterval(iv);if(!holding){try{ch&&ch.untrack()}catch(_){}setTimeout(()=>location.replace(location.pathname+'?retired'),300)}}},700)}
+  if(d.type==='handover'&&d.to===me.id&&d.t<me.t){me.t=d.t;try{ch&&ch.track({screen:false,t:me.t,gone:false})}catch(_){}}};
+ tc.postMessage({type:'hello',id:me.id})}
 addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
 // keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
 const keys={};addEventListener('keydown',e=>{keys[e.key]=1;if(e.key===' ')shake()});addEventListener('keyup',e=>{keys[e.key]=0});
@@ -819,7 +835,8 @@ let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
 async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
-function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+function sendPanel(){if(!myN)return;for(const sc of [1,.5,.35]){const c=document.createElement('canvas');c.width=Math.round(TW*sc);c.height=Math.round(TH*sc);c.getContext('2d').drawImage(paint,(myN-1)*TW,0,TW,TH,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<180000){send('panel',{t:myN-1,img:url});return}}}
+function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);if(roundOn&&nn>(onRing.n||0))setTimeout(sendPanel,700+Math.random()*900);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
