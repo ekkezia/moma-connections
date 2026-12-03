@@ -249,14 +249,14 @@ canvas.fill{width:100%;height:100%;display:block}
 (()=>{
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const room=(qs.get('room')||'moma').replace(/[^\w-]/g,'')||'moma';
-const joinURL=new URL('../b/?room='+room+(qs.has('catch')?'&catch':''),location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
+const etch=qs.has('etch')?'&etch':'';const joinURL=new URL('../b/?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
 const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
 // ---------- QR ----------
 function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),s=4,m=2;cv.width=cv.height=(n+m*2)*s;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*s,(r+m)*s,s,s)}
 drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=shortJoin;
 // ---------- the live painting: loaded once, kept alive ----------
-const paint=$('paint');paint.src='../variations/brush/?screen&embed&room='+room;
+const paint=$('paint');paint.src='../variations/brush/?screen&embed&room='+room+etch;
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
 let lastState={},endT=0;addEventListener('message',e=>{const d=e.data||{};if(d.brushState){lastState=d.brushState;if(endT&&performance.now()-endT>2500&&!d.brushState.replaying)$('endcard').classList.add('on');$('phones').textContent=`room "${room}" · ${d.brushState.phones} phone${d.brushState.phones===1?'':'s'} here`}if(d.brushKey)key({key:d.brushKey,preventDefault(){}})});
 paint.addEventListener('load',()=>{try{paint.contentWindow.addEventListener('pointerdown',()=>$('wake').remove(),{once:true})}catch(e){}});

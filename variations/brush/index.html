@@ -382,7 +382,22 @@ const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;cons
 function clearPaint(){pg.clearRect(0,0,WW,WH)}
 clearPaint();
 const lastPt={};
-function drawPts(sid,pts,w){if(!pts.length)return;pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
+// ---- ?etch : a Miró-like line (drypoint + aquatint) instead of the clean digital one.
+// Everything is a pure function of the point coordinates, so every phone and the big screen draw the same grain.
+const ETCH=qs.has('etch');
+const hsh=(a,b,c)=>{let h=Math.imul(Math.floor(a*4)|0,374761393)+Math.imul(Math.floor(b*4)|0,668265263)+Math.imul(c|0,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
+function vn(x,y,k){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=hsh(xi,yi,k),b=hsh(xi+1,yi,k),c=hsh(xi,yi+1,k),d=hsh(xi+1,yi+1,k);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const wob=(x,y)=>[(vn(x/26,y/26,1)-.5)*9+(vn(x/7,y/7,6)-.5)*2.2,(vn(x/26,y/26,2)-.5)*9+(vn(x/7,y/7,7)-.5)*2.2]; // slow hand wobble: a smooth displacement field, so the line stays continuous
+function speckle(g,cx,cy,rad,n,seed,rmin,rmax){g.globalCompositeOperation='destination-out';for(let i=0;i<n;i++){const a=hsh(cx,cy,seed+i*3)*6.283,d=Math.sqrt(hsh(cx,cy,seed+i*3+1))*rad;g.globalAlpha=.5+hsh(cx,cy,seed+i*3+2)*.5;g.beginPath();g.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rmin+hsh(cy,cx,seed+i)*(rmax-rmin),0,7);g.fill()}g.globalCompositeOperation='source-over';g.globalAlpha=1}
+function etchSeg(a,b){const[ax,ay]=wob(a[0],a[1]),[bx,by]=wob(b[0],b[1]),x0=a[0]+ax,y0=a[1]+ay,x1=b[0]+bx,y1=b[1]+by,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,len=Math.hypot(x1-x0,y1-y0);
+ const nv=vn(mx/42,my/42,3),w=1.5+nv*nv*4.6+Math.max(0,2.5-len)*.5; // the line breathes; slow = ink pools
+ pg.lineCap='round';pg.lineJoin='round';pg.strokeStyle='#17130f';pg.globalAlpha=.82+vn(mx/70,my/70,4)*.18;pg.lineWidth=w;pg.beginPath();pg.moveTo(x0,y0);pg.lineTo(x1,y1);pg.stroke();
+ if(vn(mx/40,my/40,5)>.45){pg.globalAlpha=.5;pg.lineWidth=1;pg.beginPath();pg.moveTo(x0+2.6,y0-1.8);pg.lineTo(x1+2.6,y1-1.8);pg.stroke()} // drypoint burr: a faint second line
+ pg.globalAlpha=1;
+ const n=Math.ceil(len*.5)+1;for(let i=0;i<n;i++){const t=(i+.5)/n,px=x0+(x1-x0)*t,py=y0+(y1-y0)*t;if(hsh(px,py,7)<.42)speckle(pg,px,py,w*.6,1,20,.6,1.7)} // dry-ink grain: flecks of paper showing through
+ if(hsh(mx,my,11)<.16){pg.fillStyle='#17130f';pg.globalAlpha=.55;const q=w+2+hsh(mx,my,12)*7,a=hsh(mx,my,13)*6.283;pg.beginPath();pg.arc(mx+Math.cos(a)*q,my+Math.sin(a)*q,.7+hsh(mx,my,14)*1.1,0,7);pg.fill();pg.globalAlpha=1} // aquatint: stray ink dots
+}
+function drawPts(sid,pts,w){if(!pts.length)return;if(ETCH){let q=lastPt[sid]||pts[0];pts.forEach(p=>{etchSeg(q,p);q=p});lastPt[sid]=pts[pts.length-1];return}pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
  const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
 function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=4;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
  const seed=o.rot||1;
@@ -393,7 +408,7 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o
   case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
   case 'eye':g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
    g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
-  case 'spiral':g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
+  case 'spiral':if(ETCH){g.lineWidth=3.2;for(let pass=0;pass<2;pass++){g.beginPath();const L=Math.round(5+hsh(seed,1,2)*3);for(let t=0;t<=1.001;t+=.012){const th=t*Math.PI*2*L+pass*.7,e=Math.sin(t*Math.PI)*.8+.2,px=(t-.5)*2*r*.95+Math.cos(th)*r*.5*e,py=Math.sin(th)*r*.5*e+(t-.5)*(t-.5)*r*.6*(pass?-1:1);t?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();g.lineWidth=1.6}break}g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
    g.beginPath();g.arc(0,0,Math.max(5,r*.16),0,7);g.fill();break;
   case 'dots':for(let i=0;i<9;i++){const a=seed*7+i*2.4,d=r*(.25+((i*37)%10)/13);g.fillStyle=i===4?c:PAL.black;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,i===4?r*.22:Math.max(3,r*.08),0,7);g.fill()}break;
   case 'comet':g.beginPath();g.arc(0,0,r*.45,0,7);g.fill();g.lineWidth=3;[-.25,0,.25].forEach(k=>{g.beginPath();g.moveTo(-r*.5,r*k*.6);g.lineTo(-r*2,r*k*1.6);g.stroke()});break;
@@ -401,7 +416,7 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o
  g.restore()}
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 function onOp(o){cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
- if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);pg.restore()}}
+ if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
 let cursor={x:TW/2,y:TH/2};
 // draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
 function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#e4d9c2';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
