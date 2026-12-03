@@ -1107,7 +1107,7 @@ function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(on
 $('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
 $('start').onclick=async()=>{SND.unlock();autoStart();
  // fullscreen on phones that allow it (Android Chrome); iPhone Safari can't, so there the page asks to be added to the Home Screen
- if(!isScreen){try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
+ if(!isScreen){try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen); /* never from inside a frame (the full-interface simulation) */if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
  try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
