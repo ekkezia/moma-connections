@@ -19,14 +19,14 @@ button{font:inherit;font-weight:600;font-size:15px;min-height:38px;padding:0 14p
 button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
 input[type=range]{accent-color:var(--ink);width:90px}
-#stage{flex:1;width:100%;min-height:420px;display:block;cursor:default}
+#stage{flex:1;width:100%;min-height:380px;display:block;cursor:default}
 #cap{padding:4px 22px 16px;font-size:17px;min-height:48px;text-align:center}
 #cap small{display:block;color:var(--mute);font-size:14px}
 </style>
 </head>
 <body>
 <header>
- <div><h1>Pass the Line</h1><div class="sub">A simulation. Phones held flat in a row; each one is a panel of the same painting. One line travels from phone to phone. Tilt to draw, shake to stamp a shape where the line is, roll the line off the edge to pass it on. Only the phone with the line buzzes and glows; its painter taps the shape or the colour at the bottom (or their arrows) to change what the shake leaves. Anyone can end the game from their phone. Nobody sees the whole painting until the phones come together.</div></div>
+ <div><h1>Pass the Line</h1><div class="sub">People sit in a circle with their phones flat; each phone is one panel of the same painting. One line goes around the circle. Only the phone with the line buzzes, glows and can paint. Anyone can end the game; then the phones are laid in a row and the painting is seen whole for the first time.</div></div>
  <div class="ctrl">
   <button id="play" class="on">❚❚ Pause</button>
   <button id="take">Take the line</button>
@@ -49,7 +49,7 @@ const SHAPES=['circle','triangle','star','crescent','eye','dots','comet'];
 const TRAY_Y=PH-40,PICK=[PW*.29,PW*.71],PICKW=112; // two pickers, ‹ shape › and ‹ colour ›, only on the screen with the line
 const COLORS=['red','blue','yellow','green','black'];
 const GROUNDS=['#efe4cf','#e9dcc9','#e4e0d2','#ece0cd','#e2dccd','#eadbcb'];
-let N=5,phones=[],holder=0,line=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,gap=34,mouse=null,sound=false,ac=null,t0=performance.now();
+let laps=0,N=5,phones=[],holder=0,line=null,state='play',speed=1,manual=false,hideOthers=false,ended=0,gap=34,mouse=null,sound=false,ac=null,t0=performance.now();
 
 // ---------- sound: one band, one key (A minor pentatonic) ----------
 const SCALE=[220,261.63,293.66,329.63,392,440,523.25,587.33,659.25];
@@ -71,14 +71,14 @@ function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r;g.save();g.translate(o
 const pick=a=>a[Math.random()*a.length|0];
 
 // ---------- a painting ----------
-function newPainting(){N=+$('n').value;ended=0;gap=34;holder=0;state=manual?'manual':'play';
+function newPainting(){N=+$('n').value;ended=0;laps=0;gap=34;holder=0;state=manual?'manual':'play';
  phones=Array.from({length:N},(_,i)=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
   g.fillStyle=GROUNDS[i%GROUNDS.length];g.fillRect(0,0,PW,PH);for(let k=0;k<900;k++){g.fillStyle=`rgba(110,85,55,${Math.random()*.06})`;g.fillRect(Math.random()*PW,Math.random()*PH,1.5,1.5)}
   return{c,g,shape:pick(SHAPES),color:pick(['red','blue','yellow','green','black']),buzz:0,idleStamp:2+Math.random()*6}});
  line={x:30,y:PH*.5,vx:0,vy:0,h:0,ph:0,seed:Math.random()*10,w:3,tx:0,ty:0,wp:null,turn:0,pts:[[30,PH*.5]],shakeT:2+Math.random()*2,spinT:5+Math.random()*4};
  arrive(0,PH*.5,true)}
 function arrive(i,y,first){holder=i;const p=phones[i];p.buzz=1;p.glowT=performance.now();line.x=first?30:2;line.y=y;line.pts=[[line.x,line.y]];line.turn=0;line.h=(Math.random()-.5)*.8;line.wp=null;line.shakeT=1.5+Math.random()*2;line.spinT=4+Math.random()*5;
- note(2+i,.5,'sine',.1);caption(first?`#1 starts. The line is in #1's hands.`:`The line crossed into #${i+1}'s phone. It buzzes in their hand.`,'tilt to draw · tap the shape or colour to change it · shake to stamp it where you are · roll the line off the right edge to pass it on')}
+ note(2+i,.5,'sine',.1);caption(first?`#1 starts. The line is in #1's hands.`:i===0?`The circle closes: the line came back to #1 from #${N}.${laps>1?' Lap '+laps+'.':''}`:`The line crossed into #${i+1}'s phone. It buzzes in their hand.`,'tilt to draw · tap the shape or colour to change it · shake to stamp it where you are · roll the line off the right edge to pass it on · the last phone passes to the first · anyone can end the game')}
 function caption(a,b){$('cap').innerHTML=a+(b?`<small>${b}</small>`:'')}
 
 // ---------- the line moves ----------
@@ -104,7 +104,7 @@ function step(dt){if(ended)return;const p=phones[holder],L=line;
   const m1=[(prev[0]+last[0])/2,(prev[1]+last[1])/2],m2=[(last[0]+cur[0])/2,(last[1]+cur[1])/2];
   p.g.strokeStyle='rgba(20,18,16,.92)';p.g.lineWidth=L.w;p.g.lineCap='round';p.g.lineJoin='round';p.g.beginPath();p.g.moveTo(m1[0],m1[1]);p.g.quadraticCurveTo(last[0],last[1],m2[0],m2[1]);p.g.stroke();L.pts.push(cur);
   if(Math.random()<.05*speed)note(1+Math.floor((1-L.y/PH)*6),.25,'triangle',.035)}
- if(L.x>=PW){if(holder<N-1)arrive(holder+1,L.y);else finish()}
+ if(L.x>=PW){const nx=(holder+1)%N;if(nx===0)laps++;arrive(nx,L.y)}
 }
 function stampOn(i,X,Y,scale){const q=phones[i];stamp(q.g,{shape:q.shape,color:q.color,r:(18+Math.random()*26)*(scale||1),x:X,y:Y,rot:(Math.random()-.5)*1.4});if(i===holder)q.buzz=.5;note(4+i%4,.35,'sine',.06)}
 function chooseColor(i,k){const q=phones[i];k=((k%COLORS.length)+COLORS.length)%COLORS.length;q.color=COLORS[k];q.ctapT=performance.now();note(3,.15,'square',.03)}
@@ -116,15 +116,26 @@ function finish(msg){ended=performance.now();caption(msg||`The line left the las
 
 // ---------- draw ----------
 function layout(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
- const W=cv.clientWidth,H=cv.clientHeight,bez=12,rowW=N*(PW+bez*2)+(N-1)*gap,s=Math.min((W-40)/rowW,(H-80)/(PH+bez*2)),ox=(W-rowW*s)/2,oy=(H-(PH+bez*2)*s)/2+10;return{W,H,s,ox,oy,bez}}
+ const W=cv.clientWidth,H=cv.clientHeight,bez=12,pw=PW+bez*2,ph=PH+bez*2,cx=W/2,cy=H/2;
+ // ring: people sit in a circle facing the middle; each phone's top points to the centre, its right edge to the next person
+ const sn=Math.sin(Math.PI/N),ringK=ph/2+.6*pw/sn,sR=Math.min((Math.min(W,H)/2-14)/(ringK+ph/2),(W/2-14)/(ringK+ph/2)),R=ringK*sR;
+ // row: the phones laid side by side at the end
+ const g=4,rowW=N*pw+(N-1)*g,sL=Math.min((W-40)/rowW,(H-40)/ph);
+ const pos=(i,k)=>{const a=Math.PI/2-i*2*Math.PI/N,rr0=a+Math.PI*1.5,ring={cx:cx+Math.cos(a)*R,cy:cy+Math.sin(a)*R,rot:Math.atan2(Math.sin(rr0),Math.cos(rr0)),s:sR},
+  row={cx:(W-rowW*sL)/2+(i*(pw+g)+pw/2)*sL,cy:cy,rot:0,s:sL},e=k*k*(3-2*k);
+  return{cx:ring.cx+(row.cx-ring.cx)*e,cy:ring.cy+(row.cy-ring.cy)*e,rot:ring.rot*(1-e),s:ring.s+(row.s-ring.s)*e}};
+ return{W,H,bez,pos,R,cx,cy}}
 let L0=null;
 function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;step(dt);
- if(ended){const k=Math.min(1,(now-ended)/1600);gap=34*(1-k*k*(3-2*k))+0*k;if(k>=1&&!finish.done){finish.done=1;caption(`<i>Pass the Line</i> — ${N} panels, one painting.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newPainting}}else finish.done=0;
- const f=L0=layout(),{s,ox,oy,bez}=f;x.clearRect(0,0,f.W,f.H);
- phones.forEach((p,i)=>{let px=ox+i*(PW+bez*2+gap)*s,py=oy;if(p.buzz>0){p.buzz=Math.max(0,p.buzz-dt*1.6);px+=Math.sin(now/18)*3*p.buzz}
-  const w=(PW+bez*2)*s,h=(PH+bez*2)*s,sx=px+bez*s,sy=py+bez*s;
+ const K=ended?Math.min(1,(now-ended)/2400):0;
+ if(ended){const k=K;if(k>=1&&!finish.done){finish.done=1;caption(`<i>Pass the Line</i> — ${N} panels, one painting.`,'nobody saw it whole until now');$('cap').insertAdjacentHTML('beforeend','<button id="again2" style="margin-top:8px">↺ Play again</button>');$('again2').onclick=newPainting}}else finish.done=0;
+ const f=L0=layout(),{bez}=f;x.clearRect(0,0,f.W,f.H);
+ if(K<1&&N>1){x.save();x.globalAlpha=1-K;x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([6,8]);x.lineDashOffset=now/50;x.beginPath();x.arc(f.cx,f.cy,f.R,0,7);x.stroke();x.setLineDash([]);
+  x.fillStyle='rgba(20,18,16,.4)';x.font='500 14px "Fira Sans Condensed"';x.textAlign='center';x.font='500 13px "Fira Sans Condensed"';x.fillText('↻ the line goes around',f.cx,f.cy+4);x.restore()}
+ phones.forEach((p,i)=>{const P=f.pos(i,K),s=P.s;let jx=0;if(p.buzz>0){p.buzz=Math.max(0,p.buzz-dt*1.6);jx=Math.sin(now/18)*3*p.buzz}
+  const w=(PW+bez*2)*s,h=(PH+bez*2)*s,px=-w/2+jx,py=-h/2,sx=px+bez*s,sy=py+bez*s;x.save();x.translate(P.cx,P.cy);x.rotate(P.rot);
   // phone body
-  const merge=ended?Math.min(1,(now-ended)/1600):0;
+  const merge=K;
   x.save();x.shadowColor='rgba(40,25,10,.25)';x.shadowBlur=16;x.fillStyle=`rgba(28,26,24,${1-merge*.85})`;rr(px,py,w,h,26*s);x.fill();x.restore();
   x.save();rr(sx,sy,PW*s,PH*s,18*s*(1-merge));x.clip();x.drawImage(p.c,sx,sy,PW*s,PH*s);
   const hidden=hideOthers&&!ended&&i!==holder;
@@ -142,21 +153,22 @@ function draw(now){const dt=Math.min(.05,(now-(draw.t||now))/1000);draw.t=now;st
     const hx=sx+Math.min(line.x,PW)*s,hy=sy+line.y*s;x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(hx,hy,(8+Math.sin(now/180)*2)*s,0,7);x.stroke();
     if(line.x>PW-70){const a=Math.min(1,(line.x-(PW-70))/40);x.globalAlpha=a;x.fillStyle=PAL.ink||'#141210';const tx=sx+PW*s-14*s,ty=hy;
      x.beginPath();x.moveTo(tx,ty);x.lineTo(tx-16*s,ty-10*s);x.lineTo(tx-16*s,ty+10*s);x.closePath();x.fill();
-     const msg=holder<N-1?`Pass the line forward to #${holder+2}`:'Finish the painting';x.font=`600 ${13*s}px "Fira Sans Condensed"`;const tw=x.measureText(msg).width+16*s;
+     const msg=`Pass the line to #${(holder+1)%N+1}`;x.font=`600 ${13*s}px "Fira Sans Condensed"`;const tw=x.measureText(msg).width+16*s;
      x.fillStyle='#141210';rr(tx-tw,ty-40*s,tw,24*s,12*s);x.fill();x.fillStyle='#f6f0e3';x.textAlign='center';x.fillText(msg,tx-tw/2,ty-23*s);x.globalAlpha=1}}}
   if(!ended){x.fillStyle='rgba(246,240,227,.85)';rr(sx+PW*s-58*s,sy+10*s,48*s,24*s,12*s);x.fill();x.fillStyle='rgba(20,18,16,.6)';x.font=`600 ${12*s}px "Fira Sans Condensed"`;x.textAlign='center';x.fillText('■ end',sx+PW*s-34*s,sy+26*s)}
   if(hidden){x.fillStyle='rgba(28,26,24,.88)';x.fillRect(sx,sy,PW*s,PH*s);x.fillStyle='rgba(246,240,227,.7)';x.font=`600 ${16*s}px "Fira Sans Condensed"`;x.textAlign='center';x.fillText(`in #${i+1}'s hands`,sx+PW*s/2,sy+PH*s/2)}
   x.restore();
   if(i===holder&&!ended){x.fillStyle='#141210';x.font=`700 ${14*s+2}px "Fira Sans Condensed"`;x.textAlign='center';x.fillText('● has the line',px+w/2,py+h+18)}
   else{x.fillStyle='rgba(20,18,16,.45)';x.font=`500 ${14*s+2}px "Fira Sans Condensed"`;x.textAlign='center';x.fillText('#'+(i+1),px+w/2,py+h+18)}
-  p.box={px,py,sx,sy,w,h};
+  x.restore();p.box={cx:P.cx,cy:P.cy,rot:P.rot,s};
  });
  requestAnimationFrame(draw)}
 function rr(X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 
 // ---------- your hand: mouse = tilt, click = shake, S = spin ----------
 cv.addEventListener('mousemove',e=>{if(!L0)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;mouse=null;
- phones.forEach((p,i)=>{const b=p.box;if(b&&mx>=b.px&&mx<=b.px+b.w+40&&my>=b.py&&my<=b.py+b.h)mouse={i,x:(mx-b.sx)/L0.s,y:(my-b.sy)/L0.s}});
+ phones.forEach((p,i)=>{const b=p.box;if(!b)return;const dx=mx-b.cx,dy=my-b.cy,c=Math.cos(-b.rot),sn=Math.sin(-b.rot),lx=(dx*c-dy*sn)/b.s+PW/2,ly=(dx*sn+dy*c)/b.s+PH/2;
+  if(lx>=-6&&lx<=PW+30&&ly>=0&&ly<=PH)mouse={i,x:lx,y:ly}});
  cv.style.cursor=mouse&&onEnd(mouse)&&!ended?'pointer':mouse&&mouse.i===holder?(Math.abs(mouse.y-TRAY_Y)<26&&PICK.some(c=>Math.abs(mouse.x-c)<PICKW/2)?'pointer':(state==='manual'?'crosshair':'default')):'default'});
 cv.addEventListener('mouseleave',()=>mouse=null);
 const onEnd=m=>m&&m.x>PW-62&&m.x<PW-6&&m.y>6&&m.y<38;
