@@ -194,7 +194,7 @@ const hsla=(t,a)=>`hsla(${Math.round(t[0])},${Math.round(t[1]*100)}%,${Math.roun
 const toneGround=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.32,s*.8+.04),Math.max(.68,Math.min(.9,.64+l*.28))]};
 const toneBlot=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.55,s+.12),Math.max(.5,Math.min(.72,.45+l*.3))]};
 const CREAM={stops:[[40,.42,.88],[38,.4,.86],[36,.38,.84]],blot:[30,.35,.7]};
-function defaultGround(){return{tex:'paper',...CREAM,seed:Math.random()*1e9|0,col:'cream'}}
+function defaultGround(){return{tex:'paper',...CREAM,seed:20261203,col:'cream'}}
 // colour helpers for blending between panels
 function hsl2rgb([h,s,l]){h/=360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0)*255,f(8)*255,f(4)*255]}
 const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),smooth=k=>k*k*(3-2*k);
@@ -900,7 +900,8 @@ let autoGo=0;function autoStart(){clearInterval(autoGo);let tries=0;autoGo=setIn
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
-async function useCamera(){sayInfo('Looking around for colour…');const c=await sampleCamera();if(c){myGround={...myGround,...c,col:'camera',real:true,seed:Math.random()*1e9|0};say('')}else{myGround={...myGround,real:true};say('No camera, so your panel stays cream.');setTimeout(()=>say(''),2000)}sendGround()}
+// no camera: one paper ground, the same for everyone
+async function useCamera(){myGround={...defaultGround(),real:true};sendGround()}
 $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
 function sendPanel(){if(!myN)return;for(const sc of [1,.5,.35]){const c=document.createElement('canvas');c.width=Math.round(TW*sc);c.height=Math.round(TH*sc);c.getContext('2d').drawImage(paint,(myN-1)*TW,0,TW,TH,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<180000){send('panel',{t:myN-1,img:url});return}}}
 function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);if(roundOn&&nn>(onRing.n||0))setTimeout(sendPanel,700+Math.random()*900);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0)return;myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
