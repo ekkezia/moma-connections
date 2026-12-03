@@ -185,7 +185,7 @@ body.screen #edgeFx{display:none}
  <canvas id="big"></canvas><button id="fsX">Exit full screen</button>
  <div id="cap"></div>
 </div>
-<script src="sound.js?v=1"></script>
+<script>document.write('<script src="sound.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script>
 <script>
 window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
  (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
@@ -627,7 +627,7 @@ function sendCarry(){if(!GAME()||!holding||!lineShape)return;if(!lineNext||lineN
 setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
 function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
- if(GAME()&&!roundOn){if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){haptic([60,40,120]);$('take').click()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
+ if(GAME()&&!roundOn){try{SND.lobbyShake&&SND.lobbyShake(!finished&&!outside&&isLead()&&(ring.length>=2||qs.has('alone')))}catch(_){} /* a shake in the circle: sound.js */if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){haptic([60,40,120]);$('take').click()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
  if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
   // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
   const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;

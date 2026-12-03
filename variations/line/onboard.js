@@ -60,7 +60,7 @@ const STEPS=[{k:'wake',say:'One line travels from phone to phone. Tap once to tr
 let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
 const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
 function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
-function go(n){if(done)return;if(n>4){begin();return}step=n;stepT=performance.now();flash=performance.now();if(step===1){drawn=0}announce();if(n>1)(window.__haptic||(()=>{}))(25)}
+function go(n){if(done)return;try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>4){begin();return}step=n;stepT=performance.now();flash=performance.now();if(step===1){drawn=0}announce();if(n>1)(window.__haptic||(()=>{}))(25)}
 async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}catch(e){}
  try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen); /* never from inside a frame (the full-interface simulation) */if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>0)))}catch(e){}
