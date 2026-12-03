@@ -275,23 +275,28 @@ const SND_OLD2=Object.assign(SND_OLD,{setChord(k){if(k!=null)SND_OLD.setTurn(k)}
 // The order people arrive in decides who plays what: 1 drums, 2 bass, 3 piano (a trio), 4 tenor sax, 5 jazz guitar,
 // 6 vibraphone, 7 marimba; an 8th phone doubles the drums, softer, and so on.
 // All phones count the same beat from the clock, and play the same ii–V–I–vi in F as the game, so they stay together.
-// It stops when the game starts (body.playing) and stays off after the end (body.ended). Not on the big screen.
+// When the game starts (body.playing) the band stops, except the drums: the leader (the first phone, the drummer) keeps playing,
+// alone, faster as the game heats up (passes and stamps push the pace; it slows again when things calm down). Off after the end (body.ended).
+// Not on the big screen. ?nodrums turns the in-game drums off.
 // Also here: the tutorial's step chords (SND.step) and the sound of a shake in the circle (SND.lobbyShake).
 // ======================================================================================================
 const BAND=(()=>{
- const BPM=112,BEAT=60/BPM,SW=.64; // swing: the off-beat lands at 64% of the beat
+ const BPM=112,SW=.64;let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
  const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}]; // Gm9 C13 Fmaj9 Dm9, as in the game
  const INST={acoustic_bass:[1,3],acoustic_grand_piano:[3,6],tenor_sax:[2,5],electric_guitar_jazz:[2,5],vibraphone:[4,7],marimba:[3,6]},NAMES=['C','Eb','Gb','A'];
  const KIT=['ride-pp','ride2-pp','chick-1','chick-2','kick-1','snare-1','snare-2'];
- let A=null,OUT=null,FX=null,bus=null,BUF={},DR={},timer=null,next=-1,on=false,lastShake=0,preview=+(qs.get('band')||0); // ?band=5 (or SND.band.preview(5)): this one phone plays the first five parts, to hear the whole band
+ let heat=0,energy=0,curBpm=BPM,gameT=0,gk=0,gameStart=0,lastTick=0,lastCh=null;
+ let A=null,OUT=null,FX=null,DRY=null,FXDRY=null,bus=null,BUF={},DR={},timer=null,next=-1,on=false,lastShake=0,preview=+(qs.get('band')||0); // ?band=5 (or SND.band.preview(5)): this one phone plays the first five parts, to hear the whole band
  const rnd=(a,b)=>a+Math.random()*(b-a),chord=k=>CH[((k%4)+4)%4];
  // ---- the band's own little mixer: quiet, a touch of room ----
  function ctx(){if(A)return A;try{A=new(window.AudioContext||window.webkitAudioContext)();OUT=A.createGain();OUT.gain.value=0;
    const comp=A.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=3;comp.knee.value=20;
    const len=A.sampleRate*1.6,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.5)}
    const rv=A.createConvolver();rv.buffer=ir;const wet=A.createGain();wet.gain.value=.18;const warm=A.createBiquadFilter();warm.type='lowpass';warm.frequency.value=6000;
-   FX=A.createGain();FX.gain.value=window.__muted?0:1;FX.connect(warm);FX.connect(rv);OUT.connect(warm);warm.connect(comp);OUT.connect(rv);rv.connect(wet);wet.connect(comp);comp.connect(A.destination);load()}catch(e){A=null}return A}
+   FX=A.createGain();FX.gain.value=window.__muted?0:1;FX.connect(warm);FX.connect(rv);
+   DRY=A.createGain();DRY.gain.value=0;DRY.connect(comp);FXDRY=A.createGain();FXDRY.gain.value=window.__muted?0:1;FXDRY.connect(comp); // the drums stay dry: no room, no echo
+  OUT.connect(warm);warm.connect(comp);OUT.connect(rv);rv.connect(wet);wet.connect(comp);comp.connect(A.destination);load()}catch(e){A=null}return A}
  function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
    fetch(`../brush/samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})});
   KIT.forEach(k=>fetch(`../brush/samples/drums/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{DR[k]=buf}).catch(()=>{}))}
@@ -304,26 +309,35 @@ const BAND=(()=>{
  // one drum sample (ride, closed hi-hat, kick, snare)
  function hit(k,t,vol,o={}){const b=DR[k];if(!A||!b)return;const s=A.createBufferSource(),g=A.createGain(),f=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():null;
   s.buffer=b;s.playbackRate.value=o.rate||1;f.type=o.hp?'highpass':'lowpass';f.frequency.value=o.f||(o.hp?3000:9000);g.gain.value=vol;
-  s.connect(f);f.connect(g);if(p){p.pan.value=o.pan||0;g.connect(p);p.connect(bus||OUT)}else g.connect(bus||OUT);s.start(t);if(o.cut){g.gain.setTargetAtTime(0,t+o.cut,.03)}s.stop(t+(o.cut?o.cut+.3:b.duration+.1))}
+  s.connect(f);f.connect(g);const D=bus?FXDRY:DRY;if(p){p.pan.value=o.pan||0;g.connect(p);p.connect(D)}else g.connect(D);s.start(t);if(o.cut){g.gain.setTargetAtTime(0,t+o.cut,.03)}s.stop(t+(o.cut?o.cut+.3:b.duration+.1))}
  // a tom: a soft, round drum that falls in pitch, with a little felt on the stick
  function tom(f,t,vol,pan){if(!A)return;const o=A.createOscillator(),g=A.createGain(),lp=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():null;
   o.type='sine';o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f,t+.03);o.frequency.exponentialRampToValueAtTime(f*.82,t+.4);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+.45);lp.type='lowpass';lp.frequency.value=900;
-  o.connect(lp);lp.connect(g);if(p){p.pan.value=pan||0;g.connect(p);p.connect(bus||OUT)}else g.connect(bus||OUT);o.start(t);o.stop(t+.5);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+.28);lp.type='lowpass';lp.frequency.value=1100;
+  o.connect(lp);lp.connect(g);const D=bus?FXDRY:DRY;if(p){p.pan.value=pan||0;g.connect(p);p.connect(D)}else g.connect(D);o.start(t);o.stop(t+.5);
   const nb=A.createBuffer(1,A.sampleRate*.04|0,A.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
-  const ns=A.createBufferSource(),ng=A.createGain(),bp=A.createBiquadFilter();ns.buffer=nb;bp.type='bandpass';bp.frequency.value=f*6;bp.Q.value=1.2;ng.gain.value=vol*.25;ns.connect(bp);bp.connect(ng);ng.connect(p||bus||OUT);ns.start(t)}
+  const ns=A.createBufferSource(),ng=A.createGain(),bp=A.createBiquadFilter();ns.buffer=nb;bp.type='bandpass';bp.frequency.value=f*6;bp.Q.value=1.2;ng.gain.value=vol*.25;ns.connect(bp);bp.connect(ng);ng.connect(p||D);ns.start(t)}
+ // a brush on the snare: a short, crisp burst of wires (bright noise, quick to die) with a whisper of drum under it
+ let BN=null;
+ function brushTap(t,vol,o={}){if(!A)return;if(!BN){BN=A.createBuffer(1,A.sampleRate*.25|0,A.sampleRate);const d=BN.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const D=bus?FXDRY:DRY,s=A.createBufferSource(),hp=A.createBiquadFilter(),bp=A.createBiquadFilter(),g=A.createGain(),p=A.createStereoPanner?A.createStereoPanner():null;
+  s.buffer=BN;s.playbackRate.value=rnd(.9,1.1);hp.type='highpass';hp.frequency.value=1800;bp.type='peaking';bp.frequency.value=o.f||4800;bp.gain.value=6;bp.Q.value=.8;
+  const dec=o.dec||.07;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.0025);g.gain.exponentialRampToValueAtTime(vol*.25,t+dec*.35);g.gain.exponentialRampToValueAtTime(.0005,t+dec);
+  s.connect(hp);hp.connect(bp);bp.connect(g);if(p){p.pan.value=o.pan??-.1;g.connect(p);p.connect(D)}else g.connect(D);s.start(t,Math.random()*.1);s.stop(t+dec+.05);
+  if(o.body){const b=A.createOscillator(),bg=A.createGain();b.frequency.value=185;bg.gain.setValueAtTime(vol*o.body,t);bg.gain.exponentialRampToValueAtTime(.0005,t+.05);b.connect(bg);bg.connect(D);b.start(t);b.stop(t+.06)}}
  const tomFill=(t,v)=>[[190,0],[150,BEAT/3],[118,2*BEAT/3],[95,BEAT]].forEach(([f,d],i)=>tom(f,t+d,v*(1-i*.08),.25-i*.17));
  // ---- who am I in the band ----
  function seat(){const L=window.__lobby||[],me=window.__me&&window.__me.id;let i=L.indexOf(me);if(i<0)i=0;return{i,n:Math.max(1,L.length,i+1),role:ROLES[i%ROLES.length],soft:i>=ROLES.length?.65:1}}
  // ---- the parts: what each instrument plays on one beat (k counts beats since 1970, so every phone agrees) ----
  const PART={
   drums(k,t,c,nx,pos,bar,v){v*=.8;
-   hit(pos%2?'ride2-pp':'ride-pp',t,(pos%2?.055:.07)*v,{f:7000,pan:.25});                       // the ride: ding…
-   if(pos%2)hit('ride-pp',t+BEAT*SW,.042*v,{f:6500,pan:.25});                                  // …ding-a ding
+   hit(pos%2?'ride2-pp':'ride-pp',t,(pos%2?.05:.06)*v,{f:7000,pan:.25,cut:.32});                // the ride, cut short so it stays dry: ding…
+   if(pos%2)hit('ride-pp',t+BEAT*SW,.035*v,{f:6500,pan:.25,cut:.2});                           // …ding-a ding
+   brushTap(t,(pos%2?.16:.07)*(1+.35*heat)*v,{body:pos%2?.5:0,dec:pos%2?.09:.05});                           // the brush on the snare: a crisp tap on 2 and 4, a lighter one on 1 and 3
+   if(Math.random()<.55+.4*heat)brushTap(t+BEAT*SW,.06*(1+.4*heat)*v,{dec:.045,f:5600,pan:-.2});                    // and the swung "shh" in between
    if(pos%2)hit(pos===1?'chick-1':'chick-2',t,.12*v,{cut:.09,pan:-.2});                        // the closed hi-hat, on 2 and 4
-   if(pos===0)hit('kick-1',t,.035*v,{f:500});                                                   // a feathered bass drum on 1
-   if(Math.random()<.18)hit('snare-1',t+BEAT*SW,.03*v,{f:3500,pan:-.1});                       // a ghost note now and then
-   if(bar%4===3&&pos===3)tomFill(t,.16*v)},                                                    // every four bars, a soft tom fill into the next
+   if(pos===0||(heat>.55&&pos===2&&Math.random()<.6))hit('kick-1',t,.035*(1+.5*heat)*v,{f:500});                                                   // a feathered bass drum on 1
+   if((bar%4===3||(heat>.6&&bar%2===1))&&pos===3)tomFill(t,.16*(1+.3*heat)*v)},                                                    // every four bars, a soft tom fill into the next
   bass(k,t,c,nx,pos,bar,v){const r=c.root,minor=c.v[1]-c.v[0]===3,third=r+(minor?3:4),fifth=r+7,six=r+9;
    const m=pos===0?r:pos===1?(Math.random()<.5?third:r+2):pos===2?(Math.random()<.6?fifth:six):(nx.root+(Math.random()<.5?1:-1));
    note('acoustic_bass',m,t,.3*v,{dur:BEAT*.92,lp:1300,pan:-.05})},                           // walking, one note a beat, leaning into the next chord
@@ -336,10 +350,20 @@ const BAND=(()=>{
   vibes(k,t,c,nx,pos,bar,v){if(bar%2===0&&pos===0)c.v.forEach((m,i)=>note('vibraphone',m+12,t+i*BEAT/3,(.22-i*.025)*v,{dur:1.4,lp:5000,pan:-.4}))},
   marimba(k,t,c,nx,pos,bar,v){if(Math.random()<.55)note('marimba',c.v[(k*3)%4],t+BEAT*SW,.15*v,{dur:.4,lp:2600,pan:.45})}};
  // ---- the scheduler: looks a little ahead, plays whatever falls in the window ----
- function playing(){const b=document.body;return!b||!(b.classList.contains('playing')||b.classList.contains('ended'))}
- function tick(){if(!A)return;FX.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);const want=on&&playing()&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);if(!want){next=-1;return}
+  function tick(){if(!A)return;FX.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);
+  const b=document.body,ended=!!b&&b.classList.contains('ended'),game=!!b&&b.classList.contains('playing'),S=seat(),lead=S.i===0;
+  if(game&&on&&!ended&&!window.__muted&&lead&&!qs.has('nodrums')){ // the game: the leader is the drummer and keeps playing, alone
+   OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(1,A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
+   if(!gameT){gameT=now+.08;gk=0;gameStart=now;energy=0;curBpm=BPM}
+   energy*=Math.exp(-dt/9);const mins=(now-gameStart)/60,target=Math.min(168,BPM+7*Math.min(4,mins)+13*Math.min(2.5,energy));curBpm+=(target-curBpm)*Math.min(1,dt/2.5); // passes and stamps push the pace; it settles back when things calm down
+   heat=Math.max(0,Math.min(1,(curBpm-BPM)/45));
+   while(gameT<now+.3){BEAT=60/curBpm;const pos=gk%4,bar=Math.floor(gk/4);try{PART.drums(gk,gameT,chord(bar),chord(bar+1),pos,bar,1)}catch(e){}gameT+=BEAT;gk++}
+   BEAT=60/BPM;return}
+  gameT=0;lastTick=0;heat=0;
+  const want=on&&!game&&!ended&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);DRY.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:1,A.currentTime,.05);if(!want){next=-1;return}
   const nowW=Date.now()/1000,k0=Math.floor(nowW/BEAT);if(next<k0)next=k0+1;
   while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=chord(bar),nx=chord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[ROLES[r%ROLES.length]](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
+ function bump(x){energy=Math.min(3,energy+x)}
  function start(){if(qs.has('screen')||qs.has('noband'))return;if(!ctx())return;if(A.state==='suspended')A.resume();on=true;if(!timer)timer=setInterval(tick,60)}
  // ---- the tutorial: a quick jazz turnaround (I–VI–ii–V–I) for every step; going on, the key rises (C, D, E, then F, the band's key);
  //      going back, the same turnaround falls, from high to low ----
@@ -366,9 +390,13 @@ const BAND=(()=>{
    case'guitar':[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.03,.14,{dur:.9,lp:2200}));break;
    case'vibes':for(let i=0;i<5;i++)note('vibraphone',c.v[i%4]+12+(i>3?12:0),t+i*.05,.09,{dur:1,lp:5200});break;
    default:[0,1,2,1].forEach((k,i)=>note('marimba',c.v[k],t+i*.07,.14,{dur:.4,lp:2600}))}}
- return{start,step,lobbyShake,seat,preview(n){preview=n|0;start()}};
+ return{start,step,lobbyShake,seat,bump,bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
+const wrap=(name,f)=>{const o=BASE[name];if(typeof o!=='function')return;BASE[name]=function(){try{f.apply(null,arguments)}catch(e){}return o.apply(BASE,arguments)}};
+let lastChord=null;
+wrap('setChord',k=>{if(k!=null&&k!==lastChord){if(lastChord!=null)BAND.bump(.5);lastChord=k}}); // every pass anywhere in the circle moves the chord: the drummer hears it
+wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
 const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:BAND.step,lobbyShake:BAND.lobbyShake,band:BAND});
 window.SND=SND; // handy for trying sounds from the console
 })();
