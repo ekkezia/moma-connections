@@ -217,7 +217,7 @@ window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.j
 // haptics: vibrate where the browser can; on iPhone, a hidden switch toggled gives a light tap per pulse
 const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}};
  return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
-const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
+const TW=600,TH=1300,MAXN=13,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0'};
 // colour palettes (Settings): primary, or MoMA (inspired by MoMA's colourful merchandise; MoMA publishes no official palette)
 Object.assign(PAL,{g1:'#3a3937',g2:'#6b6966',g3:'#9a9792',g4:'#bfbcb5'});
