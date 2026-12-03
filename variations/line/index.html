@@ -704,7 +704,7 @@ const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||w
 // every phone celebrates a filled outline: the band plays, the phone buzzes, shapes rain down the screen
 let cheer=null;
 // like shaking a tree: leaves flutter down, swaying, and a few of the found shape fall with them
-function celebrate(p){const n=46,LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:p.shape,c:LC[0],r:7+Math.random()*12}))}; // only the shape that was found, in its own colour
+function celebrate(p){const n=46,LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:p.shape==='mix'?SHAPES[i%SHAPES.length]:p.shape,c:LC[0],r:7+Math.random()*12}))}; // only the shape that was found, in its own colour (at the very end: all three)
  FX.right();haptic([60,40,60,40,180])}
 function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000;if(el>3.4){cheer=null;return}const al=Math.min(1,(3.4-el)/.7);g.save();g.globalAlpha=al;
  cheer.parts.forEach(q=>{q.y+=q.vy;q.ph+=.06;const sway=Math.sin(q.ph)*q.sw,rot=q.rot+Math.sin(q.ph)*.9;q.x+=sway*.9;
@@ -876,7 +876,8 @@ function cross(dir,ok){if(!holding)return;
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);passing={p,dir,t:performance.now(),tries:0}}
  haptic([70,30,40,50,25,70,12])
  updateButtons()}
-function onEnd(p,local){onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
+function onEnd(p,local){if(GAME()&&!finished)setTimeout(()=>{cheer=null;celebrate({shape:'mix',msg:'The painting is finished!'});if(cheer)cheer.parts.push(...cheer.parts.map(q=>({...q,y:q.y-H*.6,x:Math.random()*W})))},cheer?2600:0); // the end: everyone's confetti, all three shapes
+ onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
 // save: my panel, or every panel side by side; on phones that can, the share sheet offers "Save Image" (to Photos)
 async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*TW,w=all?n*TW:TW,c=document.createElement('canvas');c.width=w;c.height=TH;const g=c.getContext('2d');
@@ -925,7 +926,7 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
   sync:p=>{lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
    if(p.holder===me.id)return;if(holding&&p.n!=null&&(p.n>turnN||(p.n===turnN&&p.holder<me.id))){holding=false;passing=null;sid=null;SND.setActive(false);SND.brush(0)}
    if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;haptic(30)},
-  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
+  done:()=>{holding=false;if(GAME())onEnd({title:'',line:''},true);else say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
   clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
  useCamera();
