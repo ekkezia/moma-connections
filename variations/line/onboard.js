@@ -46,11 +46,11 @@ const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let mat=0,drawn=0,lastP=n
 // Everyone computes the same wandering lines from the shared clock, so a line that leaves one phone enters the next at the same height.
 let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random().toString(36).slice(2,8),t:Date.now()};
 (async()=>{try{if(!window.supabase)await window.sbReady;if(!window.supabase||!window.__sb)return;const room=(qs.get('room')||(document.getElementById('room')||{}).value||'miro');
- lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby-'+room,{config:{presence:{key:meInfo.id}}});
+ lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby2-'+room,{config:{presence:{key:meInfo.id}}});
  lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);window.__lobby=ids;try{window.__onLobby&&window.__onLobby()}catch(_){}if(i>=0){LN=ids.length;LME=i;liveRow=true}});
  lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
 window.__leaveLobby=()=>{try{lch&&lch.untrack&&lch.untrack()}catch(e){}leaveLobby()};
-document.addEventListener('visibilitychange',()=>{if(!lch)return;try{if(document.hidden)lch.untrack();else lch.track({t:meInfo.t})}catch(e){}}); // hidden tabs don't count in the lobby
+document.addEventListener('visibilitychange',()=>{if(!lch||qs.has('multitab'))return;try{if(document.hidden)lch.untrack();else lch.track({t:meInfo.t})}catch(e){}}); // hidden tabs don't count in the lobby
 addEventListener('pagehide',()=>{try{lch&&lch.untrack()}catch(e){}});
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
@@ -83,7 +83,10 @@ function onOri(e){if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/
 function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}}
 function onKeyUp(e){keys[e.key]=0}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOri);addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
-cv.addEventListener('pointerdown',e=>{if(step===0){wake();return}if(performance.now()-stepT<350)return;if(e.clientX<W*.35){if(step>1)go(step-1)}else go(step+1)}); // tap the right side: next; the left side: back
+let tapFx=null;
+// a tap (click, so iPhones accept it for the motion permission): the right third goes on, the left third goes back, the middle does nothing
+cv.addEventListener('click',e=>{if(step===0){wake();return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
+ if(lx<W*.3){if(step>1){tapFx={side:-1,t:performance.now()};go(step-1)}else tapFx={side:-1,t:performance.now(),no:1}}else if(lx>W*.7){tapFx={side:1,t:performance.now()};go(step+1)}});
 next.onclick=()=>{if(step===0)wake();else go(step+1)};
 skip.onclick=()=>{try{window.SND&&window.SND.unlock()}catch(e){}begin()};
 ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('reload');if(r)r.click();else location.reload()};
@@ -141,10 +144,13 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
- if(liveRow&&LN<2){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,142*s);g.restore()}
+ if(liveRow&&LN<2&&step===0){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,142*s);g.restore()}
  if(step>0)indicator(s,t);guide(s,t);
- {const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+26*s,lb='TUTORIAL · practice, not the game yet';g.save();g.font=`700 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;const tw=g.measureText(lb).width+24*s;g.fillStyle=PAL[0];g.beginPath();g.roundRect?g.roundRect(W/2-tw/2,ty-12*s,tw,24*s,12*s):g.rect(W/2-tw/2,ty-12*s,tw,24*s);g.fill();g.fillStyle='#fff8ec';g.textAlign='center';g.textBaseline='middle';g.fillText(lb,W/2,ty+.5*s);g.restore()} // so nobody thinks the lessons are the game
- if(step>0){g.save();g.globalAlpha=.4;g.font=`600 ${Math.round(14*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textBaseline='middle';if(step>1){g.textAlign='left';g.fillText('‹ back',14*s,H-34*s)}g.textAlign='right';g.fillText(step===4?'tap to join ›':'tap here ›',W-14*s,H-34*s);g.restore()}
+ if(step>0){const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+30*s;g.save();g.globalAlpha=.55;g.font=`600 ${Math.round(12*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.textBaseline='middle';g.fillText('tutorial',W/2,ty);g.restore()} // so nobody thinks the lessons are the game
+ if(step>0){const my=H/2,f=tapFx?Math.max(0,1-(performance.now()-tapFx.t)/450):0;
+  if(f>0){g.save();const L=tapFx.side<0,gr=g.createLinearGradient(L?0:W,0,L?W*.3:W*.7,0);gr.addColorStop(0,`rgba(208,40,28,${.28*f})`);gr.addColorStop(1,'rgba(208,40,28,0)');g.fillStyle=gr;g.fillRect(L?0:W*.7,0,W*.3,H);g.restore()}
+  const side=(d,label,on)=>{if(!on)return;const big=f>0&&tapFx.side===d&&!tapFx.no?1+.25*f:1,X=d<0?14*s:W-14*s;g.save();g.globalAlpha=.5+(big-1)*2;g.fillStyle=INK;g.textBaseline='middle';g.textAlign=d<0?'left':'right';g.font=`700 ${Math.round(30*s*big)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(d<0?'‹':'›',X,my-16*s);g.font=`600 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(label,X,my+12*s);g.restore()};
+  side(-1,'back',step>1);side(1,step===4?'join':'next',true)}
  if(step===0){g.save();g.globalAlpha=.6;g.font=`600 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.fillText('First: lock your screen rotation (swipe down, tap the lock)',W/2,118*s);g.restore()}}
 size();announce();addEventListener('resize',size);frame();
 })();

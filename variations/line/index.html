@@ -45,7 +45,8 @@ body.clean .top,body.clean #card{display:none!important}
 body.clean #hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 100px);font-size:14px;background:rgba(247,241,228,.82)}
 #num{position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 12px);width:34px;height:34px;border-radius:50%;background:rgba(247,241,228,.5);border:1px solid rgba(20,18,16,.16);display:none;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:rgba(20,18,16,.75);z-index:3;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #rot{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#e9dfca;color:#141210;font:700 22px "Fira Sans Condensed",system-ui,sans-serif;line-height:1.3}
-@media (orientation:landscape) and (pointer:coarse) and (max-height:540px){#rot{display:flex}}
+html.fakeport body{position:fixed;top:0;left:0;width:var(--fh);height:var(--fw);overflow:hidden;transform-origin:0 0;margin:0}
+html.fp90 body{transform:translateY(var(--fh)) rotate(-90deg)}html.fp270 body{transform:translateX(var(--fw)) rotate(90deg)}
 #touchBlock{position:fixed;inset:0;z-index:30;display:none;touch-action:none}body.playing #touchBlock{display:block}
 #fin{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;color:#141210;font-family:"Fira Sans Condensed",system-ui,sans-serif}
 #fin b{font-size:64px;font-weight:800;line-height:1;background:rgba(247,241,228,.9);padding:14px 26px;border-radius:24px}#fin span{margin-top:14px;font-size:18px;font-weight:600;background:rgba(247,241,228,.9);padding:6px 14px;border-radius:14px}
@@ -168,7 +169,12 @@ window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supa
 (()=>{
 const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
-const isScreen=qs.has('screen');if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
+const isScreen=qs.has('screen');
+// iPhones can't lock rotation from a web page: if the phone turns to landscape, the page turns back the other way, so it stays portrait on the phone (tilt is read from the phone itself, so it still works)
+if(!isScreen){const fp=()=>{const R=document.documentElement,land=innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches,a=screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:(window.orientation||0);
+  R.style.setProperty('--fw',innerWidth+'px');R.style.setProperty('--fh',innerHeight+'px');R.classList.toggle('fakeport',land);R.classList.toggle('fp90',land&&(a===90));R.classList.toggle('fp270',land&&a!==90)};
+ addEventListener('resize',fp);addEventListener('orientationchange',()=>setTimeout(()=>{fp();dispatchEvent(new Event('resize'))},250));fp()}
+if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
 // one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
 if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
 const me=(()=>{let id=null;try{const o=JSON.parse(sessionStorage.getItem('ptl-me')||'null');if(o&&!o.alive)id=o.id}catch(_){}id=id||Math.random().toString(36).slice(2,8);
@@ -189,6 +195,15 @@ const SIZES={small:26,medium:48,large:80};
 let ch=null,room='miro';
 
 // ---------- realtime ----------
+// Every game is its own session: the room's channel is named after the session's leader (the first phone in the lobby).
+// When a game ends its players leave, the next phone in the lobby becomes the leader, and everyone waiting moves to a fresh channel.
+// Same link, new room each time: tabs left over from an old game can't count as players.
+let curSess=null,joinArgs=null;window.__sess=()=>curSess;
+function joinSess(force){if(!joinArgs)return;const L=(window.__lobby||[])[0]||(isScreen?null:me.id);if(!L||(L===curSess&&!force))return;curSess=L;
+ if(ch){const old=ch;try{old.untrack()}catch(_){}setTimeout(()=>{try{old.unsubscribe()}catch(_){}},200);ch=null}
+ lastSt={};if(!isScreen){try{ring=[];locked=null;if(outside){outside=false;say('')}}catch(_){}}
+ join(joinArgs[0]+'~'+L,joinArgs[1],joinArgs[2])}
+function maybeSwitch(){if(!joinArgs||(ENDED&&!isScreen))return;let busy=false;try{busy=isScreen?(!!window.__scrBusy&&window.__scrBusy()):(roundOn&&!finished)}catch(_){}if(!busy)joinSess()}
 async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
  if(!ok||!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}
  const sb=supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:40}}});
@@ -197,7 +212,7 @@ async function join(r,handlers,onPresence){room=r;const ok=window.supabase||awai
  ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
  ch.subscribe(s=>{if(s==='SUBSCRIBED'){retrack();if(!isScreen)setTimeout(()=>send('hi',{id:me.id}),300)}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
 // a tab in the background (another tab, a locked phone, a laptop left open) stops counting as a phone, unless a game is on
-document.addEventListener('visibilitychange',()=>{if(isScreen)return;if(document.hidden){let on=false;try{on=roundOn&&!finished}catch(_){}if(!on){try{ch&&ch.untrack()}catch(_){}}}else if(!ENDED)retrack()});
+document.addEventListener('visibilitychange',()=>{if(isScreen||qs.has('multitab'))return;if(document.hidden){let on=false;try{on=roundOn&&!finished}catch(_){}if(!on){try{ch&&ch.untrack()}catch(_){}}}else if(!ENDED)retrack()});
 addEventListener('pagehide',()=>{try{ch&&ch.untrack()}catch(_){}});
 function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready})}catch(_){}}
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
@@ -693,11 +708,15 @@ if(isScreen){document.body.classList.add('screen');
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('scrfull')});if(qs.has('full'))document.body.classList.add('scrfull');
  $('modeS').value=MODE==='multi'?'multi':'game';$('modeS').onchange=()=>setMode($('modeS').value);
  $('newP').onclick=()=>{SND.unlock();ENDED=false;endN=0;goal=null;score=0;if(!ring.length){state='no phones yet';return}if(R)stopReplay();clearPaint();shown=$('live').checked;send('clear',{});$('cap').innerHTML='';recStart();const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2],mode:MODE};send('turn',p);recAdd('turn',p);onTurn(p);state='a new painting'};
- join($('room').value,h,st=>{ring=ringOrder(st);setPanels(Math.max(ring.length,ENDED?endN:0))});draw();return}
+ joinArgs=[$('room').value,h,st=>{ring=ringOrder(st);setPanels(Math.max(ring.length,ENDED?endN:0))}];window.__scrBusy=()=>!!holder&&!ENDED;
+ // the big screen watches the lobby (without counting as a phone) to follow the current session
+ (async()=>{const ok=window.supabase||await window.sbReady;if(!ok||!window.supabase)return;const lc=supabase.createClient(SB_URL,SB_KEY).channel('lobby2-'+$('room').value,{config:{presence:{key:'scr-'+me.id}}});
+  lc.on('presence',{event:'sync'},()=>{const st=lc.presenceState();window.__lobby=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1));maybeSwitch()});lc.subscribe(()=>{})})();
+ draw();return}
 
 // =================== PHONE VIEW ===================
 const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
-function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+function resize(){const d=Math.min(2,devicePixelRatio||1),fpm=document.documentElement.classList.contains('fakeport');W=fpm?innerHeight:innerWidth;H=fpm?innerWidth:innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
 let lineShape=null,lineT=0,upSign=0,flipStart=0,flipped=false,flipPos=null,pendingShape=0,shakeBlock=0;const hist=[];function posAt(t){for(let i=hist.length-1;i>=0;i--)if(hist[i][0]<=t)return[hist[i][1],hist[i][2]];return hist.length?[hist[0][1],hist[0][2]]:[cursor.x,cursor.y]}
 let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
 
@@ -952,7 +971,7 @@ function cross(dir,ok){if(!holding)return;
  updateButtons()}
 // the game is over for this phone: it leaves the room, so the next game doesn't count it (Play again reloads)
 function leaveSession(){try{ch&&ch.untrack()}catch(_){}setTimeout(()=>{try{ch&&ch.unsubscribe()}catch(_){}ch=null},400);try{window.__leaveLobby&&window.__leaveLobby()}catch(_){}}
-function onEnd(p,local){if(outside){locked=null;onRing(lastSt);return}setTimeout(()=>{locked=null;onRing(lastSt)},50);if(GAME()&&!finished)setTimeout(()=>{cheer=null;celebrate({shape:'mix',msg:''});if(cheer)cheer.parts.push(...cheer.parts.map(q=>({...q,y:q.y-H*.6,x:Math.random()*W})))},cheer?2600:0); // the end: everyone's confetti, all three shapes
+function onEnd(p,local){if(outside||(GAME()&&!roundOn&&!local)){locked=null;onRing(lastSt);return} // not a player in this game: nothing ends for mesetTimeout(()=>{locked=null;onRing(lastSt)},50);if(GAME()&&!finished)setTimeout(()=>{cheer=null;celebrate({shape:'mix',msg:''});if(cheer)cheer.parts.push(...cheer.parts.map(q=>({...q,y:q.y-H*.6,x:Math.random()*W})))},cheer?2600:0); // the end: everyone's confetti, all three shapes
  onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  if(GAME()){say('');ENDED=true;carry=null;document.body.classList.add('ended');document.body.classList.remove('playing');document.body.classList.remove('finshow');void document.body.offsetWidth;document.body.classList.add('finshow');haptic([80,60,80,60,300]);setTimeout(leaveSession,2500);return}
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
@@ -964,7 +983,7 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={st:()=>({roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.ready])}),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.ready])}),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
@@ -987,7 +1006,7 @@ $('sens').oninput=()=>{SHK=24-(+$('sens').value)*1.6};
 function sendPanel(){if(!myN)return;for(const sc of [1,.5,.35]){const c=document.createElement('canvas');c.width=Math.round(TW*sc);c.height=Math.round(TH*sc);c.getContext('2d').drawImage(paint,(myN-1)*TW,0,TW,TH,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<180000){send('panel',{t:myN-1,img:url});return}}}
 let outside=false;
 function markOutside(){myN=0;if(!outside){outside=true;roundOn=false;holding=false;clearInterval(autoGo);say('A painting is in progress · you can join the next one')}}
-window.__onLobby=()=>{if(Object.keys(lastSt).length)onRing(lastSt)};
+window.__onLobby=()=>{maybeSwitch();if(Object.keys(lastSt).length)onRing(lastSt)};
 function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);if(roundOn&&nn>(onRing.n||0))setTimeout(sendPanel,700+Math.random()*900);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0){if(locked)markOutside();return}if(outside){outside=false;say('')}myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
  sendGround();
  $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
@@ -1005,7 +1024,7 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
- join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
+ joinArgs=[$('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
   rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();haptic(15)}},
   ack:p=>{if(passing&&p.n===passing.p.n)passing=null},
   swap:p=>{swapId(p.from,p.to);onRing(lastSt)},
@@ -1016,7 +1035,7 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
    if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;haptic(30)},
   done:()=>{holding=false;if(GAME())onEnd({title:'',line:''},true);else say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
-  clear:()=>{finished=false;document.body.classList.remove('ended');clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
+  clear:()=>{finished=false;document.body.classList.remove('ended');clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing];joinSess(true);
  useCamera();
  if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
 requestAnimationFrame(step);
