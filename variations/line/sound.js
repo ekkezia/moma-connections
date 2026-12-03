@@ -452,18 +452,17 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    mel.forEach((m,i)=>{const last=i===len-1;note(inst,m+base,at(i),vol*(i%2?.8:1),{dur:last?bl*1.5:bl*.45,atk:role==='sax'?.035:.008,rel:last?.4:.06,lp})})}finally{bus=FX}}
  // 'change' – the pass IS the chord change (the idea: the harmony moves when the line moves). The passer leads into the next chord
  //            with two approach notes; the receiver lands on the new chord, with its root in the bass under it.
- function passChange(kind,role,ci,bl,t){role=voiceOf(role);const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl;
-  if(kind==='call'){const nx=chord(ci+1),r=nx.root;
-   if(role==='drums'){brushTap(at(0),.12*DUET,{dec:.06});brushTap(at(1),.16*DUET,{dec:.08,body:.5});return}
-   const [inst,lo,hi,vol,lp]=REG[role]||REG.piano,target=fold(nx.v[0],lo,hi),appr=[target-2,target-1];
-   appr.forEach((m,i)=>note(inst,m,at(i),vol*(.7+i*.15),{dur:bl*.4,atk:role==='sax'?.03:.008,rel:.06,lp}));return}
-  const c=chord(ci);note('acoustic_bass',fold(c.root,36,52),t,.34*DUET,{dur:bl*2.2,rel:.4,lp:1300}); // the new root, always
-  if(role==='drums'){hit('ride-pp',t,.08*DUET,{f:7000,cut:1.2});hit('kick-1',t,.06*DUET,{f:500});return}
-  if(role==='bass'){note('acoustic_bass',fold(c.root+7,36,57),t+bl,.26*DUET,{dur:bl*.9,lp:1300});return}
+ function passChange(kind,role,ci,bl,t){role=voiceOf(role);
+  // two chords of the progression, one per phone: the passer plays the chord the line is leaving, the receiver the chord it arrives on.
+  // Each one is a whole, clear chord (on that player's instrument) with its root in the bass under it.
+  const c=chord(kind==='call'?ci:ci),hold=kind==='call'?bl*1.1:bl*2.2,v=kind==='call'?.85:1;
+  note('acoustic_bass',fold(c.root,36,52),t,.3*DUET*v,{dur:hold,rel:.4,lp:1300});
+  if(role==='bass'){note('acoustic_bass',fold(c.root+7,36,57),t+bl*.5,.24*DUET*v,{dur:hold*.6,lp:1300});note('acoustic_bass',fold(c.v[1],40,60),t+bl,.2*DUET*v,{dur:hold*.5,lp:1300});return}
   const [inst,lo,hi,vol,lp]=REG[role]||REG.piano,tones=c.v.map(m=>fold(m,lo,hi)).sort((a,b)=>a-b);
-  if(role==='sax'){tones.slice(0,3).forEach((m,i)=>note(inst,m,t+i*bl*.17,vol*.8,{dur:i===2?bl*1.6:bl*.18,atk:.03,rel:.25,lp}));return}
-  if(role==='chimes'){shimmer(tones,t,vol);return}
-  const roll=role==='vibes'||role==='marimba'?.04:.01;tones.forEach((m,i)=>note(inst,m,t+i*roll,vol*.7,{dur:bl*2,rel:.6,lp}))}
+  if(role==='sax'){tones.slice(0,3).forEach((m,i)=>note(inst,m,t+i*bl*.17,vol*.8*v,{dur:i===2?hold:bl*.18,atk:.03,rel:.25,lp}));return} // a horn sings the chord, quickly
+  const roll=role==='chimes'?.03:role==='vibes'||role==='marimba'?.04:.01;
+  tones.forEach((m,i)=>note(inst,m,t+i*roll,vol*.75*v,{dur:hold,rel:.6,lp}));
+  if(role==='chimes'&&kind==='answer')tones.forEach((m,i)=>chime(m+12,t+.35+i*.06,vol*.35,{short:1}))} // and a little shimmer on top when it lands
  // a stamp is an ornament over the chord we're on: small, quick, on the stamper's own instrument. The shape picks the figure:
  // circle = a turn around a chord tone, triangle = a quick run up the chord, eye = a wink (the note above, then the note), star = a high sparkle.
  // 'big' (an outline filled) adds a short chord after it.
@@ -486,7 +485,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   if(big&&(role==='sax'||role==='bass'))note(inst,tones[0],tt,v,{dur:bl*.8,rel:.3,lp})}
  function duetIn(kind,si,cix){const role=voiceOf(si!=null?ROLES[si%ROLES.length]:seat().role),bl=gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
   const ci=cix!=null?cix:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=chord(ci),mode=passMode();
-  if(mode==='change')return passChange(kind,role,ci,bl,kind==='answer'?A.currentTime+bl*.25:A.currentTime+.02);
+  if(mode==='change')return passChange(kind,role,ci,bl,kind==='answer'?A.currentTime+bl*.5:A.currentTime+.02);
   if(mode==='chords')return passChords(kind,role,c,bl,kind==='answer'?A.currentTime+bl*.4:A.currentTime+.02);
   if(mode==='unison')return passUnison(kind,role,kind==='call'?ci+1:ci,bl,A.currentTime+.02); // the passer plays over the chord the line is moving to, so both phones play the same notes
   const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl; // swung eighths
