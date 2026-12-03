@@ -875,8 +875,8 @@ function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)retu
 function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
 function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);haptic([20,30,20]);const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
 function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();haptic([20,30,20])}
-function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
-function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;send('pts',{k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4})}
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};if(!REPLAY)recEv.push([now,o]);send('pts',o)} // my own line goes into the recording too
+function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;{const o={k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4};if(!REPLAY)recEv.push([performance.now(),o]);send('pts',o)}}
 function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
  if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
   if(lean>.25){send('catch',{to:incoming.from});incoming=null}else if(performance.now()-incoming.t>6000)incoming=null}
@@ -1042,7 +1042,7 @@ async function recordVideo(){if(REPLAY)return;const n=Math.max(1,endN||ring.leng
 $('saveVid').onclick=()=>recordVideo();
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={rec:()=>recEv.map(e=>e[1].k).join(''),carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
