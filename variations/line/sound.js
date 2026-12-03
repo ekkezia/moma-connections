@@ -1,0 +1,273 @@
+// Take the Line · sound
+// Everything you hear lives in this file, so the sound can be edited on its own without touching the game.
+// The game only talks to window.SND (unlock, line, shape, arrive, pass, end and so on); the tutorial in onboard.js does the same.
+// ?sound=tape or ?sound=chunghwa in the address picks another engine; the default is the first one below (SND_OLD2).
+(()=>{
+const qs=new URLSearchParams(location.search);
+const TH=1300; // the panel height, in the same units as the game's (index.html: TH)
+// ---------- sound: a quiet jazz combo made of real recorded notes (MusyngKite samples, CC BY-SA 3.0), worn in like old tape ----------
+// Inspired by Train Jazz: sparse, soft, never the same twice. The line you draw is the melody (vibraphone, its pitch is
+// your height on the panel); shapes are marimba; spirals are a piano chord breathing in backwards; passing is the bass walking.
+// Every turn moves one chord along ii–V–I–vi in F, so everything is in tune with everything else.
+const SND_TAPE=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLine=null,lastNote=0,E=0,active=false,nextT=0,stepN=0,drawing=false,lineY=.5,lastDraw=0,ticker=null,NB=null;
+ // ONE progression for every instrument on every device: a ii–V–I turnaround in F, one chord per bar. The chord index travels with the brush
+ // (it is sent with every pass and every shape), so the phones and the big screen always agree on where the band is.
+ // pc = the chord's scale (pitch classes), used for ornaments that stay in the key.
+ const CH=[{n:'Gm9',root:43,minor:1,v:[70,74,77,81],pc:[7,9,10,0,2,4,5]},{n:'C13',root:48,minor:0,v:[70,76,81,86],pc:[0,2,4,5,7,9,10]},{n:'Fmaj9',root:41,minor:0,v:[69,72,76,79],pc:[5,7,9,10,0,2,4]},{n:'D7b9',root:50,minor:0,v:[66,69,72,75],pc:[2,3,6,7,9,10,0]}];
+ const chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a);
+ const INST={marimba:[3,6],vibraphone:[4,7],acoustic_grand_piano:[4,7],acoustic_bass:[1,3],electric_guitar_jazz:[2,5],tenor_sax:[3,5]};
+ const NAMES=['C','Eb','Gb','A'],BUF={},REV={};
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-20;c.knee.value=18;c.ratio.value=2.5;M=A.createGain();M.gain.value=2.4;
+   const len=A.sampleRate*3,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*(i<A.sampleRate*.02?i/(A.sampleRate*.02):1)}
+   const rv=A.createConvolver();rv.buffer=ir;const pre=A.createBiquadFilter();pre.type='lowpass';pre.frequency.value=3500;const wet=A.createGain();wet.gain.value=.42;
+   const sat=A.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}sat.curve=cv;sat.oversample='2x';
+   const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const tone=A.createBiquadFilter();tone.type='lowpass';tone.frequency.value=5200;tone.Q.value=.4;
+   M.connect(sat);sat.connect(hp);hp.connect(tone);tone.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
+  if(A&&A.state==='suspended')A.resume();return A}
+ // drums: real recorded hits (Versilian Community Sample Library, CC0), on their own quiet, darkened bus
+ const DR={};let DB=null;
+ function loadDrums(){DB=A.createGain();DB.gain.value=1;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;lp.Q.value=.3;const sh=A.createBiquadFilter();sh.type='highshelf';sh.frequency.value=3500;sh.gain.value=-6;DB.connect(lp);lp.connect(sh);sh.connect(M);
+  ['ride-pp','ride-mp','ride2-pp','bell','chick-1','chick-2','snare-1','snare-2','kick-1','kick-2'].forEach(n=>fetch(`../brush/samples/drums/${n}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>DR[n]=buf).catch(()=>{}))}
+ const DRUMS_ON=new URLSearchParams(location.search).has('drums'); // drums are off; add ?drums to the link to hear them
+ function drum(n,t,vol,o={}){if(!DRUMS_ON)return;const buf=DR[n];if(!buf||!DB)return;const s=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner?A.createStereoPanner():null;s.buffer=buf;s.playbackRate.value=J(o.rate||1,.015);
+  const dur=Math.min(buf.duration,o.dur||buf.duration);g.gain.setValueAtTime(vol*J(1,.12),t);g.gain.setTargetAtTime(0,t+dur*.7,dur*.15);s.connect(g);if(p){p.pan.value=o.pan||0;g.connect(p);p.connect(DB)}else g.connect(DB);s.start(t);s.stop(t+dur+.2)}
+ function load(){loadDrums();Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
+   fetch(`samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}
+ function nearest(inst,m){const B=BUF[inst];if(!B)return null;let best=null,bd=99;for(const k in B){const d=Math.abs(k-m);if(d<bd){bd=d;best=+k}}return best==null?null:{base:best,buf:B[best]}}
+ function reversed(inst,base,buf){const key=inst+base;if(!REV[key]){const r=A.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c),d=r.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}REV[key]=r}return REV[key]}
+ // play one recorded note: nearest sample, re-pitched, softened, a few cents off, a little late or early, somewhere in the stereo field
+ function note(inst,m,t,vol,o={}){const a=A;if(!a)return 0;const n=nearest(inst,m);if(!n)return 0;let buf=o.rev?reversed(inst,n.base,n.buf):n.buf;
+  const s=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;
+  const rate=Math.pow(2,(m-n.base)/12)*Math.pow(2,rnd(-6,6)/1200);s.buffer=buf;s.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=(o.lp||3200)*.8;lp.Q.value=.3;
+  const wow=a.createOscillator(),wg=a.createGain();wow.frequency.value=rnd(.4,.9);wg.gain.value=rate*rnd(.0025,.0045);wow.connect(wg);wg.connect(s.playbackRate);
+  const t0=t+(o.exact?0:rnd(0,.025)),dur=o.dur||buf.duration/s.playbackRate.value,start=o.rev?Math.max(0,buf.duration-(o.dur||1.2)):0;
+  const atk=o.atk??.018;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+(o.rev?dur*.95:atk));g.gain.setTargetAtTime(0,t0+dur*(o.rev?.97:1),o.rel||.12);
+  s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??rnd(-.35,.35);g.connect(p);p.connect(M)}else g.connect(M);s.start(t0,start);s.stop(t0+dur+1.5);wow.start(t0);wow.stop(t0+dur+1.5);return dur}
+ // the next scale step above/below m in chord c's scale
+ const step=(m,c,dir)=>{for(let k=1;k<=3;k++){const n=m+dir*k;if(c.pc.includes(((n%12)+12)%12))return n}return m+dir*2};
+ // a jazz ornament leading into m at time t: chromatic grace from below, an enclosure (scale step above, half step below), or a mordent
+ function ornament(inst,m,t,vol,c,o={}){const r=Math.random(),g=.055;
+  if(r<.38){note(inst,m-1,t-g,vol*.55,{...o,dur:g*1.4,exact:1})}
+  else if(r<.58){note(inst,step(m,c,1),t-g*2,vol*.5,{...o,dur:g*1.3,exact:1});note(inst,m-1,t-g,vol*.5,{...o,dur:g*1.3,exact:1})}
+  else if(r<.7){note(inst,m,t,vol*.8,{...o,dur:g*1.2,exact:1});note(inst,step(m,c,1),t+g,vol*.5,{...o,dur:g*1.2,exact:1});t+=g*2}
+  note(inst,m,t,vol,{...o,exact:1})}
+ // brushes on a snare, kept very quiet: one sweep per beat (rising then falling), a feather tap on 2 and 4
+ function sweep(t,dur,vol){if(!NB){NB=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=A.createBufferSource(),bp=A.createBiquadFilter(),lp=A.createBiquadFilter(),g=A.createGain();s.buffer=NB;bp.type='bandpass';bp.Q.value=.7;bp.frequency.setValueAtTime(1800,t);bp.frequency.linearRampToValueAtTime(2600,t+dur*.6);bp.frequency.linearRampToValueAtTime(2000,t+dur);
+  lp.type='lowpass';lp.frequency.value=3800;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.55);g.gain.linearRampToValueAtTime(0,t+dur);s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(M);s.start(t,Math.random());s.stop(t+dur+.05)}
+ function tap(t,vol){const s=A.createBufferSource(),bp=A.createBiquadFilter(),g=A.createGain();s.buffer=NB;bp.type='bandpass';bp.frequency.value=J(3000,.1);bp.Q.value=1.2;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.07);s.connect(bp);bp.connect(g);g.connect(M);s.start(t,Math.random());s.stop(t+.1);
+  const o=A.createOscillator(),og=A.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(140,t+.06);og.gain.setValueAtTime(vol*.5,t);og.gain.exponentialRampToValueAtTime(.0001,t+.08);o.connect(og);og.connect(M);o.start(t);o.stop(t+.1)}
+ // the band's clock: tempo follows the brush (72 → 144 bpm, swung); the chord moves one bar at a time while someone paints
+ function tick(){if(!A||!active)return;const ahead=A.currentTime+.15;if(nextT<A.currentTime)nextT=A.currentTime+.03;if(!NB)sweep(A.currentTime,.01,0);
+  while(nextT<ahead){const bpm=72+E*72,beat=60/bpm,sw=.64-E*.06,off=stepN%2,b=(stepN>>1)%4,t=nextT,e=E,len=beat*2*(off?1-sw:sw);
+   if(!off&&b===0&&stepN>0)turn++; // next bar, next chord
+   const c=chord(turn);
+   // jazz time, very quiet: ride "ding, ding-a, ding, ding-a" (the skip note joins in as you speed up), hi-hat pedal on 2 and 4,
+   // a feathered bass drum, and now and then a ghost note on the snare
+   const ride=e>.55?'ride-mp':(stepN>>4)%2?'ride2-pp':'ride-pp',rv=.05+e*.05,rdur=beat*2.2;
+   if(!off)drum(ride,t,rv*(b===1||b===3?1:.75),{dur:rdur,pan:.3});
+   if(off&&(b===1||b===3)&&e>.2&&Math.random()<.4+e*.6)drum(ride,t,rv*.5,{dur:rdur*.6,pan:.3});
+   if(!off&&(b===1||b===3))drum(Math.random()<.5?'chick-1':'chick-2',t,.05+e*.03,{pan:-.25,dur:.4});
+   if(!off&&e>.4)drum(Math.random()<.5?'kick-1':'kick-2',t,.035+e*.03,{dur:.8});
+   if(off&&e>.3&&Math.random()<e*.22)drum(Math.random()<.5?'snare-1':'snare-2',t,.025+e*.04,{pan:-.1,dur:.5});
+   if(!off&&b===0&&e>.8&&((turn%4)+4)%4===0&&Math.random()<.5)drum('bell',t,.035,{dur:beat*3,pan:.3});
+   if(e>.3&&!off&&(b===0||b===2||e>.65)){const walk=[c.root,c.root+(c.minor?3:4),c.root+7,chord(turn+1).root+(Math.random()<.5?1:-1)];note('acoustic_bass',walk[b],t,.2+e*.25,{dur:beat*.9,rel:.06,lp:1300,exact:1})}
+   const live=drawing&&performance.now()-lastDraw<400;
+   if(live&&Math.random()<(off?(e>.5?e*.45:0):.22+e*.45)){const pool=[...c.v.map(m=>m-12),...c.v,...c.v.map(m=>m+12)],k=Math.max(0,Math.min(pool.length-1,Math.round((1-lineY)*(pool.length-1)))),m=pool[k];
+    if(Math.random()<.45)ornament('vibraphone',m,t,.11+e*.08,c,{lp:3200,dur:beat*1.6,rel:.6});else note('vibraphone',m,t,.11+e*.08,{lp:3000,dur:beat*1.8,rel:.7,exact:1})}
+   // turnaround: at the end of the 4-bar loop, a quick chromatic run down into the next chord's third
+   if(live&&e>.35&&b===3&&off&&((turn%4)+4)%4===3){const tgt=chord(turn+1).v[1],q=len/3;[tgt+3,tgt+2,tgt+1].forEach((m,i)=>note('vibraphone',m,t+i*q,.08+e*.05,{dur:q*1.1,lp:3200,exact:1}))}
+   nextT+=len;stepN++}}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}if(!ticker)ticker=setInterval(tick,30)}
+ const now=()=>ctx()?A.currentTime:0;
+ return{unlock,
+  // an outline filled: vibraphone runs up the chord, the bass lands, the sax answers
+  right(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>note('vibraphone',m+12,t+i*.08,.32,{lp:5200}));note('acoustic_bass',c.root-12,t,.5,{dur:.7});note('acoustic_grand_piano',c.v[0],t+.33,.2);note('tenor_sax',c.v[3],t+.34,.3,{dur:.8});for(let i=0;i<10;i++)note('marimba',c.v[(i*3)%4]+24,t+.55+i*.11+Math.random()*.06,.13-i*.009,{lp:4800})}, // ...and marimba drops, like rain shaken from a tree
+  // the wrong shape: a sour piano cluster and a sax falling a half step
+  wrong(){const t=now();if(!A)return;const c=chord(turn);note('acoustic_grand_piano',c.root+12,t,.28,{exact:1});note('acoustic_grand_piano',c.root+13,t,.28,{exact:1});note('tenor_sax',c.root+11,t+.02,.36,{dur:.2,exact:1});note('tenor_sax',c.root+10,t+.24,.36,{dur:.5,exact:1});note('acoustic_bass',c.root-12,t+.24,.45,{dur:.45})},
+  setTurn(n){turn=n||0},setChord(k){if(k!=null)turn=k},chordIdx:()=>turn,energy:()=>E,_tick:()=>tick(),
+  // only the phone holding the brush keeps time; the others (and the big screen) just answer
+  setActive(on){active=!!on;if(!on){drawing=false}},
+  // shake → a shape: a marimba figure with a jazz ornament (a grace note from below, an enclosure, or a little roll); stars and constellations are vibraphone
+  // every shape is its own voice, so each person is one instrument in the band. The colour picks which note of the chord, the size picks the octave.
+  shape(r,shape,color){const t=now();if(!A)return;const c=chord(turn),low=(r||40)>60,ci=Math.max(0,['red','black','yellow','blue','green'].indexOf(color)),m=c.v[ci%4],o=low?-12:0;E=Math.min(1,E+.1);
+   switch(shape){
+    case 'circle':ornament('marimba',m+o,t+.07,.4,c,{lp:2600});if(Math.random()<.35)for(let i=1;i<=3;i++)note('marimba',m+o,t+.07+i*.07,.16-i*.03,{lp:2400,exact:1});break; // marimba, sometimes a soft roll
+    case 'triangle':note('electric_guitar_jazz',m-12+o,t,.3,{lp:2200,dur:1.6,rel:.4});note('electric_guitar_jazz',c.v[(ci+2)%4]-12+o,t+.11,.2,{lp:2200,dur:1.4,rel:.4});break; // two plucked guitar notes
+    case 'star':ornament('vibraphone',m+12,t+.06,.3,c,{lp:4200});note('vibraphone',m+24,t+.9,.1,{lp:4200});break; // a high vibraphone note and its echo
+    case 'crescent':note('tenor_sax',m-12,t,.2,{dur:.7,atk:.06,rel:.25,lp:2400,exact:1});break; // one soft breath of tenor sax
+    case 'eye':[m-12,c.v[(ci+1)%4],c.v[(ci+3)%4]].forEach((n,i)=>note('acoustic_grand_piano',n+o,t+i*.02,.26,{lp:2600,rel:.7}));break; // a small piano chord
+    case 'spiral':c.v.forEach(n=>note('acoustic_grand_piano',n+12,t,.26,{rev:1,dur:1.0,lp:2600,exact:1}));note('acoustic_grand_piano',m+12,t+1.0,.24,{lp:2400,rel:.6});break; // the piano breathing in backwards
+    case 'dots':[0,2,1,3].forEach((k,i)=>note('vibraphone',c.v[(k+ci)%4]+12,t+i*J(.16,.4),.2,{lp:4000,pan:rnd(-.6,.6)}));break; // a scatter of vibraphone
+    case 'comet':{const top=m+12;[0,1,2,3,4].forEach(i=>note('marimba',step(top-i*2,c,-1),t+i*.065,.3-i*.045,{lp:2600,exact:1}));note('acoustic_bass',c.root,t+.36,.4,{dur:.6,rel:.15,lp:1400});break} // a falling marimba run that lands on the bass
+    default:note('marimba',m+o,t,.4,{lp:2600})}},
+  // spin → a spiral: the chord breathes in backwards, then lands softly forward
+  spiral(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t,.12,{rev:1,dur:1.1,lp:2600,exact:1}));
+   c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t+1.1+i*.06,.1,{lp:2400,rel:.6}))},
+  // the brush crosses into the next phone: the upright bass walks to the next chord
+  cross(){const t=now();if(!A)return;const c=chord(turn),nx=chord(turn+1),r=c.root,beat=60/(72+E*72);
+   [r,r+(c.minor?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>note('acoustic_bass',m,t+i*beat,i?.5:.6,{dur:beat*.95,rel:.08,lp:1500,exact:1}))},
+  // the brush arrives: one soft jazz-guitar chord, brushed with the thumb
+  arrive(){const t=now();if(!A)return;const c=chord(turn);[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.035,.22,{lp:2000,dur:2.2,rel:.5,exact:1}))},
+  // drawing: the line is the melody, played on the band's grid (see tick); higher on the panel is higher in pitch
+  line(x,y){drawing=true;lastDraw=performance.now();lineY=Math.max(0,Math.min(1,y/TH))},
+  lift(){drawing=false},
+  // finished: a short, lazy tenor line, the bass lands, the piano holds the last chord
+  end(){const t=now()+.15;if(!A)return;let tt=t;[[72,.3],[75,.18],[76,.45],[79,.3],[81,.7],[77,1.3]].forEach(([m,d],i)=>{note('tenor_sax',m-12,tt,.32,{dur:d+.05,rel:i===5?.5:.06,lp:2600,exact:1});tt+=d*J(1,.06)});
+   note('acoustic_bass',41,tt-1.3,.6,{dur:2,rel:.4,lp:1400});[69,72,76,79].forEach((m,i)=>note('acoustic_grand_piano',m,tt-1.3+i*.05,.12,{lp:2400,rel:1}));note('vibraphone',88,tt-.6,.05,{lp:4000})},
+  // tilting the brush: energy builds with movement (quick to rise, slow to fall) and drives the tempo; a soft rub follows the brush
+  brush(speed){const v0=Math.min(1,speed/5);E+=(v0-E)*(v0>E?.03:.006);if(E<.001)E=0;const a=A;if(!a)return;if(!brushG){try{const len=a.sampleRate*3,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);let b1=0,b2=0;
+     for(let i=0;i<len;i++){const w=Math.random()*2-1;b1=.99*b1+.01*w;b2=.6*b2+.4*w;d[i]=b1*6+b2*.5} // mostly dark, a little air
+    const s=a.createBufferSource();s.buffer=nb;s.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.5;brushF=a.createBiquadFilter();brushF.type='lowpass';brushF.frequency.value=1800;brushF.Q.value=.2;
+    const am=a.createGain();am.gain.value=.55;const gr=a.createBufferSource(),gl=a.createBiquadFilter(),gk=a.createGain();gr.buffer=nb;gr.loop=true;gl.type='lowpass';gl.frequency.value=5;gk.gain.value=.5;gr.connect(gl);gl.connect(gk);gk.connect(am.gain);
+    brushG=a.createGain();brushG.gain.value=0;s.connect(bp);bp.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();gr.start(0,1.3)}catch(e){return}}
+   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*v*.09,a.currentTime,.2);brushF.frequency.setTargetAtTime(1400+v*1200,a.currentTime,.25)}}})();
+// ---------- sound: the "chunghwa" recording, taken apart into its instruments, with a quiet acoustic layer underneath ----------
+// From the recording: its bass, its plucked notes, its high whistle-like tone, its organ-like chords, its knocks and claps, a few voices, its room.
+// Underneath, softly: real recorded marimba, vibraphone, piano and upright bass (MusyngKite, CC BY-SA 3.0), worn like old tape.
+// The brush has momentum: the faster and longer you move, the more the band speeds up (66 → 150 bpm, swung) and fills in. Harmony: ii–V–I–vi in D.
+const SND_CHUNGHWA=(()=>{let A=null,M=null,turn=0,E=0,KIT=null,bedG=null,bedS=null,rubG=null,rubF=null,nextT=0,stepN=0,drawing=false,lineY=.5,lastDraw=0,ticker=null,lastVoice=0;
+ const B={},REV={},FAM={};
+ const CH=[{n:'Em9',root:40,minor:1,v:[67,71,74,78]},{n:'A13',root:45,minor:0,v:[67,73,78,83]},{n:'Dmaj9',root:38,minor:0,v:[66,69,73,76]},{n:'Bm9',root:47,minor:1,v:[62,66,69,73]}];
+ const chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+ const MK={marimba:[3,5],vibraphone:[4,6],acoustic_grand_piano:[4,6],acoustic_bass:[1,2]},NAMES=['C','Eb','Gb','A'];
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=16;c.ratio.value=3;M=A.createGain();M.gain.value=1.7;
+   const len=A.sampleRate*2.6,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*(i<A.sampleRate*.015?i/(A.sampleRate*.015):1)}
+   const rv=A.createConvolver();rv.buffer=ir;const pre=A.createBiquadFilter();pre.type='lowpass';pre.frequency.value=3200;const wet=A.createGain();wet.gain.value=.3;
+   const sat=A.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.5)/Math.tanh(1.5)}sat.curve=cv;
+   const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=60;M.connect(sat);sat.connect(hp);hp.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
+  if(A&&A.state==='suspended')A.resume();return A}
+ const dec=(url,key,fam,midi)=>fetch(url).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{B[key]=buf;if(fam)(FAM[fam]=FAM[fam]||[]).push({key,midi});if(key==='bed-0')startBed()}).catch(()=>{});
+ function load(){fetch('../brush/samples/chunghwa/kit.json').then(r=>r.json()).then(k=>{KIT=k;for(const fam in k)k[fam].forEach(it=>dec(`../brush/samples/chunghwa/${it.name}.mp3`,it.name,it.midi!=null?'rec-'+fam:null,it.midi))}).catch(()=>{});
+  Object.entries(MK).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>dec(`../brush/samples/${inst}/${n}${o}.mp3`,inst+n+o,inst,12*(o+1)+k*3))})}
+ function rev(key){if(!REV[key]&&B[key]){const b=B[key],r=A.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=r.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}REV[key]=r}return REV[key]}
+ function play(key,t,vol,o={}){const buf=o.rev?rev(key):B[key];if(!buf||!A)return;const s=A.createBufferSource(),lp=A.createBiquadFilter(),g=A.createGain(),p=A.createStereoPanner?A.createStereoPanner():null;
+  const rate=(o.rate||1)*Math.pow(2,rnd(-5,5)/1200);s.buffer=buf;s.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=o.lp||5000;lp.Q.value=.3;
+  if(o.tape){const w=A.createOscillator(),wg=A.createGain();w.frequency.value=rnd(.4,.9);wg.gain.value=rate*.0035;w.connect(wg);wg.connect(s.playbackRate);w.start(t);w.stop(t+6)}
+  const t0=t+(o.exact?0:rnd(0,.012)),len=buf.duration/rate,dur=Math.min(len,o.dur||len),atk=o.rev?dur*.9:(o.atk??.004);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+atk);g.gain.setTargetAtTime(0,t0+Math.max(atk,dur-.05),o.rel||.08);
+  s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??rnd(-.3,.3);g.connect(p);p.connect(M)}else g.connect(M);s.start(t0,o.rev?Math.max(0,buf.duration-dur*rate):0);s.stop(t0+dur+1)}
+ // a pitched note from a family (the recording's or the acoustic layer), re-pitched from the nearest sample, octave folded so the shift stays small
+ function note(fam,m,t,vol,o={}){const L=FAM[fam];if(!L||!L.length)return;let best=null,bd=99,bt=m;for(const it of L)for(let oc=-24;oc<=24;oc+=12){const d=Math.abs(m+oc-it.midi)+Math.abs(oc)*.05;if(d<bd){bd=d;best=it;bt=m+oc}}
+  play(best.key,t,vol,{...o,rate:Math.pow(2,(bt-best.midi)/12)})}
+ const mk=(inst,m,t,vol,o={})=>note(inst,m,t,vol,{tape:1,atk:.018,lp:2600,...o});
+ function perc(kind,t,vol,o={}){if(!KIT)return;const hs=KIT.perc.filter(h=>h.kind===kind&&B[h.name]);if(!hs.length)return;play(pick(hs).name,t,vol,{rate:J(1,.05),...o})}
+ function pad(t,vol,o={}){if(!KIT)return;const os=KIT.organ.filter(h=>B[h.name]);if(!os.length)return;play(pick(os).name,t,vol,{atk:.25,rel:.5,lp:2400,...o})}
+ function startBed(){if(bedS||!B['bed-0'])return;bedS=A.createBufferSource();bedS.buffer=B['bed-0'];bedS.loop=true;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;bedG=A.createGain();bedG.gain.value=0;bedS.connect(lp);lp.connect(bedG);bedG.connect(M);bedS.start()}
+ function tick(){if(!A)return;const ahead=A.currentTime+.15;if(nextT<A.currentTime)nextT=A.currentTime+.02;
+  while(nextT<ahead){const bpm=66+E*84,beat=60/bpm,sw=.64-E*.08,off=stepN%2,b=(stepN>>1)%4,c=chord(turn),t=nextT,e=E;
+   if(e>.12&&!off&&(b===1||b===3)&&Math.random()<e*1.1)perc('mid',t,.12+e*.26,{lp:3800});
+   if(e>.22&&(off?Math.random()<e*.9:Math.random()<e*.3))perc('high',t,.06+e*.18,{lp:5500,pan:rnd(.1,.5)});
+   if(e>.45&&!off&&b===0&&Math.random()<.85)perc('low',t,.22+e*.28);
+   if(e>.3&&!off){const walk=[c.root,c.root+(c.minor?3:4),c.root+7,chord(turn+1).root+(Math.random()<.5?1:-1)];note('rec-bass',walk[b],t,.3+e*.3,{dur:beat*.92,rel:.05,lp:1300,exact:1});mk('acoustic_bass',walk[b],t,.18+e*.12,{dur:beat*.9,lp:1200,exact:1})}
+   if(drawing&&performance.now()-lastDraw<400&&Math.random()<(off?(e>.5?e*.5:0):.18+e*.5)){const pool=[...c.v.map(m=>m-12),...c.v],k=Math.max(0,Math.min(pool.length-1,Math.round((1-lineY)*(pool.length-1)))),m=pool[k];
+    if(e>.6&&!off&&Math.random()<.35)note('rec-whistle',m+12,t,.1+e*.1,{dur:beat*1.8,atk:.04,rel:.25,lp:4000});
+    else if(Math.random()<.55)note('rec-pluck',m,t,.16+e*.16,{lp:3600});else mk('vibraphone',m,t,.1+e*.08,{dur:beat*2,rel:.4,lp:3200})}
+   if(e>.85&&!off&&b===2&&performance.now()-lastVoice>9000&&Math.random()<.3&&KIT){lastVoice=performance.now();play(pick(KIT.voice).name,t,.08,{lp:2500,rate:J(.92,.04)})} // a murmur from the room, rarely
+   nextT+=beat*2*(off?1-sw:sw);stepN++}
+  if(bedG){bedG.gain.setTargetAtTime(.04+E*.18,A.currentTime,.4);if(bedS)bedS.playbackRate.setTargetAtTime(.92+E*.16,A.currentTime,.6)}}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}
+  if(!ticker)ticker=setInterval(tick,30)}
+ const now=()=>ctx()?A.currentTime:0;
+ return{unlock,_tick:()=>tick(),energy:()=>E,
+  right(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>mk('vibraphone',m+12,t+i*.08,.26,{lp:5000}));perc('high',t+.3,.12);for(let i=0;i<10;i++)mk('marimba',c.v[(i*3)%4]+24,t+.55+i*.11,.12-i*.008)},
+  wrong(){const t=now();if(!A)return;const c=chord(turn);mk('marimba',c.root+23,t,.34);mk('marimba',c.root+24,t,.34);perc('low',t,.3)},
+  setTurn(n){turn=n||0},setChord(k){if(k!=null)turn=k},chordIdx:()=>turn,setActive(){},
+  // shake → a shape: marimba with the recording's pluck on top; stars and constellations are the high tone and vibraphone
+  shape(r,shape){const t=now();if(!A)return;const c=chord(turn),big=(r||40)>60;E=Math.min(1,E+.12);
+   if(shape==='dots')[0,2,1,3].forEach((k,i)=>{const tt=t+i*J(.14,.3);mk('vibraphone',c.v[k],tt,.1,{lp:4000});perc('high',tt,.05)});
+   else if(shape==='star'){note('rec-whistle',c.v[2]+12,t,.14,{dur:.5,atk:.02,rel:.2});perc('high',t,.1)}
+   else{const m=pick(c.v)-(big?24:12);mk('marimba',m,t,.32);note('rec-pluck',m+12,t+.012,.2,{lp:3400});perc(big?'low':'mid',t,.16)}},
+  // spin → a spiral: the piano breathes in backwards under the recording's organ chord
+  spiral(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach(m=>mk('acoustic_grand_piano',m,t,.1,{rev:1,dur:1.1,exact:1}));pad(t+.6,.22,{dur:1.6});c.v.forEach((m,i)=>mk('acoustic_grand_piano',m,t+1.1+i*.05,.08,{rel:.5}))},
+  // the brush crosses to the next phone: the recording's bass walks, the upright doubles it softly
+  cross(){const t=now();if(!A)return;const c=chord(turn),nx=chord(turn+1),r=c.root,beat=60/(66+E*84);
+   [r,r+(c.minor?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>{note('rec-bass',m,t+i*beat,.45,{dur:beat*.9,rel:.05,lp:1400,exact:1});mk('acoustic_bass',m,t+i*beat,.22,{dur:beat*.9,lp:1200,exact:1})});perc('high',t,.1)},
+  // the brush arrives: the organ chord swells in, a soft piano voicing on top
+  arrive(){const t=now();if(!A)return;const c=chord(turn);pad(t,.26,{dur:1.4});c.v.slice(0,3).forEach((m,i)=>mk('acoustic_grand_piano',m,t+.15+i*.05,.08,{rel:.6}))},
+  line(x,y){drawing=true;lastDraw=performance.now();lineY=Math.max(0,Math.min(1,y/TH))},
+  lift(){drawing=false},
+  // finished: the band slows to nothing; the organ, the piano, the bass, and the room's voices close it
+  end(){const t=now();if(!A)return;E=0;const c=chord(2);perc('low',t+.3,.35);pad(t+.3,.3,{dur:1.4});c.v.forEach((m,i)=>mk('acoustic_grand_piano',m,t+.4+i*.07,.1,{rel:1}));note('rec-bass',c.root,t+.3,.45,{rel:.6,lp:1200});mk('acoustic_bass',c.root,t+.3,.25,{rel:.6});
+   if(KIT&&KIT.voice.length)play(KIT.voice[0].name,t+1.6,.1,{lp:2600})},
+  // tilting: energy builds with movement (fast to rise, slow to fall); a soft rub follows the brush
+  brush(speed){const v=Math.min(1,speed/5);E+=(v-E)*(v>E?.03:.006);if(E<.001)E=0;const a=A;if(!a)return;
+   if(!rubG){try{const len=a.sampleRate*3,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);let b1=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b1=.99*b1+.01*w;d[i]=b1*6+w*.08}
+     const s=a.createBufferSource();s.buffer=nb;s.loop=true;rubF=a.createBiquadFilter();rubF.type='bandpass';rubF.frequency.value=900;rubF.Q.value=.5;rubG=a.createGain();rubG.gain.value=0;s.connect(rubF);rubF.connect(rubG);rubG.connect(M);s.start()}catch(e){return}}
+   rubG.gain.setTargetAtTime(v*v*.06,a.currentTime,.2);rubF.frequency.setTargetAtTime(700+v*900,a.currentTime,.25)}}})();
+// which sound: the tape-treated acoustic combo (default), or ?sound=chunghwa for the field-recording version
+const SND_OLD=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,lastLine=null,lastNote=0;
+ const CH=[{n:'Gm9',root:43,v:[70,74,77,81]},{n:'C13',root:48,v:[70,76,81,86]},{n:'Fmaj9',root:41,v:[69,72,76,79]},{n:'Dm9',root:50,v:[65,69,72,76]}];
+ const chord=k=>CH[((k%4)+4)%4],J=(v,k)=>v*(1-k+Math.random()*2*k),rnd=(a,b)=>a+Math.random()*(b-a);
+ const INST={marimba:[3,6],vibraphone:[4,7],acoustic_grand_piano:[4,7],acoustic_bass:[1,3],electric_guitar_jazz:[2,5],tenor_sax:[3,5]};
+ const NAMES=['C','Eb','Gb','A'],BUF={},REV={};
+ function ctx(){if(!A){try{A=new(window.AudioContext||window.webkitAudioContext)();const c=A.createDynamicsCompressor();c.threshold.value=-20;c.knee.value=18;c.ratio.value=2.5;M=A.createGain();M.gain.value=window.__muted?0:2.4;
+   const len=A.sampleRate*3,ir=A.createBuffer(2,len,A.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*(i<A.sampleRate*.02?i/(A.sampleRate*.02):1)}
+   const rv=A.createConvolver();rv.buffer=ir;const pre=A.createBiquadFilter();pre.type='lowpass';pre.frequency.value=3500;const wet=A.createGain();wet.gain.value=.42;
+   const sat=A.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}sat.curve=cv;sat.oversample='2x';
+   const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const tone=A.createBiquadFilter();tone.type='lowpass';tone.frequency.value=5200;tone.Q.value=.4;
+   M.connect(sat);sat.connect(hp);hp.connect(tone);tone.connect(c);M.connect(pre);pre.connect(rv);rv.connect(wet);wet.connect(c);c.connect(A.destination);load()}catch(e){}}
+  if(A&&A.state==='suspended')A.resume();return A}
+ window.__setMute=v=>{window.__muted=!!v;try{if(M&&A)M.gain.setTargetAtTime(v?0:2.4,A.currentTime,.05)}catch(_){}}; // Sound on/off (Settings), any time
+ function load(){Object.entries(INST).forEach(([inst,[o0,o1]])=>{for(let o=o0;o<=o1;o++)NAMES.forEach((n,k)=>{const midi=12*(o+1)+k*3;
+   fetch(`../brush/samples/${inst}/${n}${o}.mp3`).then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(buf=>{(BUF[inst]=BUF[inst]||{})[midi]=buf}).catch(()=>{})})})}
+ function nearest(inst,m){const B=BUF[inst];if(!B)return null;let best=null,bd=99;for(const k in B){const d=Math.abs(k-m);if(d<bd){bd=d;best=+k}}return best==null?null:{base:best,buf:B[best]}}
+ function reversed(inst,base,buf){const key=inst+base;if(!REV[key]){const r=A.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c),d=r.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}REV[key]=r}return REV[key]}
+ // play one recorded note: nearest sample, re-pitched, softened, a few cents off, a little late or early, somewhere in the stereo field
+ function note(inst,m,t,vol,o={}){const a=A;if(!a)return 0;const n=nearest(inst,m);if(!n)return 0;let buf=o.rev?reversed(inst,n.base,n.buf):n.buf;
+  const s=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null;
+  const rate=Math.pow(2,(m-n.base)/12)*Math.pow(2,rnd(-6,6)/1200);s.buffer=buf;s.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=(o.lp||3200)*.8;lp.Q.value=.3;
+  const wow=a.createOscillator(),wg=a.createGain();wow.frequency.value=rnd(.4,.9);wg.gain.value=rate*rnd(.0025,.0045);wow.connect(wg);wg.connect(s.playbackRate);
+  const t0=t+(o.exact?0:rnd(0,.025)),dur=o.dur||buf.duration/s.playbackRate.value,start=o.rev?Math.max(0,buf.duration-(o.dur||1.2)):0;
+  const atk=o.atk??.018;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+(o.rev?dur*.95:atk));g.gain.setTargetAtTime(0,t0+dur*(o.rev?.97:1),o.rel||.12);
+  s.connect(lp);lp.connect(g);if(p){p.pan.value=o.pan??rnd(-.35,.35);g.connect(p);p.connect(M)}else g.connect(M);s.start(t0,start);s.stop(t0+dur+1.5);wow.start(t0);wow.stop(t0+dur+1.5);return dur}
+ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+ const now=()=>ctx()?A.currentTime:0;
+ // every shape has its own voice in the band: circle = marimba, triangle = jazz guitar, eye = tenor sax, spiral = piano, star = vibraphone
+ function sig(shape,t,c,v){v=v||1;
+  switch(shape){
+   case 'circle':[0,1,2,1,0].forEach((k,i)=>note('marimba',c.v[k],t+i*.075,(.4-i*.03)*v,{lp:2600,exact:1}));note('acoustic_bass',c.root-12,t,.45*v,{dur:.5,lp:1300,exact:1});return true; // round: a marimba figure that goes up and comes back
+   case 'triangle':[0,2,3].forEach((k,i)=>note('electric_guitar_jazz',c.v[k]-12,t+i*.13,(.34-i*.03)*v,{lp:2400,dur:1.4,rel:.4,exact:1}));note('electric_guitar_jazz',c.v[0],t+.42,.22*v,{lp:2600,dur:1.6,rel:.6,exact:1});return true; // three corners: three plucked guitar notes, then one on top
+   case 'eye':note('tenor_sax',c.v[0]-12,t,.36*v,{dur:.3,atk:.03,rel:.12,lp:2600,exact:1});note('tenor_sax',c.v[2]-12,t+.3,.4*v,{dur:.95,atk:.05,rel:.35,lp:2600,exact:1});return true; // a look and a wink: two breaths of tenor sax
+   case 'spiral':c.v.forEach(n=>note('acoustic_grand_piano',n,t,.16*v,{rev:1,dur:.7,lp:2600,exact:1}));[...c.v.map(n=>n-12),...c.v,c.v[0]+12].forEach((n,i)=>note('acoustic_grand_piano',n,t+.7+i*.065,(.3-i*.02)*v,{lp:3000,rel:.6,exact:1}));return true; // the piano winds in, then spirals up
+   case 'star':for(let i=0;i<6;i++)note('vibraphone',c.v[(i*3)%4]+12+(i%2?12:0),t+i*.06+Math.random()*.03,(.26-i*.025)*v,{lp:5200,pan:rnd(-.6,.6),exact:1});return true; // a sparkle of high vibraphone
+  }return false}
+ return{unlock,
+  right(shape){const t=now();if(!A)return;const c=chord(turn);if(sig(shape,t,c,1.35)){note('acoustic_bass',c.root-12,t,.5,{dur:.7,lp:1500});for(let i=0;i<8;i++)note('marimba',c.v[(i*3)%4]+12,t+.95+i*.11+Math.random()*.06,.11-i*.01,{lp:4800});return}c.v.forEach((m,i)=>note('vibraphone',m+12,t+i*.08,.3,{lp:5200}));note('acoustic_bass',c.root-12,t,.55,{dur:.7,lp:1500});note('tenor_sax',c.v[3]-12,t+.34,.3,{dur:.8,lp:2600,exact:1});for(let i=0;i<10;i++)note('marimba',c.v[(i*3)%4]+12,t+.55+i*.11+Math.random()*.06,.13-i*.009,{lp:4800})},
+  wrong(){const t=now();if(!A)return;const c=chord(turn);note('acoustic_grand_piano',c.root+12,t,.26,{exact:1});note('acoustic_grand_piano',c.root+13,t,.26,{exact:1});note('tenor_sax',c.root+11,t+.02,.34,{dur:.2,exact:1,lp:2600});note('tenor_sax',c.root+10,t+.24,.34,{dur:.5,exact:1,lp:2600});note('acoustic_bass',c.root-12,t+.24,.5,{dur:.45,lp:1400})},
+  _turn:()=>turn,
+  setTurn(n){turn=n||0},
+  // shake → a shape: one marimba note (two, sometimes), bigger shapes lower; stars and constellations are vibraphone, high and far away
+  shape(r,shape){const t=now();if(!A)return;const c=chord(turn),low=(r||40)>60;if(sig(shape,t,c,1))return;
+   if(shape==='dots')[0,2,1,3].forEach((k,i)=>note('vibraphone',c.v[k]+12,t+i*J(.16,.4),.12,{lp:4000,pan:rnd(-.6,.6)}));
+   else if(shape==='star'){note('vibraphone',c.v[3]+12,t,.16,{lp:4200});note('vibraphone',c.v[3]+24,t+.9,.05,{lp:4200})}
+   else{const k=Math.random()*4|0;note('marimba',c.v[k]-(low?12:0),t,.42,{lp:2600});if(Math.random()<.5)note('marimba',c.v[(k+2)%4]-(low?12:0),t+J(.19,.25),.22,{lp:2400})}},
+  // spin → a spiral: the chord breathes in backwards, then lands softly forward
+  spiral(){const t=now();if(!A)return;const c=chord(turn);c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t,.12,{rev:1,dur:1.1,lp:2600,exact:1}));
+   c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t+1.1+i*.06,.1,{lp:2400,rel:.6}))},
+  // the brush crosses into the next phone: the upright bass walks to the next chord
+  cross(){const t=now();if(!A)return;const c=chord(turn),nx=chord(turn+1),r=c.root,minor=c.n[1]==='m'&&c.n[2]!=='a';
+   [r,r+(minor?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>note('acoustic_bass',m,t+i*J(.42,.04),[.6,.48,.34,.22][i],{dur:i<3?.45:.6,rel:i<3?.35:1.1,lp:1500-i*200}))}, // walking away: each step softer, the last one fading out
+  // the brush arrives: one soft jazz-guitar chord, brushed with the thumb
+  arrive(){const t=now();if(!A)return;const c=chord(turn);[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.06,.22,{lp:2000,dur:2.6,atk:.45,rel:1.2,exact:1}))}, // arriving: the chord swells in and dies away slowly
+  // drawing: every so often along the line, one vibraphone note; higher on the panel is higher in pitch
+  line(x,y){if(!A)return;if(lastLine){travel+=Math.hypot(x-lastLine[0],y-lastLine[1])}lastLine=[x,y];const t=A.currentTime;
+   if(travel>150&&t-lastNote>.28){travel=0;lastNote=t;const c=chord(turn),pool=[...c.v.map(m=>m-12),...c.v,...c.v.map(m=>m+12)],k=Math.max(0,Math.min(pool.length-1,Math.round((1-y/TH)*(pool.length-1))));
+    note('vibraphone',pool[k],t,J(.13,.3),{lp:3000,dur:2.5,rel:.8})}},
+  lift(){lastLine=null},
+  // finished: a short, lazy tenor line, the bass lands, the piano holds the last chord
+  end(){const t=now()+.15;if(!A)return;let tt=t;[[72,.3],[75,.18],[76,.45],[79,.3],[81,.7],[77,1.3]].forEach(([m,d],i)=>{note('tenor_sax',m-12,tt,.32,{dur:d+.05,rel:i===5?.5:.06,lp:2600,exact:1});tt+=d*J(1,.06)});
+   note('acoustic_bass',41,tt-1.3,.6,{dur:2,rel:.4,lp:1400});[69,72,76,79].forEach((m,i)=>note('acoustic_grand_piano',m,tt-1.3+i*.05,.12,{lp:2400,rel:1}));note('vibraphone',88,tt-.6,.05,{lp:4000})},
+  // tilting the brush: a soft rub, like a dry brush on paper (dark noise, gently shaped, grain that comes and goes)
+  brush(speed){const a=A;if(!a)return;if(!brushG){try{const len=a.sampleRate*3,nb=a.createBuffer(1,len,a.sampleRate),d=nb.getChannelData(0);let b1=0,b2=0;
+     for(let i=0;i<len;i++){const w=Math.random()*2-1;b1=.99*b1+.01*w;b2=.6*b2+.4*w;d[i]=b1*6+b2*.5} // mostly dark, a little air
+    const s=a.createBufferSource();s.buffer=nb;s.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.5;brushF=a.createBiquadFilter();brushF.type='lowpass';brushF.frequency.value=1800;brushF.Q.value=.2;
+    const am=a.createGain();am.gain.value=.55;const gr=a.createBufferSource(),gl=a.createBiquadFilter(),gk=a.createGain();gr.buffer=nb;gr.loop=true;gl.type='lowpass';gl.frequency.value=5;gk.gain.value=.5;gr.connect(gl);gl.connect(gk);gk.connect(am.gain);
+    brushG=a.createGain();brushG.gain.value=0;s.connect(bp);bp.connect(brushF);brushF.connect(am);am.connect(brushG);brushG.connect(M);s.start();gr.start(0,1.3)}catch(e){return}}
+   const v=Math.min(1,speed/5);brushG.gain.setTargetAtTime(v*v*.09,a.currentTime,.2);brushF.frequency.setTargetAtTime(1400+v*1200,a.currentTime,.25)}}})();
+// the sound from just before the field recording (MusyngKite instruments, tape wow): the default here. ?sound=tape or ?sound=chunghwa for the later ones.
+// The later code asks a few things the old sound didn't have; they are added here. The brush's paper rub (the swish) is silenced.
+const SND_OLD2=Object.assign(SND_OLD,{setChord(k){if(k!=null)SND_OLD.setTurn(k)},chordIdx(){return SND_OLD._turn()},setActive(){},energy(){return 0},_tick(){},brush(){}});
+const SND=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
+window.SND=SND; // handy for trying sounds from the console
+})();
