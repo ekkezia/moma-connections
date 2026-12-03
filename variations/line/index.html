@@ -251,7 +251,7 @@ let ch=null,room='miro';
  pb.addEventListener('click',e=>{e.stopPropagation();pm.classList.toggle('open')});document.getElementById('newRoom').addEventListener('click',()=>{pm.classList.remove('open');window.__newRoom&&window.__newRoom()});
  document.addEventListener('click',e=>{if(!pm.contains(e.target)&&e.target!==pb)pm.classList.remove('open')})}
  {const sp=document.getElementById('spd'),sv=document.getElementById('spdV');if(sp){const show=()=>{sv.textContent=(+sp.value).toFixed(1)+'× (default 1.5×)'};sp.value=lineSpeed();show();sp.addEventListener('input',()=>{try{localStorage.setItem('line-speed',sp.value)}catch(_){}show()})}}
- {const ni=document.getElementById('nameIn');if(ni){ni.value=me.name||'';ni.addEventListener('input',()=>{me.name=ni.value.trim().slice(0,14);try{localStorage.setItem('line-name',me.name)}catch(_){}retrack()});ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur()})}}
+ {const ni=document.getElementById('nameIn');if(ni){ni.value=me.name||'';ni.addEventListener('input',()=>{me.name=ni.value.trim().slice(0,14);try{localStorage.setItem('line-name',me.name)}catch(_){}clearTimeout(ni._t);ni._t=setTimeout(retrack,800)}); /* one update when the typing stops, not one per letter: a burst of updates can drop a phone from the room for a moment */ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur()})}}
  {const tk=document.getElementById('thk'),tv=document.getElementById('thkV');if(tk){const show=()=>{tv.textContent=(+tk.value).toFixed(1)+' (default 2.8)'};tk.value=window.thickVal();show();tk.addEventListener('input',()=>{try{localStorage.setItem('line-thick',tk.value)}catch(_){}THICK=+tk.value;show()})}}
  document.querySelectorAll('input[name=pen]').forEach(r=>{r.checked=r.value===window.penName();r.addEventListener('change',()=>{if(!r.checked)return;try{localStorage.setItem('line-pen',r.value)}catch(_){}PEN=r.value})});
  document.querySelectorAll('input[name=pal]').forEach(r=>{r.checked=r.value===window.palName();r.addEventListener('change',()=>{if(!r.checked)return;try{localStorage.setItem('line-pal',r.value)}catch(_){}usePal(r.value)})});
@@ -811,7 +811,7 @@ let holder=null;const sayInfo=t=>say(clean()?'':t);
 // A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
 // until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
 let passing=null,turnSeen=0,lastHb=performance.now();
-function onTurn(p){if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
+function onTurn(p){if(!p.from)window.__g0=performance.now();if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
@@ -907,9 +907,10 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
   rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();haptic(15)}},
   ack:p=>{if(passing&&p.n===passing.p.n)passing=null},
   swap:p=>{swapId(p.from,p.to);onRing(lastSt)},
-  carry:p=>{carry={...p,until:performance.now()+p.left}},
+  carry:p=>{carry={...p,until:performance.now()+p.left};if(!roundOn&&!outside&&!finished&&performance.now()-(window.__askT||0)>3000){window.__askT=performance.now();send('hi',{id:me.id,w:!!myN})}}, // a game is running and I am not in it (I missed its start): ask where things stand
   cfg:p=>{if(!roundOn||!holding)window.__applyCfg&&window.__applyCfg(p)},
-  hi:p=>{if(holding&&roundOn)setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN}),300);if(roundOn)setTimeout(sendPanel,500+Math.random()*900)}, // someone (re)joined: catch them up
+  hi:p=>{if(holding&&roundOn&&p.w&&locked&&p.id&&!locked.includes(p.id)&&performance.now()-(window.__g0||0)<90000){locked.push(p.id);onRing(lastSt)} /* it was in the waiting room and the start missed it: let it in */
+   if(holding&&roundOn)setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN}),300);if(roundOn)setTimeout(sendPanel,500+Math.random()*900)}, // someone (re)joined: catch them up
   sync:p=>{if(p.players){lockRing(p.players);onRing(lastSt)}if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
    if(p.holder===me.id)return;if(holding&&p.n!=null&&(p.n>turnN||(p.n===turnN&&p.holder<me.id))){holding=false;passing=null;sid=null;SND.setActive(false);SND.brush(0)}
    if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:p=>celebrate(p,true),goalDone:p=>{score=p.k;goal=null;haptic(30)},
