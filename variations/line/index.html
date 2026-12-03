@@ -165,6 +165,9 @@ const isScreen=qs.has('screen');if(qs.has('titled'))document.getElementById('cle
 // one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
 if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
 const me={id:Math.random().toString(36).slice(2,8),t:Date.now(),gone:false};window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
+// haptics: vibrate where the browser can; on iPhone, a hidden switch toggled gives a light tap per pulse
+const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}};
+ return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
 const TW=600,TH=1300,MAXN=8,WW=TW*MAXN,WH=TH;
 const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210'};
 const SHAPES=['circle','triangle','eye'];
@@ -460,9 +463,9 @@ const SND_OLD=(()=>{let A=null,M=null,turn=0,brushG=null,brushF=null,travel=0,la
    c.v.forEach((m,i)=>note('acoustic_grand_piano',m+12,t+1.1+i*.06,.1,{lp:2400,rel:.6}))},
   // the brush crosses into the next phone: the upright bass walks to the next chord
   cross(){const t=now();if(!A)return;const c=chord(turn),nx=chord(turn+1),r=c.root,minor=c.n[1]==='m'&&c.n[2]!=='a';
-   [r,r+(minor?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>note('acoustic_bass',m,t+i*J(.42,.04),i?.5:.6,{dur:.4,rel:.08,lp:1500}))},
+   [r,r+(minor?3:4),r+7,nx.root+(nx.root>r+7?-1:1)].forEach((m,i)=>note('acoustic_bass',m,t+i*J(.42,.04),[.6,.48,.34,.22][i],{dur:i<3?.45:.6,rel:i<3?.35:1.1,lp:1500-i*200}))}, // walking away: each step softer, the last one fading out
   // the brush arrives: one soft jazz-guitar chord, brushed with the thumb
-  arrive(){const t=now();if(!A)return;const c=chord(turn);[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.035,.22,{lp:2000,dur:2.2,rel:.5,exact:1}))},
+  arrive(){const t=now();if(!A)return;const c=chord(turn);[c.root+12,...c.v.slice(0,3).map(m=>m-12)].forEach((m,i)=>note('electric_guitar_jazz',m,t+i*.06,.22,{lp:2000,dur:2.6,atk:.45,rel:1.2,exact:1}))}, // arriving: the chord swells in and dies away slowly
   // drawing: every so often along the line, one vibraphone note; higher on the panel is higher in pitch
   line(x,y){if(!A)return;if(lastLine){travel+=Math.hypot(x-lastLine[0],y-lastLine[1])}lastLine=[x,y];const t=A.currentTime;
    if(travel>150&&t-lastNote>.28){travel=0;lastNote=t;const c=chord(turn),pool=[...c.v.map(m=>m-12),...c.v,...c.v.map(m=>m+12)],k=Math.max(0,Math.min(pool.length-1,Math.round((1-y/TH)*(pool.length-1))));
@@ -702,13 +705,13 @@ const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||w
 let cheer=null;
 // like shaking a tree: leaves flutter down, swaying, and a few of the found shape fall with them
 function celebrate(p){const n=46,LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:p.shape,c:LC[0],r:7+Math.random()*12}))}; // only the shape that was found, in its own colour
- FX.right();if(navigator.vibrate)try{navigator.vibrate([60,40,60,40,180])}catch(e){}}
+ FX.right();haptic([60,40,60,40,180])}
 function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000;if(el>3.4){cheer=null;return}const al=Math.min(1,(3.4-el)/.7);g.save();g.globalAlpha=al;
  cheer.parts.forEach(q=>{q.y+=q.vy;q.ph+=.06;const sway=Math.sin(q.ph)*q.sw,rot=q.rot+Math.sin(q.ph)*.9;q.x+=sway*.9;
   if(q.s==='leaf'){g.save();g.translate(q.x,q.y);g.rotate(rot);g.fillStyle=q.c;g.beginPath();g.moveTo(-q.r*1.4,0);g.quadraticCurveTo(0,-q.r*.9,q.r*1.4,0);g.quadraticCurveTo(0,q.r*.9,-q.r*1.4,0);g.fill();g.strokeStyle='rgba(20,18,16,.35)';g.lineWidth=1;g.beginPath();g.moveTo(-q.r*1.4,0);g.lineTo(q.r*1.2,0);g.stroke();g.restore()}
   else stamp(g,{shape:q.s,color:SHAPE_COL[q.s],r:q.r,x:q.x,y:q.y,rot:rot*.4})});g.restore();
  if(cheer.msg)pill(g,cheer.msg,W/2,H*.42,'center')}
-const buzzWrong=()=>{FX.wrong();if(navigator.vibrate)try{navigator.vibrate([90,60,90,60,90])}catch(e){}};
+const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
 function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;const ch={shape:a.shape,msg:`${a.shape[0].toUpperCase()+a.shape.slice(1)}! ${goal.ai+1} of ${goal.list.length}`};send('cheer',ch);celebrate(ch);
  goal.ai++;if(goal.ai>=goal.list.length){const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');
@@ -716,7 +719,7 @@ function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;c
  else{send('goal',goal);onGoal(goal)}}
 function tryFill(){if(!GAME()||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a||a.t!==myN-1)return;const gx=a.t*TW+a.x;
  if(shapesLog.some(e=>e.shape===a.shape&&Math.hypot(e.x-gx,e.y-a.y)<a.r*NEAR))fillActive()}
-function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=myShape();if(was&&(nx===was||ring.length<3)){const o=SHAPES.filter(k=>k!==was);nx=o[Math.random()*o.length|0]}lineShape=nx;lineT=now;if(was&&was!==lineShape){if(navigator.vibrate)try{navigator.vibrate([15,30,15])}catch(e){}}showRule()}}
+function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=myShape();if(was&&(nx===was||ring.length<3)){const o=SHAPES.filter(k=>k!==was);nx=o[Math.random()*o.length|0]}lineShape=nx;lineT=now;if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
 function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&finished&&!roundOn&&performance.now()-(onEnd.t||0)>4000){finished=false;$('take').click();return}
  if(GAME()){if(!holding)return;lineTick();const col=SHAPE_COL[lineShape]||'red',a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
@@ -728,15 +731,15 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
   if(wrongLater){buzzWrong();say(`Wrong shape: that outline needs ${an(wrongLater.shape)}.`);setTimeout(()=>say(''),2600);return}
   // a later outline in the chain, stamped early with the right shape: it is kept, and counts when its turn comes
   const later=goal&&goal.list&&goal.list.find((b,i)=>i>goal.ai&&b.t===myN-1&&b.shape===lineShape&&Math.hypot(SX-(b.t*TW+b.x),SY-b.y)<b.r*NEAR);
-  if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);FX.kept();if(navigator.vibrate)try{navigator.vibrate([40,40,40])}catch(e){}say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
-  const R=SIZES.medium*(0.7+Math.random()*.6);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}rule=localRule();showRule();return}
+  if(later){emit({k:'stamp',t:myN-1,shape:later.shape,color:col,r:later.r,by:me.id,x:later.t*TW+later.x,y:later.y,rot:0,ch:SND.chordIdx()});SND.shape(later.r,later.shape,col);FX.kept();haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
+  const R=SIZES.medium*(0.7+Math.random()*.6);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
  if(!holding)return;
  if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
-  if(near&&r0.shape===goal.shape){emit({k:'stamp',t:myN-1,shape:r0.shape,color:r0.color,r:goal.r,by:me.id,x:goal.t*TW+goal.x,y:goal.y,rot:0,ch:SND.chordIdx()});SND.shape(goal.r,r0.shape,r0.color);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);if(navigator.vibrate)try{navigator.vibrate([40,40,40,40,120])}catch(e){}
+  if(near&&r0.shape===goal.shape){emit({k:'stamp',t:myN-1,shape:r0.shape,color:r0.color,r:goal.r,by:me.id,x:goal.t*TW+goal.x,y:goal.y,rot:0,ch:SND.chordIdx()});SND.shape(goal.r,r0.shape,r0.color);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);haptic([40,40,40,40,120])
    const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');if(k>=GOALN){SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}else setTimeout(()=>newGoal(k),900);return}
   if(near){say(`Shake until your shape is the ${goalName(goal.shape)}, then flip to stamp it.`);setTimeout(()=>say(''),2600)}}
  if(!taught.shake){taught.shake=true;showRule()}const r=localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
- emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,r.shape,r.color);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
+ emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,r.shape,r.color);haptic(40)}
 const goalName=sh=>sh==='dots'?'constellation':sh;
 // a chain of three outlines (circle, triangle, eye in a shuffled order), each on a phone whose own shape is a different one:
 // so the shape has to be brought there from someone else's phone before it runs out
@@ -745,7 +748,7 @@ function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,sh=[...S
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
  list.forEach((a,i)=>list.slice(0,i).forEach(b=>{if(a.t===b.t&&Math.abs(a.y-b.y)<150)a.y=Math.round(b.y>TH/2?b.y-260:b.y+260)}));list.forEach(a=>{a.y=Math.max(TH*.26,Math.min(TH*.74,a.y))});
  const g={list,ai:0,k:k||0,n};send('goal',g);onGoal(g)}
-function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){if(navigator.vibrate)try{navigator.vibrate([30,60,30])}catch(e){}setTimeout(tryFill,700)}}
+function onGoal(g){goal=g;score=g.k||0;const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,700)}}
 function edgeFx(c){const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
 function gameGuide(){if(!GAME()||!roundOn||finished||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a)return;
@@ -753,8 +756,8 @@ function gameGuide(){if(!GAME()||!roundOn||finished||!goal||!goal.list)return;co
  if(a.t===myN-1&&!holding){pill(x,`Your phone needs ${an(a.shape)}`,W/2,150,'center');pill(x,`Ask for the line, carrying ${an(a.shape)}!`,W/2,184,'center')}
  else if(a.t===myN-1&&holding&&lineShape!==a.shape)pill(x,`This needs ${an(a.shape)}: the line carries ${an(lineShape)}`,W/2,150,'center')}
 function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
-function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
-function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
+function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);haptic([20,30,20]);const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
+function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();haptic([20,30,20])}
 function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};send('pts',o)}
 function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;send('pts',{k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4})}
 function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
@@ -861,19 +864,19 @@ function onTurn(p){lastHb=performance.now();
  if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=p.shape||myShape();lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
-  if(p.from)SND.arrive();if(navigator.vibrate)try{navigator.vibrate([30,40,80])}catch(e){}
+  if(p.from)SND.arrive();haptic([15,70,25,50,40,30,70])
   sayInfo((p.from?'The line crossed into your phone. ':'You start. ')+'Tilt to draw, shake to stamp the line\'s shape. It keeps a shape for a few seconds, then takes yours. Roll it off the edge to pass it on.')}
  else{holding=false;rule=localRule();const h=ring.find(o=>o.id===p.to);sayInfo('Someone else has the line.')}
  updateButtons()}
 const CATCH=qs.has('catch');let offering=null,incoming=null;
 function cross(dir,ok){if(!holding)return;
  if(GAME()&&ring.length<2){cursor.x=(myN-1)*TW+(dir==='R'?TW-14:14);vel.x*=-.4;return}
- if(CATCH&&!ok){const i0=myN-1,t0=dir==='R'?i0+1:i0-1;if(t0>=0&&t0<ring.length){if(!offering){offering={dir,t:performance.now(),to:ring[t0].id,n:t0+1};SND.brush(0);send('offer',{from:me.id,to:ring[t0].id,dir,n:myN});if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}}return}}
+ if(CATCH&&!ok){const i0=myN-1,t0=dir==='R'?i0+1:i0-1;if(t0>=0&&t0<ring.length){if(!offering){offering={dir,t:performance.now(),to:ring[t0].id,n:t0+1};SND.brush(0);send('offer',{from:me.id,to:ring[t0].id,dir,n:myN});haptic(20)}return}}
  offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
  const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME())t=(t+ring.length)%ring.length;edgeFx(dir==='R'?'outR':'outL');
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
  else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);passing={p,dir,t:performance.now(),tries:0}}
- if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+ haptic([70,30,40,50,25,70,12])
  updateButtons()}
 function onEnd(p,local){onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
@@ -918,12 +921,12 @@ myGround=defaultGround();$('err').textContent='';SHK=24-(+$('sens').value)*1.6;
   const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
  addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
  join($('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
-  rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}},
+  rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();haptic(15)}},
   ack:p=>{if(passing&&p.n===passing.p.n)passing=null},
   sync:p=>{lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
    if(p.holder===me.id)return;if(holding&&p.n!=null&&(p.n>turnN||(p.n===turnN&&p.holder<me.id))){holding=false;passing=null;sid=null;SND.setActive(false);SND.brush(0)}
-   if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}},
-  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};if(navigator.vibrate)try{navigator.vibrate([20,60,20])}catch(e){}if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
+   if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:celebrate,goalDone:p=>{score=p.k;goal=null;haptic(30)},
+  done:()=>{holding=false;say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
   catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
   clear:()=>{finished=false;clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing);
  useCamera();

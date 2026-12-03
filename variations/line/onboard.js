@@ -54,15 +54,15 @@ const STEPS=[{k:'wake',say:'One line travels from phone to phone. Tap once to tr
 let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
 const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
 function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
-function go(n){if(done)return;if(n>4){begin();return}step=n;stepT=performance.now();flash=performance.now();if(step===1){drawn=0}announce();if(navigator.vibrate&&n>1)try{navigator.vibrate(25)}catch(e){}}
+function go(n){if(done)return;if(n>4){begin();return}step=n;stepT=performance.now();flash=performance.now();if(step===1){drawn=0}announce();if(n>1)(window.__haptic||(()=>{}))(25)}
 async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}catch(e){}
  try{const de=document.documentElement,rf=de.requestFullscreen||de.webkitRequestFullscreen;if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>0)))}catch(e){}
  go(1)}
 function begin(){if(done)return;done=true; /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
- if(navigator.vibrate)try{navigator.vibrate([40,40,80])}catch(e){}ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
+ (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
 function shook(){if(step===0)return;const now=performance.now();if(step===4&&now-stepT>700){begin();return}
- const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}try{window.SND&&window.SND.shape(r*2,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
+ const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
  if(step===2){go(3);setTimeout(()=>{if(step===3)go(4)},5200)}}
 function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%3],col=PAL[mat%5];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
  if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
