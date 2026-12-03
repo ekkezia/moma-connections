@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#efe6d2">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Take the Line">
+<title>Take the Line · dot to dot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#efe6d2;--panel:rgba(247,241,228,.93);--ink:#141210;--mute:#6f665c;--line:rgba(20,18,16,.2);--red:#d0281c;--blue:#1d4aa6;--yellow:#f3c21f;--green:#2e8b4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Fira Sans Condensed',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:var(--ink)}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.top b{font-size:19px}.top small{display:block;color:var(--mute);font-size:13px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;z-index:3}
+.btn{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:17px}
+.btn.main{background:var(--ink);color:var(--bg);border:0}
+#card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.35;display:none}
+#card .rule{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+#card canvas{width:44px;height:44px;flex:none}
+#card .read{color:var(--mute);font-style:italic;margin-top:4px}
+#timer{height:6px;border-radius:3px;background:rgba(20,18,16,.1);overflow:hidden;display:none}#timer i{display:block;height:100%;width:100%;background:var(--ink)}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);width:min(340px,90vw);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.35;z-index:3;pointer-events:none}
+#sheet{position:fixed;inset:0;background:rgba(239,230,210,.98);z-index:9;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;overflow:auto}
+#sheet h1{margin:0;font-size:36px;line-height:1.05}#sheet p{margin:0;color:var(--mute);line-height:1.45;font-size:16px}
+#sheet .go{min-height:56px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:20px;cursor:pointer}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#sheet input[type=text]{background:#f7f1e4;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:150px}
+#sheet input[type=range]{width:150px;accent-color:var(--ink)}
+#err{color:#a3341f!important;font-size:14px!important}
+body.screen #phone,body.screen #sheet,body.screen #tela{display:none}
+#scr{display:none;position:fixed;inset:0;flex-direction:column;padding:18px 22px;gap:10px;z-index:2}
+body.screen #scr{display:flex}
+#scr h1{margin:0;font-size:30px}#scr .sub{color:var(--mute);font-size:15px}
+#scr .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#scr .bar .btn{padding:0 18px;min-height:44px;font-size:16px}
+#scr input{background:#f7f1e4;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:230px}
+#big{flex:1;width:100%;min-height:0}
+#cap{min-height:56px;font-size:20px;text-align:center;line-height:1.3}#cap small{display:block;color:var(--mute);font-size:15px}
+body.clean .top,body.clean #card{display:none!important}
+body.clean #hint{top:auto;bottom:calc(env(safe-area-inset-bottom) + 100px);font-size:14px;background:rgba(247,241,228,.82)}
+#num{position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 12px);width:34px;height:34px;border-radius:50%;background:rgba(247,241,228,.5);border:1px solid rgba(20,18,16,.16);display:none;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:rgba(20,18,16,.75);z-index:3;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#rot{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#f1eee6;color:#141210;font:700 22px "Fira Sans Condensed",system-ui,sans-serif;line-height:1.3}
+html.fakeport body{position:fixed;top:0;left:0;width:var(--fh);height:var(--fw);overflow:hidden;transform-origin:0 0;margin:0}
+html.fp90 body{transform:translateY(var(--fh)) rotate(-90deg)}html.fp270 body{transform:translateX(var(--fw)) rotate(90deg)}
+#plus{position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 6px);z-index:70;width:44px;height:44px;border:0;background:transparent;color:#141210;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.55}
+#plusMenu{max-height:calc(100vh - 80px);overflow:auto;position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 56px);z-index:70;display:none;flex-direction:column;gap:8px;width:220px;padding:12px;border-radius:16px;background:rgba(247,241,228,.97);box-shadow:0 6px 24px rgba(40,30,20,.2);font-family:"Fira Sans Condensed",system-ui,sans-serif;color:#141210}
+#plusMenu span{flex-wrap:wrap}#plusMenu .palO{flex:1 1 40%;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:6px;border:1.5px solid rgba(20,18,16,.2);border-radius:12px}#plusMenu .palO:has(input:checked){border-color:#141210;background:#fff8ec}#plusMenu .palO input{position:absolute;opacity:0;pointer-events:none}#plusMenu .palO i{display:block;width:100%;height:14px;border-radius:7px}
+#plusMenu.locked label:not(.mine),#plusMenu.locked>div{opacity:.45}
+#plusMenu .sndL,#plusMenu .tgL{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;cursor:pointer}#plusMenu .tgL{justify-content:space-between}
+#plusMenu .sndL input,#plusMenu .tgL input{position:absolute;opacity:0;pointer-events:none}
+#plusMenu .sndL .sl{display:none}#plusMenu .sndL input:not(:checked)~svg .sl{display:block}#plusMenu .sndL input:not(:checked)~svg .wv{display:none}#plusMenu .sndL input:not(:checked)~svg{opacity:.55}
+#plusMenu .sndTx::after{content:'Sound off'}#plusMenu .sndL input:checked~.sndTx::after{content:'Sound on'}
+#plusMenu .tg{flex:none;width:44px;height:26px;border-radius:13px;background:rgba(20,18,16,.22);position:relative;transition:background .15s}#plusMenu .tg::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff8ec;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+#plusMenu .tgL input:checked+.tg{background:#141210}#plusMenu .tgL input:checked+.tg::after{transform:translateX(18px)}#plusMenu .sndL input:focus-visible~svg,#plusMenu .tgL input:focus-visible+.tg{outline:2px solid #d0281c;outline-offset:2px}
+#plusMenu .mLink{align-self:flex-start;min-height:38px;border:1.5px solid #141210;border-radius:999px;background:transparent;font:600 15px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;padding:4px 14px}#plusMenu #exitG.sure{background:#c8372d;border-color:#c8372d;color:#fff}body.cover #backW{display:none}#helpB{position:fixed;right:calc(env(safe-area-inset-right) + 94px);top:calc(env(safe-area-inset-top) + 6px);z-index:70;width:44px;height:44px;border:0;background:transparent;color:#141210;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;opacity:.55}body.playing #helpB,body.naming #helpB{display:flex}#help{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(233,223,202,.93);padding:24px}#help.open{display:flex}#help div{max-width:330px;font:600 18px/1.35 "Fira Sans Condensed",system-ui,sans-serif;color:#141210}#help h2{font:800 26px "Fira Sans Condensed",system-ui,sans-serif;margin:0 0 12px}#help ol{margin:0;padding-left:22px}#help li{margin:0 0 10px}#help .hF{display:none}body.free #help .hF{display:list-item}body.free #help .hG{display:none}#help small{display:block;margin-top:16px;opacity:.6;font-weight:500;font-size:14px}#plusMenu #newRoom{align-self:flex-end;min-height:30px;border:0;background:transparent;font:600 13px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;opacity:.5;display:inline-flex;align-items:center;gap:5px;padding:4px 2px}
+#sndB{position:fixed;right:calc(env(safe-area-inset-right) + 50px);top:calc(env(safe-area-inset-top) + 6px);z-index:70;width:44px;height:44px;border:0;background:transparent;color:#141210;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;opacity:.55}body.playing #sndB,body.naming #sndB{display:flex}#sndB .sl{display:none}#sndB.off .sl{display:block}#sndB.off .wv{display:none}#sndB.off{opacity:.4}
+#plusMenu.open{display:flex}#plusMenu button{min-height:44px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;font:700 17px "Fira Sans Condensed",system-ui,sans-serif;color:#141210}#plusMenu small{font-size:13px;opacity:.7;line-height:1.3}
+#nameBox{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);z-index:40;display:none;flex-direction:column;align-items:center;gap:6px;font:700 16px "Fira Sans Condensed",system-ui,sans-serif;color:#141210}body.naming #nameBox{display:flex}#nameBox .nmRow{display:flex;gap:8px;align-items:center}#nameOk{min-width:58px;min-height:46px;border-radius:999px;border:1.5px solid #141210;background:#141210;color:#fff8ec;font:700 17px "Fira Sans Condensed",system-ui,sans-serif;padding:0 14px}#nameOk.ok{background:#2e9e5b;border-color:#2e9e5b}#nameOk:disabled{opacity:.35}#nameBox input{font:600 20px "Fira Sans Condensed",system-ui,sans-serif;text-align:center;width:180px;min-height:46px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;padding:0 14px}
+#touchBlock{position:fixed;inset:0;z-index:30;display:none;touch-action:none}body.playing #touchBlock{display:block}
+#fin{background:rgba(233,223,202,.78);position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;color:#141210;font-family:"Fira Sans Condensed",system-ui,sans-serif}
+#fin b{font-size:44px;font-weight:800;line-height:1;padding:14px 26px}#fin span{margin-top:14px;font-size:18px;font-weight:600;text-align:center;line-height:1.3;padding:6px 14px;text-shadow:0 0 6px #f1eee6,0 0 12px #f1eee6,0 0 18px #f1eee6}
+#fin .finT{position:relative;width:min(86vw,360px);aspect-ratio:966/403}
+#fin .finT div{position:absolute;left:0;height:50%;width:0;overflow:hidden;background:url(endtitle.png) no-repeat;background-size:var(--W) 200%}
+#fin .finT .l1{top:0;background-position:0 0;animation:finWrite 1.6s .3s linear forwards}#fin .finT .l2{top:50%;background-position:0 100%;animation:finWrite 1.6s 1.9s linear forwards}
+@keyframes finWrite{to{width:100%}}
+#fin .finRest{display:flex;flex-direction:column;align-items:center;opacity:0;animation:finIn .6s .3s forwards}@keyframes finIn{to{opacity:1}}
+#fin .mos{display:flex;gap:0;margin-top:18px;padding:14px 16px}#fin .mos i+i{margin-left:-2.5px}#fin .mos i{display:flex;align-items:flex-end;justify-content:center;width:38px;height:66px;border:2.5px solid #141210;border-radius:7px;background:#fff8ec;font:700 13px "Fira Sans Condensed",system-ui,sans-serif;font-style:normal;padding-bottom:4px;box-sizing:border-box;}#fin .mos i.me{background:#f3c21f}
+@keyframes gather{0%,12%{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}45%,88%{transform:none}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+body.finshow #fin{display:flex;animation:finfade 8s forwards}body.finshow.finout #fin{animation:none;opacity:0;transition:opacity .6s}@keyframes finfade{0%{opacity:0;transform:scale(.9)}8%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+body.clean #num{display:flex}body.ended #num,body.ended #hint{display:none!important}#num small{position:absolute;left:41px;font-size:11px;color:rgba(20,18,16,.5);white-space:nowrap;font-weight:500}
+#shk{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);width:60px;height:60px;border-radius:50%;background:rgba(247,241,228,.55);border:1px solid rgba(20,18,16,.14);display:none;align-items:center;justify-content:center;z-index:3;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);pointer-events:none}
+#shk canvas{width:44px;height:44px}#shk.go{animation:jig .75s ease-in-out}
+#shkL{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 76px);width:60px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.02em;color:rgba(20,18,16,.65);z-index:3;pointer-events:none;display:none}
+#shkT{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 96px);width:min(220px,60vw);text-align:right;font-size:13px;font-style:italic;color:rgba(20,18,16,.6);z-index:3;pointer-events:none;transition:opacity .8s}
+@keyframes jig{0%,100%{transform:translate(0,0) rotate(0)}12%{transform:translate(-6px,1px) rotate(-9deg)}26%{transform:translate(6px,-1px) rotate(8deg)}40%{transform:translate(-5px,0) rotate(-6deg)}54%{transform:translate(4px,1px) rotate(5deg)}68%{transform:translate(-2px,0) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){#shk.go{animation:none}}
+/* instruction glyphs: same hand-drawn ink as the canvas (4px black round strokes, red/blue/yellow fills on cream) */
+.gi{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.gp{fill:#f7f1e4;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.how figure{margin:0;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;text-align:center}
+.how svg{width:100%;height:auto;display:block}
+.how figcaption b{display:block;font-size:19px;font-weight:600;line-height:1.1}.how figcaption span{font-size:13px;color:var(--mute)}
+#sheet details.set{display:flex;flex-direction:column;gap:10px}#sheet summary{cursor:pointer;color:var(--mute);font-size:15px;margin-bottom:10px}
+#sheet .fine{font-size:13px;color:var(--mute);line-height:1.4}
+.gtilt,.gshake,.gspin,.gpop,.gi-j{transform-box:fill-box;transform-origin:center}
+.gtilt{animation:gtilt 2.4s ease-in-out infinite}.gdraw{stroke-dasharray:260;animation:gdraw 2.4s ease-in-out infinite}
+.gshake,.gi-j{animation:gshake 2s ease-in-out infinite}.gblink{animation:gblink .5s linear infinite}
+.gpop{animation:gpop 2s ease-out infinite}.gspin{animation:gspin 3s linear infinite}.gspiral{stroke-dasharray:240;animation:gdraw 3s linear infinite}
+.gslide{animation:gslide 2.6s ease-in-out infinite}
+@keyframes gtilt{0%,100%{transform:translateX(-30px) rotate(-14deg)}50%{transform:translateX(30px) rotate(14deg)}}
+@keyframes gdraw{0%{stroke-dashoffset:260}60%,100%{stroke-dashoffset:0}}
+@keyframes gshake{0%,45%,100%{transform:rotate(0)}6%{transform:rotate(-14deg)}12%{transform:rotate(12deg)}18%{transform:rotate(-10deg)}24%{transform:rotate(8deg)}30%{transform:rotate(-4deg)}36%{transform:rotate(0)}}
+@keyframes gblink{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes gpop{0%,28%{transform:scale(0)}38%{transform:scale(1.2)}45%,88%{transform:scale(1)}100%{transform:scale(0)}}
+@keyframes gspin{to{transform:rotate(360deg)}}
+@keyframes gslide{0%{transform:translateX(0)}70%,100%{transform:translateX(90px)}}
+#shkPh{position:fixed;right:calc(env(safe-area-inset-right) + 78px);top:calc(env(safe-area-inset-top) + 8px);width:64px;height:58px;z-index:3;pointer-events:none;display:none}
+#spinHint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);display:none;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 16px 6px 8px;font-size:15px;font-weight:600;z-index:3;pointer-events:none;white-space:nowrap}
+#spinHint svg{width:34px;height:34px}
+
+/* symbols column: caption sits right next to its phone symbol */
+#sym{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);display:none;flex-direction:column;align-items:flex-end;gap:8px;z-index:3;pointer-events:none}
+.srow{display:flex;align-items:center;gap:2px}
+#sym .cap{font-size:13px;font-weight:600;line-height:1.15;color:rgba(20,18,16,.75);text-align:right;max-width:104px;position:static;width:auto;top:auto;right:auto;letter-spacing:0}
+#sym #shk,#sym #spn{position:static;width:60px;height:60px;border-radius:50%;background:rgba(247,241,228,.55);border:1px solid rgba(20,18,16,.14);display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);flex:none}
+#sym #shk canvas,#sym #spn canvas{width:44px;height:44px}
+#sym #shkPh,#sym #spnPh{position:static;width:54px;height:50px;flex:none}
+#sym #spnPh{display:none}
+#shkT{top:calc(env(safe-area-inset-top) + 152px)}
+#holdBtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 44px);transform:translateX(-50%);width:108px;height:108px;border-radius:50%;display:none;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:16px;line-height:1.1;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:rgba(247,241,228,.85);border:3px solid var(--ink);color:var(--ink);animation:hglow 1.8s ease-out infinite}
+#holdBtn.on{background:var(--red);color:#f7f1e4;animation:none;box-shadow:0 0 0 12px rgba(208,40,28,.22)}
+@keyframes hglow{0%{box-shadow:0 0 0 0 rgba(208,40,28,.55)}100%{box-shadow:0 0 0 28px rgba(208,40,28,0)}}
+@media (prefers-reduced-motion:reduce){#holdBtn{animation:none}}
+#reload{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;opacity:.45;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}#reload:active,#reload:hover{opacity:.9}#reload svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.gtilt,.gshake,.gi-j,.gblink,.gpop,.gspin,.gslide{animation:none}.gdraw,.gspiral{animation:none;stroke-dashoffset:0}}
+body.clean #take{align-self:center;min-height:42px;padding:0 20px;border-radius:999px;font-size:15px;background:rgba(20,18,16,.78)}
+body.scrfull #scr{padding:0;gap:0}body.scrfull #scr .bar{display:none}
+body.scrfull #cap{position:fixed;left:0;right:0;bottom:0;padding:14px 20px 18px;background:linear-gradient(rgba(228,217,194,0),rgba(228,217,194,.92) 45%);pointer-events:none}body.scrfull #cap .btn{pointer-events:auto}
+#fsX{position:fixed;right:12px;top:12px;z-index:5;display:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(20,18,16,.2);background:rgba(247,241,228,.7);font:inherit;font-size:14px;cursor:pointer;opacity:.25;transition:opacity .3s}#fsX:hover,#fsX:focus{opacity:1}body.scrfull #fsX{display:block}
+body.clean #saveRow .btn.ico{width:56px;height:56px;min-height:56px;padding:0;display:flex;align-items:center;justify-content:center;color:#141210}
+body.clean #saveRow .btn{min-height:42px;padding:0 16px;border-radius:999px;font-size:15px;background:rgba(247,241,228,.85);flex:none}
+body.embed #fsX{display:none!important}
+/* the edge of the phone: who holds the ink, and a flash when it leaves or arrives */
+#edgeFx{display:none!important}
+#edgeFx.hold{border-width:5px}
+#edgeFx.in{animation:fxIn 1.5s ease-out}#edgeFx.outR{animation:fxOutR 1s ease-out}#edgeFx.outL{animation:fxOutL 1s ease-out}
+@keyframes fxIn{0%{box-shadow:inset 0 0 0 26px rgba(208,40,28,.6),inset 0 0 90px 30px rgba(208,40,28,.4)}100%{box-shadow:inset 0 0 0 0 rgba(208,40,28,0),inset 0 0 0 0 rgba(208,40,28,0)}}
+@keyframes fxOutR{0%{box-shadow:inset 0 0 0 5px rgba(208,40,28,.55)}45%{box-shadow:inset -60px 0 70px -10px rgba(208,40,28,.7)}100%{box-shadow:inset -8px 0 0 -8px rgba(208,40,28,0)}}
+@keyframes fxOutL{0%{box-shadow:inset 0 0 0 5px rgba(208,40,28,.55)}45%{box-shadow:inset 60px 0 70px -10px rgba(208,40,28,.7)}100%{box-shadow:inset 8px 0 0 -8px rgba(208,40,28,0)}}
+@media (prefers-reduced-motion:reduce){#edgeFx.in,#edgeFx.outR,#edgeFx.outL{animation-duration:.01s}}
+body.screen #edgeFx{display:none}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="The shared painting"></canvas>
+<div id="edgeFx" aria-hidden="true"></div>
+<div id="phone">
+ <div id="num" aria-label="Your number in the row"></div>
+ <div id="sym">
+ <div class="srow"><span id="shkL" class="cap">Shake to stamp</span><svg id="shkPh" viewBox="0 0 70 64" aria-hidden="true"><g class="gi-j"><rect class="gp" x="24" y="8" width="24" height="46" rx="6" stroke-width="3.5"/></g><path class="gi gblink" d="M16 24 l-7 -4 M14 36 h-9 M16 48 l-7 4 M56 24 l7 -4 M58 36 h9 M56 48 l7 4" stroke-width="3"/></svg><div id="shk" aria-hidden="true"><canvas id="shkSw" width="88" height="88"></canvas></div></div>
+ <div class="srow"><span class="cap" id="ownL">Your shape</span><svg id="spnPh" viewBox="0 0 64 60" aria-hidden="true"><g class="gspin"><rect class="gp" x="22" y="30" width="20" height="10" rx="3" stroke-width="3.5"/></g><path class="gi" d="M10 34 C10 8, 54 8, 54 30 M48 25 l6 5 l5 -7" stroke-width="3"/><path class="gi" d="M14 52 h36" stroke-width="3"/></svg><div id="spn" aria-hidden="true"><canvas id="spnSw" width="88" height="88"></canvas></div></div>
+</div><div id="shkT"></div>
+<div id="holdBtn" role="button" aria-label="Hold to draw"><span>Hold to draw</span></div>
+ <div class="top"><div><b>Take the Line</b><small id="who">not started</small></div><span class="pill" id="here">offline</span></div>
+ <div id="hint" style="display:none"></div>
+ <div class="bottom">
+  <div id="card"><div class="rule"><canvas id="sw" width="88" height="88"></canvas><span id="ruleT"></span></div><div class="read" id="readT"></div></div>
+  <div id="saveRow" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ico" id="saveMine" aria-label="Save my panel" title="Save my panel"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 9v7M9 13l3 3 3-3"/></svg></button><button class="btn ico" id="saveAll" aria-label="Save the whole painting" title="Save the whole painting"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="4" width="6.5" height="16" rx="1.5"/><rect x="8.75" y="4" width="6.5" height="16" rx="1.5"/><rect x="16" y="4" width="6.5" height="16" rx="1.5"/><path d="M12 9v6M10 13l2 2 2-2"/></svg></button><button class="btn ico" id="saveVid" aria-label="Download video" title="Download video"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2.5"/><path d="M16 10l6-3.5v11L16 14"/><path d="M9 9v5M7 12l2 2 2-2"/></svg></button><button class="btn ico" id="again" aria-label="Play again" title="Play again"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg></button></div>
+<div id="rot">Turn your phone upright,<br>then lock the screen rotation<br><small style="font-weight:500;font-size:16px">(swipe down from the top corner, tap the lock)</small></div><div id="touchBlock"></div><button id="helpB" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9"/><path d="M12 17.2v.1"/></svg></button><div id="freeBar" style="display:none;position:fixed;left:0;right:0;top:0;height:4px;z-index:60;background:rgba(20,18,16,.08);pointer-events:none"><i style="display:block;height:100%;width:100%;background:#141210;opacity:.55;transition:width .5s linear"></i></div><div id="help" role="dialog" aria-label="How to play"><div><h2>How to play</h2><ol><li>Stand in a circle. Keep your phone flat.</li><li>One line travels. Tilt your phone to move it, and roll it off the side to pass it on.</li><li class="hG">The line carries a shape. Shake to stamp it on a dashed outline of the same shape.</li><li class="hG">Fill every outline together.</li><li class="hF">The line carries a shape that changes. Shake to stamp it wherever you like.</li><li class="hF">Draw together until the bar at the top runs out.</li></ol><small>Tap anywhere to close</small></div></div><button id="sndB" type="button" aria-label="Sound on or off" title="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wv" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button><div id="nameBox">Your name <span class="nmRow"><input id="nameIn" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="type your name" aria-label="Your name"><button id="nameOk" type="button">OK</button></span></div><button id="plus" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div id="plusMenu"><b style="font-size:17px">Settings</b><label class="mine sndL" title="Sound on this phone"><input type="checkbox" id="sndT"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wv" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="sl" d="M3.5 3.5l17 17"/></svg><span class="sndTx"></span></label><button type="button" id="backW" class="mLink">← Back to the welcome screen</button><button type="button" id="finG" class="mLink" style="display:none">Finish the painting now</button><button type="button" id="exitG" class="mLink" style="display:none">End the game for everyone</button><small id="cfgNote" style="opacity:.8"></small><label class="tgL">Show the next shape<input type="checkbox" id="nextT"><span class="tg" aria-hidden="true"></span></label><div style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700">Colors<span style="display:flex;gap:6px"><label class="palO"><input type="radio" name="pal" value="classic"><i style="background:linear-gradient(90deg,#d0281c 14%,#141210 14% 28%,#e48aa0 28% 42%,#1d4aa6 42% 57%,#f3c21f 57% 71%,#2e8b4a 71% 85%,#e8742a 85%)"></i>Mix</label><label class="palO"><input type="radio" name="pal" value="primary"><i style="background:linear-gradient(90deg,#d0281c 33%,#1d4aa6 33% 66%,#f3c21f 66%)"></i>Primary</label><label class="palO"><input type="radio" name="pal" value="poster"><i style="background:linear-gradient(90deg,#e2561f 20%,#d12c1f 20% 40%,#2b4fa2 40% 60%,#4d8b4b 60% 80%,#141210 80%)"></i>Poster</label><label class="palO"><input type="radio" name="pal" value="moma"><i style="background:linear-gradient(90deg,#f29bbf 16%,#7fc4ea 16% 33%,#1f9e4a 33% 50%,#f7d117 50% 66%,#2747c8 66% 83%,#f5a97f 83%)"></i>Rainbow</label><label class="palO"><input type="radio" name="pal" value="pastel"><i style="background:linear-gradient(90deg,#f2a3b3 16%,#93c5e8 16% 33%,#a3d9b1 33% 50%,#f3d67a 50% 66%,#c1a5e0 66% 83%,#f5b68a 83%)"></i>Pastel</label><label class="palO"><input type="radio" name="pal" value="grey"><i style="background:linear-gradient(90deg,#141210 20%,#3a3937 20% 40%,#6b6966 40% 60%,#9a9792 60% 80%,#bfbcb5 80%)"></i>Grey scale</label></span></div><div style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700">Line<span style="display:flex;gap:6px"><label class="palO"><input type="radio" name="pen" value="classic"><i style="height:3px;margin:6px 0 5px;background:#141210;border-radius:2px"></i>Classic</label><label class="palO"><input type="radio" name="pen" value="pen"><i style="height:4px;margin:5px 0;background:linear-gradient(90deg,#141210,#141210);clip-path:polygon(0 40%,50% 0,100% 45%,100% 55%,50% 100%,0 60%)"></i>Pen</label><label class="palO"><input type="radio" name="pen" value="brush"><i style="height:7px;margin:4px 0 3px;background:#141210;border-radius:4px 7px 3px 6px"></i>Brush</label><label class="palO"><input type="radio" name="pen" value="fine"><i style="height:2px;margin:6px 0;background:#141210"></i>Fine</label></span></div><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line thickness <span id="thkV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="thk" min="1" max="7" step="0.2" style="width:100%"></label><label style="display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700">Line speed <span id="spdV" style="font-weight:500;font-size:13px;opacity:.7"></span><input type="range" id="spd" min="0.3" max="6" step="0.1" style="width:100%"></label><button type="button" id="newRoom" title="New room: everyone here moves to a fresh room"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg> New room</button></div><div id="fin"></div>
+  <button class="btn main" id="take">I start the painting</button>
+ </div>
+</div>
+<div id="sheet">
+ <button id="reload" type="button" aria-label="Reload the latest version" title="Reload the latest version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button>
+ <h1><img src="title.png" alt="Take the Line" style="height:1.6em;width:auto;vertical-align:middle"></h1>
+ <p>One brush for the whole room, and no fingers. Hold your phone flat, sit in a circle, and pass the line from phone to phone.</p>
+ <div class="how">
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><path class="gi gdraw" d="M20 124 C60 92 70 138 110 106 S168 82 184 112"/><g class="gtilt"><rect class="gp" x="78" y="30" width="44" height="80" rx="9"/><circle cx="100" cy="70" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></g></svg><figcaption><b>Tilt</b><span>lean it flat to draw a line</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><g class="gshake"><rect class="gp" x="70" y="38" width="44" height="80" rx="9"/></g><path class="gi gblink" d="M52 62 l-10 -6 M50 80 h-12 M52 98 l-10 6"/><path class="gi gblink" d="M132 62 l10 -6 M134 80 h12 M132 98 l10 6"/><circle class="gpop" cx="158" cy="42" r="19" fill="#1d4aa6" stroke="#141210" stroke-width="4"/></svg><figcaption><b>Shake</b><span>stamp the shape</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><g class="gspin"><rect class="gp" x="26" y="46" width="34" height="62" rx="8"/></g><path class="gi" d="M80 78 h36 m-10 -10 l10 10 l-10 10"/><path d="M148 44 L180 104 H116 Z" fill="#f3c21f" stroke="#141210" stroke-width="4" stroke-linejoin="round"/></svg><figcaption><b>Spin</b><span>get a new shape</span></figcaption></figure>
+  <figure><svg viewBox="0 0 200 150" aria-hidden="true"><rect class="gp" x="10" y="30" width="80" height="100" rx="10"/><rect class="gp" x="110" y="30" width="80" height="100" rx="10" stroke-dasharray="8 7"/><path class="gi" d="M26 94 C42 70 58 102 78 84"/><circle class="gslide" cx="38" cy="84" r="8" fill="#d0281c" stroke="#141210" stroke-width="3"/></svg><figcaption><b>Pass it on</b><span>carry it over the edge</span></figcaption></figure>
+ </div>
+ <button class="go" id="start">Start</button>
+ <p id="err"></p>
+ <details class="set"><summary>Room and settings</summary>
+  <label>Room <input type="text" id="room" value="miro" autocapitalize="off" autocomplete="off"></label>
+  <label>Shake sensitivity <input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
+  <label>Mode <select id="mode" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px;max-width:60%"><option value="multi">Multi-ink: everyone draws</option><option value="game">Game: one ink, find the shape</option></select></label>
+  <label>Full-screen canvas <input type="checkbox" id="clean" checked style="width:22px;height:22px;accent-color:var(--ink)"></label>
+ </details>
+ <p class="fine">Your camera takes one quick look around and keeps only the colours; no picture is saved or sent. That colour becomes your panel's ground and fades into your neighbours' at the edges. Each time the brush crosses into the next phone, Claude reads what you drew and picks the next person's colour and shape. When the brush leaves the last phone, put the phones together in order to see the painting whole.</p>
+ <p class="fine">Instrument sounds: MusyngKite soundfont (CC BY-SA 3.0), via gleitz/midi-js-soundfonts.</p>
+</div>
+<div id="scr">
+ <div class="bar"><div style="flex:1"><h1><img src="title.png" alt="Take the Line" style="height:1.6em;width:auto;vertical-align:middle"></h1><div class="sub" id="scrSub">Waiting for phones…</div></div>
+  <input type="password" id="key" placeholder="Anthropic API key (stays on this computer)" autocomplete="off"><span class="sub" id="keyS"></span>
+  <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="live" checked style="width:20px;height:20px;min-height:0;accent-color:var(--ink)">Show live</label>
+  <select id="modeS" aria-label="Mode" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="multi">Multi-ink</option><option value="game">Game mode</option></select><button class="btn" id="newP">New painting</button><button class="btn" id="newRoomS">New room</button><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="nextS" style="width:20px;height:20px;min-height:0;flex:none"> Show next shape</label><button class="btn" id="replayB">Replay</button><select id="rSpd" aria-label="Replay speed" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:#f7f1e4;padding:0 8px"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select><button class="btn" id="saveB">Save image</button><button class="btn" id="recB">Save recording</button><button class="btn" id="fsB" aria-label="Full screen">Full screen</button></div>
+ <canvas id="big"></canvas><button id="fsX">Exit full screen</button>
+ <div id="cap"></div>
+</div>
+<script>document.write('<script src="../line/sound.js?v='+Math.floor(Date.now()/600000)+'"><\/script>')</script>
+<script>
+window.sbReady=new Promise(res=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+ (function tryNext(i){if(i>=urls.length)return res(false);const sc=document.createElement('script');sc.src=urls[i];sc.async=true;sc.onload=()=>res(!!window.supabase);sc.onerror=()=>tryNext(i+1);document.head.appendChild(sc)})(0);setTimeout(()=>res(!!window.supabase),12000)});
+(()=>{
+const SB_URL='https://ufzgkezvutkovbjtbgyw.supabase.co',SB_KEY='sb_publishable_200YsFP9RQk6sXKG11of9g_twIs0VHq';
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const isScreen=qs.has('screen');
+// rooms: ?room= is the base (default miro); a 'New room' adds a fresh generation (?r=), and everyone on the base link follows the newest one
+try{['line-pal','line-pen','line-thick','line-speed','line-next'].forEach(k=>localStorage.removeItem(k))}catch(_){} /* every game starts from the presets (primary colours, pen, 2.8, speed 1.5, next shape shown): the page loads fresh for each game, and what the leader picks lasts for that game only */
+window.penName=()=>{try{const v=localStorage.getItem('line-pen');return v==='fine'||v==='brush'||v==='classic'?v:'pen'}catch(_){return'pen'}}; /* classic: the even line, as before (default) */var PEN=window.penName();
+window.thickVal=()=>{try{const v=parseFloat(localStorage.getItem('line-thick'));return v>=1&&v<=7?v:2.8}catch(_){return 2.8}};var THICK=window.thickVal(); // line thickness (Settings; the leader's is used by everyone)
+try{window.__muted=localStorage.getItem('line-sound')==='0'}catch(_){}
+var roomSpd=0,roomNext=null; // the leader's settings, shared with every phone
+window.nextOn0=()=>{try{return localStorage.getItem('line-next')!=='0'}catch(_){return true}};window.nextOn=()=>roomNext==null?window.nextOn0():roomNext; // show the next shape in the strip (setting)
+window.lineSpeed=()=>{if(roomSpd)return roomSpd;let v=1.5;try{const k=parseFloat(localStorage.getItem('line-speed'));if(k>0)v=k}catch(_){}return v}; // how fast the line rolls: 1 = the old speed; the default is 1.5
+const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.3+.7*Math.min(1,(performance.now()-g0)/90000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
+const FREE=true,DOTS_ON=!qs.has('nodots'); // DOT TO DOT (Kezia's variation, a copy of the line game): free drawing, plus numbered dots that draw a Miró line across all the phones /* free drawing: no outlines to fill, stamp anywhere, the painting ends on a timer (short link /f) */window.__free=FREE;if(FREE)document.body.classList.add('free');
+const BASE=qs.get('room')||'dots',GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
+
+// iPhones can't lock rotation from a web page: if the phone turns to landscape, the page turns back the other way, so it stays portrait on the phone (tilt is read from the phone itself, so it still works)
+if(!isScreen){const fp=()=>{const R=document.documentElement,land=innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches,a=screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:(window.orientation||0);
+  R.style.setProperty('--fw',innerWidth+'px');R.style.setProperty('--fh',innerHeight+'px');R.classList.toggle('fakeport',land);R.classList.toggle('fp90',land&&(a===90));R.classList.toggle('fp270',land&&a!==90)};
+ addEventListener('resize',fp);addEventListener('orientationchange',()=>setTimeout(()=>{fp();dispatchEvent(new Event('resize'))},250));fp()}
+if(qs.has('titled'))document.getElementById('clean').checked=false;if(qs.get('room'))$('room').value=qs.get('room');
+// one phone, one player: a tab that was replaced by a newer tab on the same phone shows a note and does nothing else
+if(qs.has('retired')){document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;font:600 21px/1.35 \'Fira Sans Condensed\',system-ui,sans-serif;background:#efe6d2;color:#141210">This phone is playing in a newer tab.<br><br><span style="font-weight:500;opacity:.6">You can close this one.</span></div>';return}
+const me=(()=>{let id=null;try{const o=JSON.parse(sessionStorage.getItem('ptl-me')||'null');if(o&&!o.alive&&window.parent===window)id=o.id}catch(_){}id=id||Math.random().toString(36).slice(2,8);
+ const save=a=>{try{sessionStorage.setItem('ptl-me',JSON.stringify({id,alive:a}))}catch(_){}};save(true);addEventListener('pagehide',()=>save(false));addEventListener('pageshow',()=>save(true));
+ return{id,t:+qs.get('jt')||Date.now(),gone:false,ready:false,name:(()=>{try{return localStorage.getItem('line-name')||''}catch(_){return''}})()}})(); // a reloaded phone keeps its id, so it can come back into a locked circle
+let locked=null,lastSt={}; // locked = the ids playing this painting, fixed when it starts
+window.__me=me;window.__sb={url:SB_URL,key:SB_KEY}; // the onboarding (onboard.js) uses the same identity, so its number matches the game's
+// haptics: vibrate where the browser can; on iPhone, a hidden switch toggled gives a light tap per pulse
+const haptic=(()=>{let lab=null;const tap=()=>{try{if(!lab){lab=document.createElement('label');lab.setAttribute('aria-hidden','true');lab.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');lab.appendChild(i);document.body.appendChild(lab)}lab.click()}catch(e){}};
+ return pat=>{if(navigator.vibrate){try{navigator.vibrate(pat)}catch(e){}return}const P=Array.isArray(pat)?pat:[pat];let t=0;P.forEach((d,k)=>{if(k%2===0)setTimeout(tap,t);t+=d})}})();window.__haptic=haptic;
+const TW=600,TH=1300,MAXN=13,WW=TW*MAXN,WH=TH;
+const PAL={red:'#d0281c',blue:'#1d4aa6',yellow:'#f3c21f',green:'#2e8b4a',black:'#141210',orange:'#e8742a',sky:'#6fa8d6',pink:'#e48aa0'};
+// colour palettes (Settings): primary, or MoMA (inspired by MoMA's colourful merchandise; MoMA publishes no official palette)
+Object.assign(PAL,{g1:'#3a3937',g2:'#6b6966',g3:'#9a9792',g4:'#bfbcb5'});
+Object.assign(PAL,{tpink:'#f2a3b3',tblue:'#93c5e8',tmint:'#a3d9b1',tbutter:'#f3d67a',tlilac:'#c1a5e0',tpeach:'#f5b68a'});
+Object.assign(PAL,{porange:'#e2561f',pred:'#d12c1f',pblue:'#2b4fa2',pgreen:'#4d8b4b'});
+Object.assign(PAL,{mpink:'#f29bbf',msky:'#7fc4ea',mgreen:'#1f9e4a',myellow:'#f7d117',mroyal:'#2747c8',mpeach:'#f5a97f'});
+const PALETTES={classic:['red','blue','yellow','green','black','orange','sky','pink'],primary:['red','blue','yellow'],poster:['porange','pred','pblue','pgreen','black'],pastel:['tpink','tblue','tmint','tbutter','tlilac','tpeach'],grey:['black','g1','g2','g3','g4'],moma:['mpink','msky','mgreen','myellow','mroyal','mpeach']};
+window.palName=()=>{try{const v=localStorage.getItem('line-pal');return v==='moma'||v==='classic'||v==='poster'||v==='pastel'||v==='grey'?v:'primary'}catch(_){return'primary'}};
+let roomPal=null; // the leader's palette, shared when the game starts, so every phone stamps with the same colours
+let STAMP_COLS=PALETTES.primary;const usePal=k=>{STAMP_COLS=PALETTES[k]||PALETTES.primary;if(lineCol&&!STAMP_COLS.includes(lineCol))lineCol=null};
+let lineCol=null;
+usePal(window.palName());
+function nextCol(was){const o=STAMP_COLS.filter(k=>k!==was);return o[Math.random()*o.length|0]} // every stamp gets a new colour, never the same twice in a row
+const SHAPES=['circle','triangle','eye','star'];
+const ENDIMG=new Image();ENDIMG.src='endtitle.png'; // 'We drew the line!', written with the game's line
+var ENDED=false,carry=null,endN=0; // ENDED: the painting is finished (phones and big screen). carry: the shape the line carries now, the next one, and when it changes
+const SIZES={small:26,medium:48,large:80};
+let ch=null,room='miro';
+
+// ---------- realtime ----------
+// the control channel: every page says which room generation it is in; a page on an older one moves to the newest (reloading, so it starts fresh)
+(async()=>{if(qs.has('retired'))return;const ok=window.supabase||await window.sbReady;if(!ok||!window.supabase)return;
+ const cc=supabase.createClient(SB_URL,SB_KEY).channel('ctl-'+BASE,{config:{broadcast:{self:false},presence:{key:'c'+me.id+(isScreen?'s':'')}}});
+ const go=(gen,rt)=>{const q=new URLSearchParams(location.search);q.set('r',gen);q.set('rt',rt);q.delete('retired');location.replace(location.pathname+'?'+q)};
+ cc.on('presence',{event:'sync'},()=>{const st=cc.presenceState();let best=null;for(const k in st){const m=st[k][0];if(m&&m.rt>((best&&best.rt)||0))best=m}if(best&&best.rt>RT&&best.gen!==GEN)go(best.gen,best.rt)});
+ cc.on('broadcast',{event:'newroom'},({payload})=>{if(payload&&payload.rt>RT)go(payload.gen,payload.rt)});
+ cc.subscribe(s=>{if(s==='SUBSCRIBED')cc.track({gen:GEN,rt:RT})});
+ window.__newRoom=()=>{const gen=Math.random().toString(36).slice(2,6),rt=Date.now();try{cc.send({type:'broadcast',event:'newroom',payload:{gen,rt}})}catch(_){}setTimeout(()=>go(gen,rt),350)}})();
+{const pb=document.getElementById('plus'),pm=document.getElementById('plusMenu');if(pb&&pm){document.body.appendChild(pb);document.body.appendChild(pm); /* out of any container, so it sits above the intro */if(isScreen)pb.style.display='none';
+ pb.addEventListener('click',e=>{e.stopPropagation();pm.classList.toggle('open')});document.getElementById('newRoom').addEventListener('click',()=>{pm.classList.remove('open');window.__newRoom&&window.__newRoom()});
+ document.addEventListener('click',e=>{if(!pm.contains(e.target)&&e.target!==pb)pm.classList.remove('open')})}
+ {const sp=document.getElementById('spd'),sv=document.getElementById('spdV');if(sp){const show=()=>{sv.textContent=(+sp.value).toFixed(1)+'× (default 1.5×)'};sp.value=lineSpeed();show();sp.addEventListener('input',()=>{try{localStorage.setItem('line-speed',sp.value)}catch(_){}show()})}}
+ {const ni=document.getElementById('nameIn');if(ni){ni.value=me.name||'';const ok=document.getElementById('nameOk'),val=()=>ni.value.trim().slice(0,14),mark=()=>{const same=val()===(me.name||'');ok.classList.toggle('ok',same&&!!me.name);ok.textContent=same&&me.name?'\u2713':'OK';ok.disabled=!val()&&!me.name},acc=()=>{if(val()!==(me.name||'')){me.name=val();try{localStorage.setItem('line-name',me.name)}catch(_){}retrack()}ni.blur();mark()}; /* the name is sent once, when it is accepted, not while typing */
+ni.addEventListener('input',mark);ok.addEventListener('click',acc);mark();ni.addEventListener('keydown',e=>{if(e.key==='Enter')acc()})}}
+ {const tk=document.getElementById('thk'),tv=document.getElementById('thkV');if(tk){const show=()=>{tv.textContent=(+tk.value).toFixed(1)+' (default 2.8)'};tk.value=window.thickVal();show();tk.addEventListener('input',()=>{try{localStorage.setItem('line-thick',tk.value)}catch(_){}THICK=+tk.value;show()})}}
+ document.querySelectorAll('input[name=pen]').forEach(r=>{r.checked=r.value===window.penName();r.addEventListener('change',()=>{if(!r.checked)return;try{localStorage.setItem('line-pen',r.value)}catch(_){}PEN=r.value})});
+ document.querySelectorAll('input[name=pal]').forEach(r=>{r.checked=r.value===window.palName();r.addEventListener('change',()=>{if(!r.checked)return;try{localStorage.setItem('line-pal',r.value)}catch(_){}usePal(r.value)})});
+ for(const id of ['nextT','nextS']){const e=document.getElementById(id);if(e){e.checked=window.nextOn();e.addEventListener('change',()=>{try{localStorage.setItem('line-next',e.checked?'1':'0')}catch(_){}})}}
+// the settings belong to the whole circle: the leader sets them before the game starts and every phone follows; once the game is on they are locked
+ window.__cfg=()=>{const sv=roomSpd;roomSpd=0;const spd=window.lineSpeed();roomSpd=sv;return{pal:window.palName(),pen:window.penName(),lw:window.thickVal(),spd,next:window.nextOn0()}};
+ window.__applyCfg=c=>{if(!c)return;try{if(c.pal)usePal(c.pal);if(c.pen)PEN=c.pen;if(c.lw)THICK=c.lw;if(c.spd)roomSpd=c.spd;if(c.next!=null)roomNext=!!c.next}catch(_){}
+  document.querySelectorAll('input[name=pal]').forEach(r=>r.checked=r.value===c.pal);document.querySelectorAll('input[name=pen]').forEach(r=>r.checked=r.value===c.pen);
+  const set=(id,v,lab,txt)=>{const e=document.getElementById(id);if(e&&v){e.value=v;const l=document.getElementById(lab);if(l)l.textContent=txt}};set('thk',c.lw,'thkV',(+c.lw).toFixed(1)+' (default 2.8)');set('spd',c.spd,'spdV',(+c.spd).toFixed(1)+'× (default 1.5×)');const nt=document.getElementById('nextT');if(nt&&c.next!=null)nt.checked=!!c.next};
+ {const st=document.getElementById('sndT'),sb=document.getElementById('sndB');if(sb&&st){document.body.appendChild(sb);sb.classList.toggle('off',!!window.__muted);sb.addEventListener('click',e=>{e.stopPropagation();st.click()});st.addEventListener('change',()=>sb.classList.toggle('off',!st.checked))}if(st){st.checked=!window.__muted;st.addEventListener('change',()=>{try{localStorage.setItem('line-sound',st.checked?'1':'0')}catch(_){}window.__muted=!st.checked;window.__setMute&&window.__setMute(!st.checked)})}}
+ const pushCfg=()=>{try{if(isLead()&&!roundOn)send('cfg',window.__cfg())}catch(_){}};
+ document.getElementById('plusMenu').addEventListener('input',()=>setTimeout(pushCfg,30));document.getElementById('plusMenu').addEventListener('change',()=>setTimeout(pushCfg,30));
+ setInterval(()=>{let lead=false,on=false,inRing=false;try{lead=isLead();on=roundOn;inRing=!!myN}catch(_){}if(lead&&!on&&inRing)pushCfg();
+  const lock=on||(inRing&&!lead);document.querySelectorAll('#plusMenu input').forEach(e=>{if(e.id!=='sndT')e.disabled=lock});const n=document.getElementById('cfgNote');if(n)n.textContent=on?'Settings are locked while a game is on.':lock?'The leader chooses the settings for everyone, before the game.':inRing?'You are the leader: these settings are for everyone. Decide together before you start.':'';document.getElementById('plusMenu').classList.toggle('locked',lock);{const eg=document.getElementById('exitG'),bw=document.getElementById('backW');eg.style.display=lead&&on?'':'none';bw.style.display=on?'none':'';document.getElementById('finG').style.display=FREE&&lead&&on?'':'none'}},1500);
+ {const hb=document.getElementById('helpB'),hp=document.getElementById('help');hb.addEventListener('click',e=>{e.stopPropagation();hp.classList.add('open')});hp.addEventListener('click',()=>hp.classList.remove('open'));
+  const home=()=>{try{leaveSession()}catch(_){}setTimeout(()=>location.reload(),350)};window.__home=home;document.getElementById('backW').addEventListener('click',home);
+  document.getElementById('finG').addEventListener('click',()=>{if(holding&&roundOn&&!finished)finishGame();else{try{send('fin',{})}catch(_){}}document.getElementById('plusMenu').classList.remove('open')});
+  const eg=document.getElementById('exitG');eg.addEventListener('click',()=>{if(!eg.classList.contains('sure')){eg.classList.add('sure');eg.textContent='Tap again: this ends it for everyone';setTimeout(()=>{eg.classList.remove('sure');eg.textContent='End the game for everyone'},3500);return}try{send('exit',{})}catch(_){}home()})} /* the leader can stop a game early; everyone goes back to the welcome screen */
+ const ns=document.getElementById('newRoomS');if(ns)ns.addEventListener('click',()=>window.__newRoom&&window.__newRoom())}
+// Every game is its own session: the room's channel is named after the session's leader (the first phone in the lobby).
+// When a game ends its players leave, the next phone in the lobby becomes the leader, and everyone waiting moves to a fresh channel.
+// Same link, new room each time: tabs left over from an old game can't count as players.
+let curSess=null,joinArgs=null;window.__sess=()=>curSess;
+function joinSess(force){if(!joinArgs)return;const L=(window.__lobby||[])[0]||(isScreen?null:me.id);if(!L||(L===curSess&&!force))return;curSess=L;
+ if(ch){const old=ch;try{old.untrack()}catch(_){}setTimeout(()=>{try{old.unsubscribe()}catch(_){}},200);ch=null}
+ lastSt={};if(!isScreen){try{ring=[];locked=null;if(outside){outside=false;say('')}}catch(_){}}
+ join(joinArgs[0]+'~'+L,joinArgs[1],joinArgs[2])}
+function maybeSwitch(){if(!joinArgs||(ENDED&&!isScreen))return;let busy=false;try{busy=isScreen?(!!window.__scrBusy&&window.__scrBusy()):(roundOn&&!finished)}catch(_){}if(!busy)joinSess()}
+async function join(r,handlers,onPresence){room=r;const ok=window.supabase||await window.sbReady;
+ if(!ok||!window.supabase){say('Could not load the live connection. Check your internet and reload.');return}
+ const sb=supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:40}}});
+ ch=sb.channel('miro-'+room,{config:{broadcast:{self:false},presence:{key:me.id}}});
+ Object.entries(handlers).forEach(([ev,fn])=>ch.on('broadcast',{event:ev},({payload})=>{if(['turn','pts','sync','goal','stamp'].includes(ev))window.__heard=Date.now();fn(payload)}));
+ ch.on('presence',{event:'sync'},()=>onPresence(ch.presenceState()));
+ ch.subscribe(s=>{if(s==='SUBSCRIBED'){retrack();if(!isScreen)setTimeout(()=>send('hi',{id:me.id}),300)}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')say('Could not connect to the room. Check your internet and reload.')})}
+// a tab in the background (another tab, a locked phone, a laptop left open) stops counting as a phone, unless a game is on
+document.addEventListener('visibilitychange',()=>{if(isScreen||qs.has('multitab'))return;if(document.hidden){let on=false;try{on=roundOn&&!finished}catch(_){}if(!on){try{ch&&ch.untrack()}catch(_){}}}else if(!ENDED)retrack()});
+addEventListener('pagehide',()=>{try{ch&&ch.untrack()}catch(_){}});
+function retrack(){try{ch&&ch.track({screen:isScreen,t:me.t,gone:me.gone,ready:me.ready,name:me.name||''})}catch(_){}}
+const nameOf=id=>{const m=lastSt[id]&&lastSt[id][0];return(m&&m.name)||''};const label=(n,id)=>{const nm=nameOf(id);return nm?`#${n} ${nm}`:`#${n}`}; // names: so people can call each other by name
+const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
+// during a game the numbers stay fixed: a phone that leaves keeps its place (away), and the line skips it
+function ringOrder(st){lastSt=st;if(locked)return locked.map((id,i)=>({id,n:i+1,ready:true,away:!(st[id]&&!st[id][0].gone)}));return Object.keys(st).filter(k=>!st[k][0].screen&&!st[k][0].gone).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)).map((id,i)=>({id,n:i+1,ready:!!st[id][0].ready}))}
+function lockRing(ids){locked=ids&&ids.length?ids.slice():null}
+function swapId(a,b){if(locked){const i=locked.indexOf(a);if(i>=0)locked[i]=b}}
+function say(t){const h=$('hint');if(!h)return;h.textContent=t;h.style.display=t?'block':'none'}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- grounds: each panel has its own texture and colour, drawn the same on every device ----------
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function toHSL([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h*360,s,l]}
+const hsla=(t,a)=>`hsla(${Math.round(t[0])},${Math.round(t[1]*100)}%,${Math.round(t[2]*100)}%,${a==null?1:a})`;
+const toneGround=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.32,s*.8+.04),Math.max(.68,Math.min(.9,.64+l*.28))]};
+const toneBlot=c=>{const[h,s,l]=toHSL(c);return[h,Math.min(.55,s+.12),Math.max(.5,Math.min(.72,.45+l*.3))]};
+const CREAM={stops:[[44,.26,.925],[43,.25,.92],[42,.24,.912]],blot:[40,.2,.84]}; // a light, cool cream
+function defaultGround(){return{tex:'paper',...CREAM,seed:20261203,col:'cream'}}
+// colour helpers for blending between panels
+function hsl2rgb([h,s,l]){h/=360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0)*255,f(8)*255,f(4)*255]}
+const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),smooth=k=>k*k*(3-2*k);
+function stopAt(gr,v){const st=gr.stops.map(hsl2rgb),p=v*(st.length-1),i=Math.min(st.length-2,Math.floor(p));return lerp(st[i],st[i+1],p-i)}
+// a panel's ground: its own camera colour in the middle, fading half-way into each neighbour's at the seams (both sides meet on the same colour)
+const FIELD=document.createElement('canvas');FIELD.width=48;FIELD.height=36;const fx=FIELD.getContext('2d');
+// ONE colour field across the whole strip: each phone's colour sits at the centre of its panel and everything between is a smooth blend.
+// A pixel's colour depends only on where it is in the row, so both sides of every seam are the same colour by construction.
+let NPANELS=MAXN; // set from the ring: only phones that are really here count
+function fieldAt(gx,v){const pts=[];for(let k=0;k<NPANELS;k++)if(grounds[k]&&grounds[k].real)pts.push(k);
+ if(!pts.length){const k=Math.max(0,Math.min(MAXN-1,Math.floor(gx/TW)));return stopAt(grounds[k],v)}
+ const p=gx/TW-.5;if(p<=pts[0])return stopAt(grounds[pts[0]],v);if(p>=pts[pts.length-1])return stopAt(grounds[pts[pts.length-1]],v);
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(p>=a&&p<=b)return lerp(stopAt(grounds[a],v),stopAt(grounds[b],v),smooth((p-a)/(b-a)))}return stopAt(grounds[pts[0]],v)}
+function paintGround(g,X,gr,t){const img=fx.createImageData(48,36);
+ for(let yy=0;yy<36;yy++){const v=yy/35;for(let xx=0;xx<48;xx++){const c=fieldAt(t*TW+xx/47*TW,v),i=(yy*48+xx)*4;img.data[i]=c[0];img.data[i+1]=c[1];img.data[i+2]=c[2];img.data[i+3]=255}}
+ fx.putImageData(img,0,0);g.save();g.beginPath();g.rect(X,0,TW,TH);g.clip();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(FIELD,.5,.5,47,35,X,0,TW,TH);
+ // paper: a soft blot of the most vivid colour it saw, then fine grain
+ const R=rng(gr.seed+7),dark=a=>`rgba(70,50,30,${a})`,lite=a=>`rgba(255,250,240,${a})`;
+ // soft blots of each painter's most vivid colour; a blot near a seam carries on into the neighbour's panel, so the edges stay continuous
+ for(const k of [t-1,t,t+1]){const G0=grounds[k];if(!G0||k<0||k>=NPANELS||(k!==t&&!G0.real))continue;const RB=rng(G0.seed);
+  for(let q=0;q<2;q++){const cx=X+(k-t)*TW+TW*(.2+RB()*.6),cy=TH*(.15+RB()*.7),rad=TW*(.3+RB()*.35),G=g.createRadialGradient(cx,cy,0,cx,cy,rad);G.addColorStop(0,hsla(G0.blot,.1));G.addColorStop(1,hsla(G0.blot,0));g.fillStyle=G;g.fillRect(X,0,TW,TH)}}
+ for(let i=0;i<2600;i++){g.fillStyle=R()<.5?dark(R()*.07):lite(R()*.12);const sz=1+R()*2.2;g.fillRect(X+R()*TW,R()*TH,sz,sz)}
+ for(let i=0;i<40;i++){g.strokeStyle=dark(.035);g.lineWidth=.8;g.beginPath();const x0=X+R()*TW,y0=R()*TH;g.moveTo(x0,y0);g.quadraticCurveTo(x0+R()*30-15,y0+R()*30-15,x0+R()*50-25,y0+R()*50-25);g.stroke()}
+ g.restore()}
+const ground=document.createElement('canvas');ground.width=WW;ground.height=WH;const gg=ground.getContext('2d');const grounds={};
+function repaintGrounds(){for(let k=0;k<MAXN;k++)if(grounds[k])paintGround(gg,k*TW,grounds[k],k)}
+function setGround(t,gr){grounds[t]=gr;repaintGrounds()}
+function setPanels(n){n=Math.max(1,n||1);if(n!==NPANELS){NPANELS=n;repaintGrounds()}}
+for(let t=0;t<MAXN;t++)grounds[t]={...defaultGround(),seed:1000+t};for(let t=0;t<MAXN;t++)paintGround(gg,t*TW,grounds[t],t);
+async function sampleCamera(){let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:320},height:{ideal:240}},audio:false});
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=stream;await v.play();await new Promise(r=>setTimeout(r,700));
+  const k=document.createElement('canvas');k.width=4;k.height=9;const kx=k.getContext('2d',{willReadFrequently:true});kx.drawImage(v,0,0,4,9);const d=kx.getImageData(0,0,4,9).data;
+  const band=(r0,r1)=>{let a=[0,0,0],n=0;for(let y=r0;y<r1;y++)for(let x=0;x<4;x++){const i=(y*4+x)*4;a[0]+=d[i];a[1]+=d[i+1];a[2]+=d[i+2];n++}return a.map(v=>v/n)};
+  let best=null,bs=-1;for(let i=0;i<d.length;i+=4){const c=[d[i],d[i+1],d[i+2]],[,sat,l]=toHSL(c),sc=sat*(1-Math.abs(l-.5));if(sc>bs){bs=sc;best=c}}
+  return{stops:[band(0,3),band(3,6),band(6,9)].map(toneGround),blot:toneBlot(best)}}catch(e){return null}finally{if(stream)stream.getTracks().forEach(t=>t.stop())}}
+
+// ---------- sound: lives in sound.js (loaded before this script), so it can be edited on its own ----------
+const SND=window.SND;
+// ---------- the painting (same on every device) ----------
+const paint=document.createElement('canvas');paint.width=WW;paint.height=WH;const pg=paint.getContext('2d');
+const shapesLog=[];function clearPaint(){pg.clearRect(0,0,WW,WH);shapesLog.length=0}
+clearPaint();
+const lastPt={};
+// ---- ?etch : a Miró-like line (drypoint + aquatint) instead of the clean digital one.
+// Everything is a pure function of the point coordinates, so every phone and the big screen draw the same grain.
+const ETCH=qs.has('etch');
+const hsh=(a,b,c)=>{let h=Math.imul(Math.floor(a*4)|0,374761393)+Math.imul(Math.floor(b*4)|0,668265263)+Math.imul(c|0,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
+function vn(x,y,k){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=hsh(xi,yi,k),b=hsh(xi+1,yi,k),c=hsh(xi,yi+1,k),d=hsh(xi+1,yi+1,k);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const wob=(x,y)=>[(vn(x/26,y/26,1)-.5)*9+(vn(x/7,y/7,6)-.5)*2.2,(vn(x/26,y/26,2)-.5)*9+(vn(x/7,y/7,7)-.5)*2.2]; // slow hand wobble: a smooth displacement field, so the line stays continuous
+function speckle(g,cx,cy,rad,n,seed,rmin,rmax){g.globalCompositeOperation='destination-out';for(let i=0;i<n;i++){const a=hsh(cx,cy,seed+i*3)*6.283,d=Math.sqrt(hsh(cx,cy,seed+i*3+1))*rad;g.globalAlpha=.5+hsh(cx,cy,seed+i*3+2)*.5;g.beginPath();g.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rmin+hsh(cy,cx,seed+i)*(rmax-rmin),0,7);g.fill()}g.globalCompositeOperation='source-over';g.globalAlpha=1}
+function etchSeg(a,b){const[ax,ay]=wob(a[0],a[1]),[bx,by]=wob(b[0],b[1]),x0=a[0]+ax,y0=a[1]+ay,x1=b[0]+bx,y1=b[1]+by,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,len=Math.hypot(x1-x0,y1-y0);
+ const nv=vn(mx/42,my/42,3),w=1.5+nv*nv*4.6+Math.max(0,2.5-len)*.5; // the line breathes; slow = ink pools
+ pg.lineCap='round';pg.lineJoin='round';pg.strokeStyle='#17130f';pg.globalAlpha=.82+vn(mx/70,my/70,4)*.18;pg.lineWidth=w;pg.beginPath();pg.moveTo(x0,y0);pg.lineTo(x1,y1);pg.stroke();
+ if(vn(mx/40,my/40,5)>.45){pg.globalAlpha=.5;pg.lineWidth=1;pg.beginPath();pg.moveTo(x0+2.6,y0-1.8);pg.lineTo(x1+2.6,y1-1.8);pg.stroke()} // drypoint burr: a faint second line
+ pg.globalAlpha=1;
+ const n=Math.ceil(len*.5)+1;for(let i=0;i<n;i++){const t=(i+.5)/n,px=x0+(x1-x0)*t,py=y0+(y1-y0)*t;if(hsh(px,py,7)<.42)speckle(pg,px,py,w*.6,1,20,.6,1.7)} // dry-ink grain: flecks of paper showing through
+ if(hsh(mx,my,11)<.16){pg.fillStyle='#17130f';pg.globalAlpha=.55;const q=w+2+hsh(mx,my,12)*7,a=hsh(mx,my,13)*6.283;pg.beginPath();pg.arc(mx+Math.cos(a)*q,my+Math.sin(a)*q,.7+hsh(mx,my,14)*1.1,0,7);pg.fill();pg.globalAlpha=1} // aquatint: stray ink dots
+}
+const prevPt={},inkW={};
+const LW=3; // world units
+let VS=1; // how big a world unit is on this screen
+const inkLen={};
+ // the line: a brush stroke, or a fine even line (Settings; the leader's choice is used by everyone)
+// the mother line always runs underneath the shapes: a shape sits on the line, never the line on a shape
+function inkSeg(sid,p){pg.save();pg.globalCompositeOperation='destination-over';try{inkSeg0(sid,p)}finally{pg.restore()}}
+function inkSeg0(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;inkLen[sid]=0;return}const pv=prevPt[sid]||a,len=Math.hypot(p[0]-a[0],p[1]-a[1]);if(len<.5)return;
+ // a brush line with a life of its own: it swells and thins slowly as it goes, starts with a taper, and its edge is a little dry
+ let h=0;for(let i=0;i<String(sid).length;i++)h=(h*31+String(sid).charCodeAt(i))%9973;const Lg=inkLen[sid]=(inkLen[sid]||0)+len,
+  w=Math.max(2.2,(6+3.4*Math.sin(Lg*.011+h)+1.6*Math.sin(Lg*.029+h*1.7)+.8*Math.sin(Lg*.083+h*.3))*Math.min(1,.35+Lg/60));
+ if(PEN!=='brush'){let cw=1.6;if(PEN==='pen'){const k=Math.max(0,1-len/4.6),tw=(.2+1.4*k*k)*THICK;cw=inkW[sid]=(inkW[sid]??THICK*.4)+(tw-(inkW[sid]??THICK*.4))*.16}else if(PEN!=='fine')cw=THICK; /* classic: one even line */pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=cw;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();prevPt[sid]=a;lastPt[sid]=p;return}
+ pg.strokeStyle='rgba(20,18,16,.22)';pg.lineWidth=w+1.6+Math.sin(Lg*.21+h)*1.1;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
+ pg.strokeStyle='rgba(20,18,16,.96)';pg.lineWidth=w;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
+ prevPt[sid]=a;lastPt[sid]=p}
+function drawPts(sid,pts,w){if(!pts.length)return;if(!ETCH){pts.forEach(p=>inkSeg(sid,p));return}if(ETCH){let q=lastPt[sid]||pts[0];pts.forEach(p=>{etchSeg(q,p);q=p});lastPt[sid]=pts[pts.length-1];return}pg.strokeStyle=PAL.black;pg.lineWidth=w||4;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();
+ const s=lastPt[sid]||pts[0];pg.moveTo(s[0],s[1]);pts.forEach(p=>pg.lineTo(p[0],p[1]));pg.stroke();lastPt[sid]=pts[pts.length-1]}
+function blobPath(g,r,seed){const k=(seed*997)%6.283;g.beginPath();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=r*(1+.05*Math.sin(3*a+k)+.03*Math.sin(5*a+k*2.1)+.025*Math.sin(2*a+k*.7));i?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(q,0)}g.closePath()}
+const srng=s=>{let a=(s|0)+0x9e3779b9;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+window.stamp=(g,o)=>stamp(g,o); /* the tutorial (onboard.js) draws its shapes with the game's own */
+function stamp(g,o){const c=PAL[o.color]||PAL.black,r=o.r,lw=o.lw||LW;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.lineWidth=lw;g.strokeStyle=PAL.black;g.fillStyle=c;g.lineCap='round';g.lineJoin='round';
+ const seed=o.rot||1;
+ switch(o.shape){
+  case 'circle':g.beginPath();g.arc(0,0,r*.85,0,7);g.fill();break;
+  case 'triangle':g.lineWidth=lw*.5;g.beginPath();g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath();g.fill();g.stroke();break;
+  case 'star':g.strokeStyle=PAL.black;g.lineWidth=lw*1.33; /* stars are always black */for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);g.stroke()}break;
+  case 'crescent':g.beginPath();g.arc(0,0,r,0,7);g.clip();g.beginPath();g.rect(-r-4,-r-4,2*r+8,2*r+8);g.arc(r*.45,-r*.12,r*.85,0,7);g.fill('evenodd');break;
+  case 'eye':g.lineWidth=lw*1.33;g.fillStyle='#f7f1e4';g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0);g.fill();g.stroke();
+   g.fillStyle=c;g.beginPath();g.arc(0,0,r*.34,0,7);g.fill();g.fillStyle=PAL.black;g.beginPath();g.arc(0,0,r*.13,0,7);g.fill();break;
+  case 'spiral':if(ETCH){g.lineWidth=3.2;for(let pass=0;pass<2;pass++){g.beginPath();const L=Math.round(5+hsh(seed,1,2)*3);for(let t=0;t<=1.001;t+=.012){const th=t*Math.PI*2*L+pass*.7,e=Math.sin(t*Math.PI)*.8+.2,px=(t-.5)*2*r*.95+Math.cos(th)*r*.5*e,py=Math.sin(th)*r*.5*e+(t-.5)*(t-.5)*r*.6*(pass?-1:1);t?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();g.lineWidth=1.6}break}g.lineWidth=4;g.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*r;t?g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):g.moveTo(0,0)}g.stroke();
+   g.beginPath();g.arc(0,0,Math.max(5,r*.16),0,7);g.fill();break;
+  case 'dots':for(let i=0;i<9;i++){const a=seed*7+i*2.4,d=r*(.25+((i*37)%10)/13);g.fillStyle=i===4?c:PAL.black;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,i===4?r*.22:Math.max(3,r*.08),0,7);g.fill()}break;
+  case 'comet':g.beginPath();g.arc(0,0,r*.45,0,7);g.fill();g.lineWidth=3;[-.25,0,.25].forEach(k=>{g.beginPath();g.moveTo(-r*.5,r*k*.6);g.lineTo(-r*2,r*k*1.6);g.stroke()});break;
+ }
+ g.restore()}
+// ---- intersect: where two people's shapes overlap, the overlap becomes its own region (a third colour, both outlines kept), like a Venn diagram, instead of one shape painting over the other. ?flat turns it off.
+const INTERSECT=!qs.has('flat'),CLOSED={circle:1,triangle:1,crescent:1,eye:1};
+function shapeTrace(g,o,second){const r=o.r;g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();
+ if(o.shape==='circle')g.arc(0,0,r*.85,0,7);
+ else if(o.shape==='triangle'){g.moveTo(0,-r);g.lineTo(r*.95,r*.75);g.lineTo(-r*.95,r*.75);g.closePath()}
+ else if(o.shape==='eye'){g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.95,r,0);g.quadraticCurveTo(0,r*.95,-r,0)}
+ else if(o.shape==='crescent'){if(second){g.rect(-r-4,-r-4,2*r+8,2*r+8);g.moveTo(r*.45+r*.85,-r*.12);g.arc(r*.45,-r*.12,r*.85,0,7)}else g.arc(0,0,r,0,7)}
+ g.restore()}
+function shapeClip(g,o){shapeTrace(g,o,false);g.clip();if(o.shape==='crescent'){shapeTrace(g,o,true);g.clip('evenodd')}}
+function shapeOutline(g,o){shapeTrace(g,o,false);g.stroke();if(o.shape==='crescent'){g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();g.arc(o.r*.45,-o.r*.12,o.r*.85,0,7);g.restore();g.stroke()}}
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+function mixCol(a,b){const A=hexRGB(PAL[a]||PAL.black),B=hexRGB(PAL[b]||PAL.black),C=[247,241,228];return'rgb('+[0,1,2].map(i=>Math.round((A[i]+B[i])/2*.78+C[i]*.22)).join(',')+')'}
+function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){if(!CLOSED[e.shape])continue;if(!GAME()&&(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color)))continue;
+  const dx=o.x-e.x,dy=o.y-e.y,rr=(o.r+e.r)*1.05;if(dx*dx+dy*dy>rr*rr)continue;
+  pg.save();shapeClip(pg,e);shapeClip(pg,o);pg.fillStyle=GAME()?(o.color==='black'||e.color==='black'?(o.color==='yellow'||e.color==='yellow'?PAL.red:PAL.yellow):o.color===e.color?(o.color==='red'?PAL.blue:PAL.red):PAL.black):mixCol(o.color,e.color);const q=Math.max(o.r,e.r)*2.2;pg.fillRect((o.x+e.x)/2-q,(o.y+e.y)/2-q,q*2,q*2);
+  pg.lineWidth=LW*.5;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
+ shapesLog.push(o)}
+let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
+let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
+function onOp(o){if(!REPLAY&&!isScreen&&(o.k==='pts'||o.k==='stamp'))recEv.push([performance.now(),o]);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
+ if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
+let cursor={x:TW/2,y:TH/2};
+// draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
+// ---------- modes: 'multi' = everyone draws their own line; 'game' = one ink for everyone, and a ghost shape to find together ----------
+let MODE=qs.get('mode')||(qs.has('solo')?'solo':(()=>{try{return localStorage.getItem('line2-mode')}catch(e){return null}})()||'game'),TOGETHER=MODE==='multi';const GAME=()=>MODE==='game',GOALN=5;
+function setMode(m){if(!m||m===MODE)return;MODE=m;TOGETHER=m==='multi';try{localStorage.setItem('line2-mode',m)}catch(e){}for(const id of ['mode','modeS']){const e=document.getElementById(id);if(e)e.value=m==='solo'?'game':m}}
+let goal=null,score=0; // goal = a chain: {list:[{t: which phone, shape, x, y, r}], ai: the next one to fill, k: chains finished}
+const LIFE=(+qs.get('life')||10)*1000,CHAINS=+qs.get('chains')||2; // how long the line keeps a shape; how many chains make a painting
+const SHAPE_COL={circle:'red',triangle:'blue',eye:'yellow',star:'black'};const shapeOfPhone=i=>SHAPES[((i%SHAPES.length)+SHAPES.length)%SHAPES.length];
+function ghostTrace(x,o){if(o.shape==='spiral'){x.save();x.translate(o.x,o.y);x.beginPath();for(let t=0;t<=1.001;t+=.01){const a=t*Math.PI*6,rr=t*o.r;t?x.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):x.moveTo(0,0)}x.stroke();x.restore();return}
+ if(o.shape==='star'){x.save();x.translate(o.x,o.y);for(let i=0;i<4;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*o.r,Math.sin(a)*o.r);x.lineTo(-Math.cos(a)*o.r,-Math.sin(a)*o.r);x.stroke()}x.restore();return}
+ shapeOutline(x,o)}
+
+// ================= DOT TO DOT =================
+// One long Miró line runs across every panel, from the left of phone #1 to the right of the last phone. It is shown only as numbered dots,
+// like a dot-to-dot book: the line's holder steers to the next number; reaching it lights it and the next one starts to pulse. The last dot
+// on a phone sits near its right edge, so you roll off there and pass the line to your neighbour, whose panel carries on the numbers.
+// The drawing is generated from the game's session id, so every phone and the big screen work out the very same dots.
+let DOTS=[],dotKey='',dotNext=0,dotPop=null;
+function dotRng(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Miró's motifs, drawn as one line each, from their left side to their right side (world coordinates, centre cx,cy, size S):
+// the eye with rays, the ladder, the crescent moon, the asterisk star, a constellation, a spiral, an organic blob, a loop.
+function motif(kind,cx,cy,S,R){const P=[],V=1.35,put=(x,y)=>P.push([cx+(x-cx),cy+(y-cy)*V]); // panels are tall: motifs stretch upward a little
+ if(kind==='suneye'){const n=10;for(let i=0;i<n;i++){const a=Math.PI+i/n*Math.PI*2,r=i%2?S*.5:S;put(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.75)}} // an eye that is also a sun: rays all round
+ else if(kind==='ladder'){const h=S*1.6,w=S*.5,steps=3;const x=cx-w/2;put(x,cy+h/2);for(let i=0;i<steps;i++){const y=cy+h/2-(i+1)*h/steps;put(i%2?x+w:x,y);put(i%2?x:x+w,y)}} // the ladder (to escape), rung by rung
+ else if(kind==='moon'){for(let i=0;i<5;i++){const a=Math.PI*.55+i*Math.PI*1.9/4;put(cx+Math.cos(a)*S,cy+Math.sin(a)*S)}for(let i=1;i<4;i++){const a=Math.PI*2.3-i*Math.PI*1.5/4;put(cx+S*.45+Math.cos(a)*S*.75,cy+Math.sin(a)*S*.75)}} // a crescent
+ else if(kind==='star'){const k=4;for(let i=0;i<k*2;i++){const a=Math.PI+i*Math.PI/k,r=i%2?S*.28:S;put(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}} // the asterisk star
+ else if(kind==='constellation'){const n=4;for(let i=0;i<n;i++)put(cx-S+i*2*S/(n-1),cy+(i%2?-1:1)*S*(.35+R()*.4))} // stars joined by thin lines
+ else if(kind==='spiral'){const turns=1.5,n=9;for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI*2*turns,r=S*(1-i/(n-1))*.95+S*.15;put(cx+Math.cos(a+Math.PI)*r,cy+Math.sin(a+Math.PI)*r)}}
+ else if(kind==='blob'){const n=8,ph=R()*6;for(let i=0;i<n;i++){const a=Math.PI+i/n*Math.PI*2,r=S*(.7+.3*Math.sin(a*3+ph));put(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.75)}} // an organic shape
+ else{const n=7;for(let i=0;i<=n;i++){const a=Math.PI+i/n*Math.PI*2.1;put(cx+Math.cos(a)*S*.75,cy+Math.sin(a)*S*.75)}} // a loop
+ return P}
+function makeDots(n,seed){const R=dotRng(seed),W=n*TW,kinds=['suneye','ladder','moon','star','constellation','spiral','blob','loop'],M=Math.max(2,Math.round(n*1.1));
+ // one line across the whole row of phones: a Miró motif every so often (often straddling two phones), each dot a corner of the drawing
+ let k0=R()*kinds.length|0;const here=[[60,TH*(.42+R()*.16)]];
+ for(let j=0;j<M;j++){const cx=110+(j+.5)*(W-220)/M+(R()-.5)*80,cy=TH*(.36+R()*.28),S=190+R()*60,pts=motif(kinds[(k0+j*3)%kinds.length],cx,cy,S,R);
+  const a=here[here.length-1],b=pts[0],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>330)here.push([(a[0]+b[0])/2+(R()-.5)*60,(a[1]+b[1])/2+(R()-.5)*120]); // one stepping stone between motifs
+  pts.forEach(p=>here.push(p))}
+ here.push([W-60,TH*(.42+R()*.16)]);
+ here.forEach(p=>{p[1]=Math.max(200,Math.min(TH-180,p[1]));const lx=((p[0]%TW)+TW)%TW;if(lx<45)p[0]+=45-lx;else if(lx>TW-45)p[0]-=lx-(TW-45);p[0]=Math.max(45,Math.min(W-45,p[0]))}); // never on the seam between phones
+ for(let i=here.length-2;i>0;i--){const a=here[i],b=here[i+1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<60)here.splice(i,1)}
+ for(let i=1;i<here.length;i++)for(let j=0;j<i-1;j++){const a=here[i],b=here[j];if(Math.hypot(a[0]-b[0],a[1]-b[1])<34){a[0]+=(a[0]>=b[0]?1:-1)*40;a[1]+=(a[1]>=b[1]?1:-1)*30}} // keep every dot apart, even when the line comes back on itself
+ const out=here.map(([x,y],i)=>{const prev=here[i-1]||[x-60,y],nx=here[i+1]||[x+60,y],dx=nx[0]-prev[0],dy=nx[1]-prev[1],L=Math.hypot(dx,dy)||1;return{x,y,p:Math.min(n-1,Math.floor(x/TW)),lx:-dy/L*30,ly:dx/L*30}});
+ out.forEach((d,i)=>d.n=i+1);return out}
+function dotsSeed(){const s=(window.__sess&&window.__sess())||'x';let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
+function ensureDots(){if(!DOTS_ON)return;let rn=0;try{rn=ring.length}catch(e){rn=0}const n=Math.max(1,rn||NPANELS||1),key=n+':'+dotsSeed();if(key!==dotKey){dotKey=key;DOTS=makeDots(n,dotsSeed());dotNext=Math.min(dotNext,DOTS.length)}}
+function drawDots(g,panel){if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();g.save();g.textAlign='center';g.textBaseline='middle';
+ for(const d of DOTS){if(d.p!==panel)continue;const i=d.n-1,done=i<dotNext,nxt=i===dotNext;
+  if(nxt){const pu=.5+.5*Math.sin(t/260);g.strokeStyle=PAL.red;g.lineWidth=3;g.globalAlpha=.35+.4*pu;g.beginPath();g.arc(d.x,d.y,18+pu*10,0,7);g.stroke();g.globalAlpha=1}
+  g.fillStyle=done?'rgba(20,18,16,.35)':nxt?PAL.red:'#141210';g.beginPath();g.arc(d.x,d.y,nxt?9:done?5:6.5,0,7);g.fill();
+  g.font=`${nxt?800:600} ${nxt?34:26}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=done?'rgba(20,18,16,.3)':nxt?PAL.red:'rgba(20,18,16,.72)';g.fillText(d.n,d.x+d.lx,d.y+d.ly)}
+ if(dotPop&&dotPop.p===panel){const e=(t-dotPop.t)/600;if(e<1){g.strokeStyle='#141210';g.globalAlpha=1-e;g.lineWidth=3;g.beginPath();g.arc(dotPop.x,dotPop.y,10+e*40,0,7);g.stroke();g.globalAlpha=1}else dotPop=null}
+ // the next dot is on another phone: say which way
+ let hold=false,mine=-1;try{hold=holding;mine=myN-1}catch(e){}const nd=DOTS[dotNext];if(nd&&nd.p!==panel&&hold&&panel===mine){const right=nd.p>panel,X=right?panel*TW+TW-40:panel*TW+40,Y=Math.max(220,Math.min(TH-200,nd.y));
+  g.fillStyle=PAL.red;g.font='800 34px "Fira Sans Condensed",system-ui,sans-serif';g.fillText((right?'':'← ')+nd.n+(right?' →':''),X-(right?40:-40),Y)}
+ g.restore()}
+function dotCheck(){try{if(!DOTS_ON||!holding||!roundOn||finished)return}catch(e){return}ensureDots();const d=DOTS[dotNext];if(!d||d.p!==myN-1)return;
+ if(Math.hypot(cursor.x-d.x,cursor.y-d.y)<46){dotNext++;dotPop={x:d.x,y:d.y,p:d.p,t:performance.now()};haptic(dotNext>=DOTS.length?[40,60,40,60,80]:18);send('dot',{i:dotNext});
+  if(dotNext>=DOTS.length)setTimeout(()=>{if(holding&&roundOn&&!finished)finishGame()},900)}}
+setInterval(()=>{try{if(DOTS_ON&&holding&&roundOn&&!finished)send('dot',{i:dotNext})}catch(e){}},2000); // keep everyone on the same number
+const onDot=p=>{if(p&&p.i>dotNext)dotNext=p.i};
+if(qs.has('debug'))window.__dot={st:()=>({n:DOTS.length,next:dotNext,dots:DOTS.map(d=>[d.n,d.p,Math.round(d.x),Math.round(d.y)])}),go:i=>{const d=DOTS[i];if(d){cursor.x=d.x;cursor.y=d.y}}};
+function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
+ goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
+  x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';ghostTrace(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
+  if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
+  x.setLineDash([]); // one, two or three dots: the order
+  x.restore()})}
+function drawView(x,cw,chh,pad,showCursor,a,b,gap){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const n=Math.max(1,b-a),g=gap||0;
+ const s=Math.min((cw-pad*2-g*(n-1))/(TW*n),(chh-pad*2)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
+ if(!g){x.save();x.shadowColor='rgba(60,40,20,.25)';x.shadowBlur=14;x.fillStyle='#f1eee6';x.fillRect(ox,oy,TW*n*s,TH*s);x.restore()}
+ for(let i=0;i<n;i++){const px=ox+i*(TW*s+g);if(g){x.save();x.shadowColor='rgba(60,40,20,.16)';x.shadowBlur=8}x.drawImage(ground,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);if(g)x.restore();x.drawImage(paint,(a+i)*TW,0,TW,TH,px,oy,TW*s+(g?0:.6),TH*s);x.save();x.translate(px,oy);x.scale(s,s);x.translate(-(a+i)*TW,0);drawGhost(x,a+i);drawDots(x,a+i);x.restore();
+  if(showCursor){const t=Math.floor(cursor.x/TW);if(t===a+i){const cx=px+(cursor.x-t*TW)*s,cy=oy+cursor.y*s;x.strokeStyle=PAL.red;x.lineWidth=2;x.beginPath();x.arc(cx,cy,10+Math.sin(performance.now()/200)*2,0,7);x.stroke()}}}
+ return{s,ox,oy}}
+function ruleText(r){return r?`Shake → a ${r.size} ${r.color} ${r.shape==='dots'?'constellation':r.shape}`:''}
+function swatch(cv,r){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);if(!r)return;stamp(g,{shape:r.shape,color:r.color,r:r.shape==='comet'?20:30,x:r.shape==='comet'?58:44,y:44,rot:0})}
+const COLS=['red','black','yellow','blue','green'];const matOf=k=>({shape:SHAPES[k%SHAPES.length],color:COLS[k%COLS.length]});
+let myMat=null;const mats={};window.__mat=()=>myMat;
+function matFree(start){const taken=new Set(ring.filter(o=>o.id!==me.id&&mats[o.id]!=null).map(o=>mats[o.id]));for(let i=0;i<40;i++){const k=(start+i)%40;if(!taken.has(k))return k}return start%40}
+function localRule(){if(myMat!=null)return{...matOf(myMat),size:['small','medium','medium','large'][Math.random()*4|0],reading:''};const p=Object.keys(PAL);return{shape:SHAPES[Math.random()*SHAPES.length|0],color:p[Math.random()*p.length|0],size:['small','medium','large'][Math.random()*3|0],reading:''}}
+function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.shape:'circle',color:PAL[r.color]?r.color:'red',size:SIZES[r.size]?r.size:'medium',reading:String(r.reading||'').slice(0,160)}}
+
+// =================== SCREEN VIEW ===================
+if(isScreen){document.body.classList.add('screen');
+ const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=true;
+ // during the round the big screen shows only empty panels and who holds the brush: nobody sees the painting until the phones come together
+ function hidden(x,cw,chh){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const n=Math.max(1,ring.length),g=12,s=Math.min((cw-12-g*(n-1))/(TW*n),(chh-12)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
+  ring.forEach((o,i)=>{const px=ox+i*(TW*s+g),on=o.id===holder;x.fillStyle=on?'#efe6d2':'#ddd1b8';x.fillRect(px,oy,TW*s,TH*s);
+   x.fillStyle=on?PAL.black:'rgba(20,18,16,.35)';x.font=`700 ${Math.round(60*s*2)}px "Fira Sans Condensed"`;x.textAlign='center';x.textBaseline='middle';x.fillText('#'+o.n,px+TW*s/2,oy+TH*s/2);
+   if(on){x.font=`500 ${Math.round(28*s*2)}px "Fira Sans Condensed"`;x.fillText('painting…',px+TW*s/2,oy+TH*s/2+70*s*2)}})}
+ try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
+ const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
+ function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
+  if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder&&!ENDED,0,Math.max(1,ring.length,ENDED?endN:0,(typeof rec!=='undefined'&&rec&&rec.loaded)||0),document.body.classList.contains('scrfull')?5:7);else hidden(x,cv.clientWidth,cv.clientHeight);
+  if(GAME()&&!ENDED&&holder&&carry)drawCarry(x,cv.clientWidth/2-50,48,1.2);
+  if(ENDED&&(performance.now()-(window.__endT||0))<10000){x.save();x.globalAlpha=Math.min(1,(10000-(performance.now()-(window.__endT||0)))/1500);if(ENDIMG.complete&&ENDIMG.naturalWidth){const ih=Math.min(150,cv.clientHeight*.28),iw=ih*ENDIMG.naturalWidth/ENDIMG.naturalHeight;x.drawImage(ENDIMG,cv.clientWidth/2-iw/2,16,iw,ih)}x.restore()}
+  const h=ring.find(o=>o.id===holder);
+  $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
+  requestAnimationFrame(draw)}
+ function snapshot(){const n=Math.max(1,ring.length),c=document.createElement('canvas');c.width=Math.min(1400,n*300);c.height=Math.round(c.width/n*TH/TW);{const cg=c.getContext('2d');cg.drawImage(ground,0,0,n*TW,TH,0,0,c.width,c.height);cg.drawImage(paint,0,0,n*TW,TH,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.75).split(',')[1]}
+ async function ask(text){const key=keyOk();if(!key)return null;
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:300,system:'You are a painter working with a circle of people who paint with their bodies, in the spirit of Joan Miró: a painted ground (each panel ground chosen by its painter), thin black lines, flat red, blue, yellow, green and black shapes, stars, moons, eyes, birds, ladders. Never copy a specific artwork. Answer only with one JSON object, no other text.',
+   messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:snapshot()}},{type:'text',text}]}]})});
+   const j=await r.json();if(!r.ok){state='Claude: '+(j.error&&j.error.message||r.status);return null}
+   const t=(j.content||[]).map(c=>c.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}catch(e){state='Claude could not answer ('+(e.message||e)+')';return null}}
+ async function onTurn(p){if(!p.from){dotNext=0;ENDED=false;endN=0;if(p.pal)usePal(p.pal);if(p.pen)PEN=p.pen;if(p.lw)THICK=p.lw}if(!p.from&&p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.to;turns=p.n;if(!p.from)return;
+  const who=ring.find(o=>o.id===p.from),nxt=ring.find(o=>o.id===p.to),s=p.summary||{};
+  state=`Claude is reading #${who?who.n:'?'}'s turn…`;$('cap').innerHTML='<small>Claude is looking…</small>';
+  const r=cleanRule(await ask(`Person #${who?who.n:'?'} just painted: ${s.lines||0} line(s) by tilting, ${s.shapes||0} shape(s) by shaking, ${s.spirals||0} spiral(s) by spinning. The painting is a strip of ${ring.length} panels side by side, one per phone; #${who?who.n:'?'} painted panel ${who?who.n:'?'} from the left, and the brush has just crossed into panel ${nxt?nxt.n:'?'}. Look at the painting. 1) In "reading", say in one short poetic line (max 12 words) what their marks become, as Miró might see them (a bird, a moon, a ladder to the stars…). 2) Choose what the NEXT person's shake will make: "shape" one of ${SHAPES.join(', ')}; "color" one of red, blue, yellow, green, black; "size" small, medium or large. Choose to answer what is already there: balance it, contrast it, or continue it. JSON keys: reading, shape, color, size.`));
+  if(r&&holder===p.to){send('rule',{for:p.to,...r});state=`#${nxt?nxt.n:'?'} has ${ruleText(r)}`;$('cap').innerHTML=`“${esc(r.reading)}”<small>Claude, on #${who?who.n:'?'}'s marks · next: ${esc(ruleText(r))}</small>`}
+  else if(!r){$('cap').innerHTML='';state=state.startsWith('Claude')&&!state.startsWith('Claude is')?state:''}}
+ async function onDone(){doneAt=Date.now();holder=null;state='the brush crossed every phone';$('cap').innerHTML='<small>Claude is naming the painting…</small>';
+  const r=await ask('The brush has crossed every phone and the painting, a strip of '+ring.length+' panels, is finished. Give it a title in the spirit of Miró\'s long poetic titles (max 14 words), and one sentence (max 20 words) on what the group made together. JSON keys: title, line.');
+  const n=ring.length,NT={1:'Panel',2:'Diptych',3:'Triptych',4:'Tetraptych',5:'Pentaptych',6:'Hexaptych',7:'Heptaptych',8:'Octaptych'},NW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+  const ev=(rec&&rec.ev)||[],passes=ev.filter(e=>e.ev==='turn'&&e.p.from).length,shapes=ev.filter(e=>e.ev==='stamp').length,dur=ev.length?Math.round(ev[ev.length-1].t/1000):0,when=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const autoT=`${NT[n]||'Polyptych'} for ${NW[n]||n} phones`,autoL=`${n} ${n===1?'person':'people'}, ${passes} ${passes===1?'pass':'passes'}, ${shapes} ${shapes===1?'shape':'shapes'}, ${Math.floor(dur/60)} min ${dur%60} s · motion on phones · ${when}`;
+  const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
+  send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
+  if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
+ const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:p=>{try{SND.right(p&&p.shape)}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},dot:onDot,pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();window.__endT=performance.now();endN=Math.max(endN,(locked||[]).length,ring.length);ENDED=true;carry=null;holder=null;onDone();locked=null;ring=ringOrder(lastSt);setPanels(Math.max(ring.length,endN))},carry:p=>{carry={...p,until:performance.now()+p.left}},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ // ---- record everything that happens in a painting, so it can be replayed with its sound ----
+ let rec=null,R=null,capBefore='';
+ let doneAt=0;
+ function recStart(){doneAt=0;rec={t0:performance.now(),g0:JSON.parse(JSON.stringify(grounds)),ev:[]}}
+ function recAdd(ev,p){if(!rec)recStart();rec.n=Math.max(rec.n||0,ring.length);rec.ev.push({t:Math.round(performance.now()-rec.t0),ev,p})}
+ function exportRec(){if(!rec||!rec.ev.length){state='nothing recorded yet';return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,n:rec.n||ring.length,g0:rec.g0,ev:rec.ev})],{type:'application/json'}));a.download=`pass-the-brush-recording-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.json`;document.body.appendChild(a);a.click();a.remove()}
+ function loadRec(d,speed){if(!d||!d.ev)return;if(R)stopReplay();rec={t0:0,g0:d.g0||{},ev:d.ev,n:d.n||1,loaded:d.n||1};setPanels(rec.n);replay(speed||1)}
+ const chOf=p=>p.ch!=null?p.ch:p.n;
+ function apply(e,quiet){const p=e.p;
+  if(e.ev==='pts'){onOp(p);if(R&&!quiet){const pts=p.pts||[],last=pts[pts.length-1],prev=R.lp[p.sid];if(last){let d=0,a=prev||pts[0];for(const q of pts){d+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}const dt=Math.max(16,e.t-(R.lt[p.sid]||e.t-90));R.sp=Math.min(6,d/(dt/16.7));R.lp[p.sid]=last;R.lt[p.sid]=e.t;R.lastPts=performance.now();SND.line(last[0],last[1])}}}
+  else if(e.ev==='stamp'){onOp(p);if(!quiet){SND.setChord(p.ch);SND.shape(p.r,p.shape,p.color)}}
+  else if(e.ev==='turn'){holder=p.to;if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}if(!quiet&&p.from){SND.setChord(chOf(p)-1);SND.cross()}SND.setChord(chOf(p))}
+  else if(e.ev==='done'){holder=null;if(!quiet)SND.end()}
+  else if(e.ev==='ground')setGround(p.t,p.g)}
+ function stopReplay(){if(!R)return;while(R.i<rec.ev.length)apply(rec.ev[R.i++],true);SND.brush(0);SND.lift();SND.setActive(false);R=null;holder=null;$('cap').innerHTML=capBefore;bindCap();state=state==='replaying'?'finished':state}
+ function replay(speed){if(!rec||!rec.ev.length){state='nothing to replay yet';return}if(R)stopReplay();SND.unlock();capBefore=$('cap').innerHTML;
+  clearPaint();for(const k in lastPt)delete lastPt[k];Object.entries(rec.g0).forEach(([t,g])=>setGround(+t,g));shown=true;holder=null;
+  R={i:0,start:performance.now(),speed:speed||1,lp:{},lt:{},sp:0,lastPts:0};SND.setActive(true);state='replaying';
+  $('cap').innerHTML=`<small>Replaying at ${R.speed}× with sound</small> <button class="btn" id="stopR" style="margin-top:6px">Stop</button>`;$('stopR').onclick=stopReplay;
+  (function loop(){if(!R)return;const el=(performance.now()-R.start)*R.speed;while(R.i<rec.ev.length&&rec.ev[R.i].t<=el)apply(rec.ev[R.i++],false);
+   if(performance.now()-R.lastPts>220){R.sp*=.9;SND.lift()}SND.brush(R.sp);
+   if(R.i>=rec.ev.length&&performance.now()-R.lastPts>2500){stopReplay();return}requestAnimationFrame(loop)})()}
+ function bindCap(){if($('replayE'))$('replayE').onclick=()=>replay(+$('rSpd').value);if($('saveE'))$('saveE').onclick=savePNG;if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
+ $('replayB').onclick=()=>replay(+$('rSpd').value);
+ // embedded in the presentation (/present): the deck can drive the big screen and hear its state
+ const embedded=window.parent!==window;if(qs.has('embed'))document.body.classList.add('embed','scrfull');
+ addEventListener('message',e=>{const d=e.data||{};if(!d.brush)return;SND.unlock();
+  if(d.brush==='replay')replay(d.speed||1);else if(d.brush==='stop')stopReplay();else if(d.brush==='new')$('newP').click();else if(d.brush==='save')savePNG();else if(d.brush==='exportRec')exportRec();else if(d.brush==='loadRec')loadRec(d.rec,d.speed);
+  else if(d.brush==='full')document.body.classList.toggle('scrfull',!!d.on);
+  // the presentation asks for each phone's panel (ground + drawing), to lay them in a row in its simulation
+  else if(d.brush==='panels'){const n=Math.max(1,ring.length),out=[];for(let t=0;t<n;t++){const c=document.createElement('canvas');c.width=300;c.height=Math.round(300*TH/TW);const g=c.getContext('2d');g.drawImage(ground,t*TW,0,TW,TH,0,0,c.width,c.height);g.drawImage(paint,t*TW,0,TW,TH,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.85))}
+   try{e.source.postMessage({brushPanels:out},'*')}catch(_){}}});
+ if(embedded)addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;try{window.parent.postMessage({brushKey:e.key},'*')}catch(_){}});
+ if(embedded)setInterval(()=>{try{window.parent.postMessage({brushState:{phones:ring.length,holder:!!holder,state,replaying:!!R,hasRec:!!(rec&&rec.ev.length),finished:state==='finished',done:!!doneAt}},'*')}catch(e){}},700);
+ // every live event is recorded (and a live event during a replay ends the replay first)
+ for(const k of ['pts','stamp','turn','done','ground']){const f=h[k];h[k]=p=>{if(R)stopReplay();recAdd(k,p);f(p)}}
+ {const f=h.clear;h.clear=()=>{if(R)stopReplay();f();recStart()}}
+ addEventListener('pointerdown',()=>SND.unlock(),{once:true});
+ // save the painting as one picture: every panel side by side, at full resolution
+ function savePNG(){const n=Math.max(1,ring.length),c=document.createElement('canvas');c.width=n*TW;c.height=TH;const g=c.getContext('2d');g.drawImage(ground,0,0,n*TW,TH,0,0,n*TW,TH);g.drawImage(paint,0,0,n*TW,TH,0,0,n*TW,TH);
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`pass-the-brush-${room}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
+ $('saveB').onclick=savePNG;$('recB').onclick=()=>exportRec();
+ $('live').onchange=()=>{shown=$('live').checked||state==='finished'};
+ try{if(localStorage.getItem('line-live')==='0'){$('live').checked=false;shown=false}}catch(e){}$('live').addEventListener('change',()=>{try{localStorage.setItem('line-live',$('live').checked?'1':'0')}catch(e){}});
+ function setFull(on){document.body.classList.toggle('scrfull',on);try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+ $('fsB').onclick=()=>setFull(true);$('fsX').onclick=()=>setFull(false);cv.ondblclick=()=>setFull(!document.body.classList.contains('scrfull'));
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('scrfull')});if(qs.has('full'))document.body.classList.add('scrfull');
+ $('modeS').value=MODE==='multi'?'multi':'game';$('modeS').onchange=()=>setMode($('modeS').value);
+ $('newP').onclick=()=>{SND.unlock();ENDED=false;endN=0;goal=null;score=0;if(!ring.length){state='no phones yet';return}if(R)stopReplay();clearPaint();shown=$('live').checked;send('clear',{});$('cap').innerHTML='';recStart();const p={from:null,to:ring[0].id,n:0,cursor:[40,TH/2],mode:MODE};send('turn',p);recAdd('turn',p);onTurn(p);state='a new painting'};
+ joinArgs=[$('room').value,h,st=>{ring=ringOrder(st);setPanels(Math.max(ring.length,ENDED?endN:0))}];window.__scrBusy=()=>!!holder&&!ENDED;
+ // the big screen watches the lobby (without counting as a phone) to follow the current session
+ (async()=>{const ok=window.supabase||await window.sbReady;if(!ok||!window.supabase)return;const lc=supabase.createClient(SB_URL,SB_KEY).channel('lobby2-'+$('room').value,{config:{presence:{key:'scr-'+me.id}}});
+  lc.on('presence',{event:'sync'},()=>{const st=lc.presenceState();window.__lobby=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1));maybeSwitch()});lc.subscribe(()=>{})})();
+ draw();return}
+
+// =================== PHONE VIEW ===================
+const cv=$('tela'),x=cv.getContext('2d');let W=0,H=0;
+function resize(){const d=Math.min(2,devicePixelRatio||1),fpm=document.documentElement.classList.contains('fakeport');W=fpm?innerHeight:innerWidth;H=fpm?innerWidth:innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+let lineShape=null,lineT=0,upSign=0,flipStart=0,flipped=false,flipPos=null,pendingShape=0,shakeBlock=0;const hist=[];function posAt(t){for(let i=hist.length-1;i>=0;i--)if(hist[i][0]<=t)return[hist[i][1],hist[i][2]];return hist.length?[hist[0][1],hist[0][2]]:[cursor.x,cursor.y]}
+let lastActive=0,ruleShown=0,ring=[],nb=null,prevNb=null,myN=0,holding=false,turnN=0,turnStart=0,rule=null,summary=null,roundOn=false,tilt={x:0,y:0},vel={x:0,y:0},__st=(window.__setTilt=(x,y)=>{tilt.x=x;tilt.y=y;try{window.__obTilt&&window.__obTilt(x,y)}catch(_){}}), /* a joystick outside can be the hand (the full-interface simulation) */sid=null,sidN=0,buf=[],lastSend=0,still=0,muteTilt=0,SHK=16,lastShake=0,lastSpin=0,spinCount=0,taught={tilt:false,shake:false,spin:false};
+
+// ---------- one tab per phone: when a newer tab opens on this phone, it takes this tab's place in the circle (same spot, same number),
+// and if this tab holds the line, the line is handed to it. Then this tab steps aside.
+let replacedBy=null;
+if('BroadcastChannel' in window&&!qs.has('multitab')){const tc=new BroadcastChannel('pass-the-line-tabs'); // ?multitab: several players in one browser, for testing
+ tc.onmessage=e=>{const d=e.data||{};
+  if(d.type==='hello'&&d.id!==me.id&&!replacedBy){replacedBy=d.id;tc.postMessage({type:'handover',to:d.id,t:me.t,ready:me.ready});send('swap',{from:me.id,to:d.id});swapId(me.id,d.id);me.gone=true;retrack();
+   say('This phone is continuing in a newer tab.');
+   let waited=0;const iv=setInterval(()=>{waited++;const st=ch?ch.presenceState():{};const there=!!st[replacedBy];
+    if(there||waited>90||!holding){if(holding&&there){try{flush(true)}catch(_){}const left=GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined;
+      send('turn',{from:me.id,to:replacedBy,n:turnN+1,ch:SND.chordIdx(),cursor:[cursor.x,cursor.y],shape:GAME()?lineShape:undefined,left,summary});holding=false}
+     clearInterval(iv);if(!holding){try{ch&&ch.untrack()}catch(_){}setTimeout(()=>location.replace(location.pathname+'?retired'),300)}}},700)}
+  if(d.type==='handover'&&d.to===me.id&&d.t<me.t){me.t=d.t;if(d.ready)me.ready=true;retrack()}};
+ tc.postMessage({type:'hello',id:me.id})}
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/30));tilt.y=Math.max(-1,Math.min(1,e.beta/30))});
+// keyboard, for trying it on a laptop: arrows tilt, space shakes, S spins
+const keys={};addEventListener('keydown',e=>{keys[e.key]=1;if(e.key===' ')shake()});addEventListener('keyup',e=>{keys[e.key]=0});
+// ?hold : the ink only flows while a thumb holds the glowing circle, so the canvas doesn't clutter
+const HOLD=qs.has('hold');let inkOn=false;const inkNow=()=>!HOLD||inkOn||!!keys.h;
+{const hb=$('holdBtn');const set=v=>{inkOn=v;hb.classList.toggle('on',v);hb.firstChild.textContent=v?'Drawing':'Hold to draw'};
+ hb.addEventListener('pointerdown',e=>{e.preventDefault();try{hb.setPointerCapture(e.pointerId)}catch(_){}set(true)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>hb.addEventListener(t,()=>set(false)));hb.addEventListener('contextmenu',e=>e.preventDefault())}
+function onMotion(e){const now=performance.now();let a=e.acceleration,m;
+ if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);else{const g=e.accelerationIncludingGravity||{x:0,y:0,z:0};m=Math.abs(Math.hypot(g.x||0,g.y||0,g.z||0)-9.81)}
+ // shake: stamp the line's shape where the line was just before the jolt
+ if(m>SHK&&now-lastShake>850){lastShake=now;muteTilt=now+350;shake(posAt(now-120))}}
+function emit(o){onOp(o);send(o.k==='pts'?'pts':'stamp',o)}
+let aim={x:TW/2,y:TH/2},wv={x:0,y:0},wsid=null,wbuf=[],wlast=0,wstill=0;const waiting=()=>TOGETHER&&roundOn&&!holding&&!finished&&myN>0;
+const myShape=()=>shapeOfPhone(myN-1);const an=w=>(/^[aeiou]/.test(w)?'an ':'a ')+w;
+// right / wrong: a bright rising chime and a low buzzing fall. Their own little audio context, woken by the first tap.
+const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(c&&c.state==='suspended')c.resume().catch(()=>{});return c};
+ addEventListener('pointerdown',ctx,true);addEventListener('touchend',ctx,true);
+ function tone(f,t0,d,type,v,f2){const a=ctx();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+ return{wrong(){try{if(SND.wrong)return SND.wrong()}catch(e){}tone(196,0,.2,'sawtooth',.09,150);tone(147,.22,.34,'sawtooth',.09,104)},
+  right(shape){try{if(SND.right)return SND.right(shape)}catch(e){}[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.085,.55,'triangle',.13));tone(1567.98,.36,.7,'sine',.05)},
+  kept(){try{if(SND.right)return SND.right()}catch(e){}tone(659.25,0,.35,'triangle',.1);tone(987.77,.09,.45,'triangle',.08)}}})();
+// every phone celebrates a filled outline: the band plays, the phone buzzes, shapes rain down the screen
+let cheer=null;
+// like shaking a tree: leaves flutter down, swaying, and a few of the found shape fall with them
+function celebrate(p,quiet){const n=p.shape==='mix'?22:12, /* a light fall of a few small shapes, not a storm */LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:p.shape==='mix'?SHAPES[i%SHAPES.length]:p.shape,c:STAMP_COLS[Math.random()*STAMP_COLS.length|0],r:5+Math.random()*6}))}; // only the shape that was found, in its own colour (at the very end: all three)
+ if(!quiet){FX.right(p.shape);haptic([60,40,60,40,180])}}
+function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000;if(el>2.6){cheer=null;return}const al=Math.min(1,(2.6-el)/.8)*.85;g.save();g.globalAlpha=al;
+ cheer.parts.forEach(q=>{q.y+=q.vy;q.ph+=.06;const sway=Math.sin(q.ph)*q.sw,rot=q.rot+Math.sin(q.ph)*.9;q.x+=sway*.9;
+  if(q.s==='leaf'){g.save();g.translate(q.x,q.y);g.rotate(rot);g.fillStyle=q.c;g.beginPath();g.moveTo(-q.r*1.4,0);g.quadraticCurveTo(0,-q.r*.9,q.r*1.4,0);g.quadraticCurveTo(0,q.r*.9,-q.r*1.4,0);g.fill();g.strokeStyle='rgba(20,18,16,.35)';g.lineWidth=1;g.beginPath();g.moveTo(-q.r*1.4,0);g.lineTo(q.r*1.2,0);g.stroke();g.restore()}
+  else stamp(g,{lw:LW*VS,shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:rot*.4})});g.restore();
+ if(cheer.msg)pill(g,cheer.msg,W/2,H*.42,'center')}
+const freeDur=()=>(+qs.get('dur')||300+30*(ring.length||1))*1000; /* dot to dot: the painting ends when the last dot is reached (or after five minutes and a half per phone) */ /* a free painting lasts 2 minutes plus 15 s for every phone */
+if(FREE)setInterval(()=>{const bar=document.getElementById('freeBar'),g0=window.__g0||0,on=roundOn&&!finished&&g0>0,k=on?Math.max(0,1-(performance.now()-g0)/freeDur()):0;if(bar){bar.style.display=on?'block':'none';bar.firstChild.style.width=(k*100).toFixed(1)+'%'}
+ if(on&&holding&&k<=0)finishGame()},500);
+const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
+const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
+function pendingFor(t){return goal.list.some((b,k)=>k>=goal.ai&&b.t===t&&!b.saved)}
+function addOutline(t){const n=ring.length||1,pend=goal.list.length-goal.ai;if((goal.k||0)+pend>=goal.total)return;const last=goal.list[goal.list.length-1];
+ let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==(last&&last.shape));if(!opts.length)opts=SHAPES;{const fresh=opts.filter(sh=>!goal.list.some(o=>o.shape===sh));if(fresh.length)opts=fresh}const b={t,shape:opts[Math.random()*opts.length|0],x:0,y:0,r:50};
+ {const same=goal.list.filter(o=>o.t===t),D=o=>(o.r+b.r)*.93,free=()=>same.every(o=>Math.hypot(o.x-b.x,o.y-b.y)>=D(o)-1),inside=()=>b.x>=TW*.2&&b.x<=TW*.8&&b.y>=TH*.2&&b.y<=TH*.8;let done=false; /* a new outline sits right next to a shape already on this panel, touching it and never on top of it: the shapes build a composition */
+  if(same.length)for(let k=0;k<80&&!done;k++){const o=same[Math.random()*same.length|0],an=Math.random()*Math.PI*2;b.x=Math.round(o.x+Math.cos(an)*D(o));b.y=Math.round(o.y+Math.sin(an)*D(o));done=inside()&&free()}
+  for(let k=0;k<80&&!done;k++){b.x=Math.round(TW*(.28+Math.random()*.44));b.y=Math.round(TH*(.26+Math.random()*.48));done=free()}}
+ goal.list.push(b)}
+// whoever holds the line keeps the outlines honest: every phone in the circle (also one that joined late) has one to ask for
+setInterval(()=>{if(!GAME()||!holding||!roundOn||finished||!goal||!goal.list)return;let changed=false;
+ // a phone that left: its outlines that are still to do are dropped, so the chain never waits for it
+ for(let k=goal.list.length-1;k>=goal.ai;k--){const b=goal.list[k];if(ring[b.t]&&ring[b.t].away){goal.list.splice(k,1);goal.total=Math.max(goal.k||0,(goal.total||0)-1);changed=true}}
+ if((goal.k||0)>=goal.total&&goal.ai>=goal.list.length){finishGame();return}
+ for(let t=0;t<ring.length;t++)if(!(ring[t]&&ring[t].away)&&!pendingFor(t)){const n0=goal.list.length;addOutline(t);if(goal.list.length>n0)changed=true}
+ if(changed){send('goal',goal);onGoal(goal)}},2000);
+function finishGame(){goal=null;send('goalDone',{k:score});edgeFx('in');SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}
+function fillActive(){const a=goal&&goal.list&&goal.list[goal.ai];if(!a)return;goal.k=(goal.k||0)+1;const ch={shape:a.shape,msg:`${a.shape[0].toUpperCase()+a.shape.slice(1)}! ${goal.k} of ${goal.total}`};send('cheer',ch);celebrate(ch);
+ goal.ai++;score=goal.k;
+ if(goal.k>=goal.total){finishGame();return}
+ if(!pendingFor(a.t))addOutline(a.t);if(goal.ai>=goal.list.length)addOutline(Math.random()*(ring.length||1)|0);
+ send('goal',goal);onGoal(goal)}
+function tryFill(){if(!GAME()||!goal||!goal.list)return;const a=goal.list[goal.ai];if(!a||a.t!==myN-1)return;const gx=a.t*TW+a.x;
+ if(shapesLog.some(e=>e.shape===a.shape&&Math.hypot(e.x-gx,e.y-a.y)<a.r*NEAR))fillActive()}
+let lineNext=null;
+// the line only brings shapes that are still missing: the active outline's shape first, then any other dashed outline still to fill
+function needed(){if(!goal||!goal.list)return{act:null,all:[]};const a=goal.list[goal.ai],L=goal.list.slice(goal.ai).filter(b=>!b.saved).map(b=>b.shape);return{act:a&&!a.saved?a.shape:null,all:[...new Set(L)]}}
+function pickNext(cur){const n=needed();if(n.all.length){if(n.act&&n.act!==cur)return n.act;const o=n.all.filter(k=>k!==cur);if(o.length)return o[Math.random()*o.length|0];return cur}
+ let nx=myShape();if(!SHAPES.includes(nx)||nx===cur||ring.length<3){const o=SHAPES.filter(k=>k!==cur);nx=o[Math.random()*o.length|0]}return nx}
+// a shape nobody needs any more doesn't hang around: it leaves within 3 s
+function refreshNeed(){if(!GAME()||!holding||!lineShape||finished)return;const n=needed(),now=performance.now();if(n.all.length&&!n.all.includes(lineShape)&&LIFE-(now-lineT)>3000)lineT=now-LIFE+3000;if(n.act&&n.act!==lineShape)lineNext=n.act;else if(!(lineNext&&n.all.includes(lineNext)&&lineNext!==lineShape))lineNext=pickNext(lineShape);sendCarry()} // keep the announced next shape unless it is no longer needed
+setInterval(refreshNeed,1000);
+function sendCarry(){if(!GAME()||!holding||!lineShape)return;if(!lineNext||lineNext===lineShape)lineNext=pickNext(lineShape);if(!lineCol)lineCol=nextCol();const left=Math.max(0,LIFE-(performance.now()-lineT));carry={shape:lineShape,next:lineNext,col:lineCol,until:performance.now()+left,life:LIFE};send('carry',{shape:lineShape,next:lineNext,col:lineCol,left,life:LIFE})}
+setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
+function lineTick(){if(!GAME()||!holding)return;const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
+function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
+ if(GAME()&&!roundOn){try{SND.lobbyShake&&SND.lobbyShake(!finished&&!outside&&isLead()&&(ring.length>=2||qs.has('alone')))}catch(_){} /* a shake in the circle: sound.js */if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){haptic([60,40,120]);$('take').click()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
+ if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
+  // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
+  const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
+  if(cand){const b=cand.b;
+   if(b.shape!==lineShape){buzzWrong();wrongB=b;wrongT=performance.now();return} // the explanation shows next to the outline, only after a mistake
+   lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9, /* a stamp that fills an outline lands a little turned, never all the same */ch:SND.chordIdx()});
+   taught.stampOK=true;if(cand.k===goal.ai){fillActive();return}
+   b.saved=true;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);SND.shape(b.r,b.shape,col);haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
+  const R=SIZES.medium*(0.7+Math.random()*.6);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
+ if(!holding)return;
+ if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
+  if(near&&r0.shape===goal.shape){emit({k:'stamp',t:myN-1,shape:r0.shape,color:r0.color,r:goal.r,by:me.id,x:goal.t*TW+goal.x,y:goal.y,rot:0,ch:SND.chordIdx()});SND.shape(goal.r,r0.shape,r0.color);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);haptic([40,40,40,40,120])
+   const k=(goal.k||0)+1;goal=null;score=k;send('goalDone',{k});edgeFx('in');if(k>=GOALN){SND.brush(0);SND.lift();SND.setActive(false);flush(true);sid=null;holding=false;send('done',{from:me.id});onEnd({title:'',line:''},true);updateButtons()}else setTimeout(()=>newGoal(k),900);return}
+  if(near){say(`Shake until your shape is the ${goalName(goal.shape)}, then flip to stamp it.`);setTimeout(()=>say(''),2600)}}
+ if(!taught.shake){taught.shake=true;showRule()}const r=localRule(),R=SIZES[r.size]*(0.8+Math.random()*.5);
+ emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,r.shape,r.color);haptic(40)}
+const goalName=sh=>sh==='dots'?'constellation':sh;
+// a chain of three outlines (circle, triangle, eye in a shuffled order), each on a phone whose own shape is a different one:
+// so the shape has to be brought there from someone else's phone before it runs out
+// every phone gets at least one outline in each chain (at least three in all), so nobody is ever waiting with nothing to ask for
+function newGoal(k){if(FREE)return;if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math.max(3,n),phones=[...Array(n).keys()].sort(()=>Math.random()-.5);
+ while(phones.length<cnt)phones.push(Math.random()*n|0);let last=null;const used=new Set(); // every kind of shape turns up in a game: the ones not seen yet go first
+ const list=phones.map(t=>{let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==last);if(!opts.length)opts=SHAPES.filter(sh=>sh!==last);{const fresh=opts.filter(sh=>!used.has(sh));if(fresh.length)opts=fresh}const shape=opts[Math.random()*opts.length|0];last=shape;used.add(shape);
+  return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
+ list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
+ const g={list,ai:0,k:0,n,total:qs.has('chains')?CHAINS*Math.max(3,n):8+2*n}; /* how long a game is: 8 outlines plus 2 for every phone (3 phones: 14, 8 phones: 24) */send('goal',g);onGoal(g)}
+function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
+let arriveT=0;
+function edgeFx(c){if(c==='in')arriveT=performance.now();const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
+// the words that get people talking: the person with the ghost has to ask for the ink out loud
+let askKey=null,wrongB=null,wrongT=0;
+function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)return;let a=goal.list[goal.ai];if(!a)return;
+ // every phone is told what its own outlines need (the next in the chain first); the others have to find out by talking
+ if(a.t!==myN-1){const mine=goal.list.find((b,k)=>k>goal.ai&&b.t===myN-1&&!b.saved);if(mine)a=mine}
+ const oops=holding&&wrongB&&performance.now()-wrongT<3500&&goal.list.includes(wrongB);if(oops)a=wrongB;
+ if(a.t!==myN-1)return;if(taught.stampOK&&!oops)return; /* once you have stamped a right shape, no more hints (only after a mistake) */let l1,l2=null;
+ if(!holding){const h=ring.find(o=>o.id===holder),key=a.t+':'+a.x+':'+a.y;if(!askKey)askKey=key;l1=`Your phone needs ${an(a.shape)}`;l2=askKey!==key?null:h&&nameOf(h.id)?`Ask ${nameOf(h.id)} (#${h.n}) for the line, carrying ${an(a.shape)}!`:`Ask for the line, carrying ${an(a.shape)}!`}
+ else if(lineShape!==a.shape){if(!oops)return;l1=`This needs ${an(a.shape)}`;l2=`the line carries ${an(lineShape)}`}else{l1=`Shake here to stamp ${an(a.shape)}`}
+ // the words sit right next to the outline they are about, with a little arrow pointing at it
+ const sx=f.ox+a.x*f.s,sy=f.oy+a.y*f.s,rr=a.r*f.s,above=sy-rr>200,dir=above?-1:1,py=sy+dir*(rr+(l2?78:52)),tip=sy+dir*(rr+10),t=performance.now()/1000,bob=Math.sin(t*4)*3;
+ const px=Math.max(110,Math.min(W-110,sx));pill(x,l1,px,py-(l2?17:0),'center');if(l2)pill(x,l2,px,py+17,'center');
+ x.save();x.strokeStyle='#141210';x.fillStyle='#141210';x.lineWidth=3;x.lineCap='round';const ys=(above?py+(l2?17:0)+16:py-(l2?17:0)-16),ye=tip+bob*-dir;
+ x.beginPath();x.moveTo(sx,ys);x.lineTo(sx,ye);x.stroke();x.beginPath();x.moveTo(sx,ye-dir*2);x.lineTo(sx-8,ye+dir*10);x.lineTo(sx+8,ye+dir*10);x.closePath();x.fill();x.restore()}
+function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
+function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);haptic([20,30,20]);const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
+function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();haptic([20,30,20])}
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};if(!REPLAY)recEv.push([now,o]);send('pts',o)} // my own line goes into the recording too
+function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;{const o={k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4};if(!REPLAY)recEv.push([performance.now(),o]);send('pts',o)}}
+function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
+ if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
+  if(lean>.25){send('catch',{to:incoming.from});incoming=null}else if(performance.now()-incoming.t>6000)incoming=null}
+ if(!waiting()&&wsid){wflush(true);wsid=null;wv.x=wv.y=0}
+ if(waiting()){let ax=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ay=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(ax)<.08)ax=0;if(Math.abs(ay)<.08)ay=0;if(performance.now()<muteTilt){ax=0;ay=0}
+  // while the brush is elsewhere you still own a line: it lives in your own panel, and your shape marks where it is
+  const WS=lineSpeed()*ramp();wv.x=(wv.x+ax*.55*WS)*.9;wv.y=(wv.y+ay*.55*WS)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5*WS){wv.x*=5*WS/wsp;wv.y*=5*WS/wsp;wsp=5*WS}
+  aim.x=Math.max(12,Math.min(TW-12,aim.x+wv.x));aim.y=Math.max(12,Math.min(TH-12,aim.y+wv.y));
+  const gx=Math.round((myN-1)*TW+aim.x),gy=Math.round(aim.y);
+  if(wsp>.35&&inkNow()){if(!wsid){wsid=me.id+'~'+(sidN++);lastPt[wsid]=[gx,gy];wbuf.push([gx,gy])}drawPts(wsid,[[gx,gy]],4);wbuf.push([gx,gy]);wstill=0}
+  else if(wsid&&(!inkNow()||++wstill>20)){wflush(true);wsid=null}
+  wflush(false)}
+ if(!holding){SND.brush(0);return}const now=performance.now();
+ if(offering){lastActive=now;if(now-offering.t>5500){const d=offering.dir==='R'?-1:1;offering=null;send('offerEnd',{});cursor.x+=d*30;vel.x=d*2.5;vel.y=0}return}
+ let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
+ if(now<muteTilt){tx=0;ty=0}
+ const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
+ const SPD=lineSpeed()*ramp();vel.x=(vel.x+tx*.55*SPD)*.9;vel.y=(vel.y+ty*.55*SPD)*.9;const sp=Math.hypot(vel.x,vel.y),max=5*SPD;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
+ const x0=(myN-1)*TW,V=vis&&clean()?vis:{x0,x1:x0+TW,y0:0,y1:TH};let nx=cursor.x+vel.x;const ny=Math.max(V.y0+12,Math.min(V.y1-12,cursor.y+vel.y));
+ if(nx>=V.x1){cursor.x=V.x1;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
+ if(nx<=V.x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=V.x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=V.x0+8;vel.x*=-.3}
+ if(sp>.35&&inkNow()){if(!sid){taught.tilt=true;sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
+  lastActive=now;cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];drawPts(sid,[p],4);SND.line(nx,ny);buf.push(p);still=0}
+ else if(sp>.35){lastActive=now;cursor.x=nx;cursor.y=ny;if(sid){flush(true);sid=null;SND.lift()}}
+ else if(sid&&++still>20){flush(true);sid=null;SND.lift()}
+ SND.brush(sid&&sp>.35?sp:0);flush(false)}
+const clean=()=>document.body.classList.contains('clean');
+// full-screen: the panel covers the phone (the panel is phone-shaped, so almost nothing is cropped)
+let vis=null; // the part of my panel my screen shows: the line never leaves it
+let holdK=0,dimK=0;
+function drawFull(x,cw,chh,a){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const s=VS=Math.max(cw/TW,chh/TH),ox=(cw-TW*s)/2,oy=(chh-TH*s)/2;
+ vis={x0:a*TW+Math.max(0,-ox/s),x1:a*TW+Math.min(TW,(cw-ox)/s),y0:Math.max(0,-oy/s)+90/s,y1:Math.min(TH,(chh-oy)/s)-80/s};
+ x.drawImage(ground,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);
+ // who has the line: a soft light around its tip on that phone; the other phones go a little quiet
+ {let on=false,off=false;try{const g=GAME()&&roundOn&&!finished;on=g&&holding;off=g&&!holding}catch(_){}holdK+=((on?1:0)-holdK)*.1;dimK+=((off?1:0)-dimK)*.08;
+  if(holdK>.01){const hx=ox+(cursor.x-a*TW)*s,hy=oy+cursor.y*s,R=Math.max(cw,chh)*.75,g1=x.createRadialGradient(hx,hy,0,hx,hy,R);g1.addColorStop(0,`rgba(255,252,242,${.6*holdK})`);g1.addColorStop(.35,`rgba(255,252,242,${.22*holdK})`);g1.addColorStop(.7,'rgba(255,252,242,0)');g1.addColorStop(1,`rgba(70,52,30,${.13*holdK})`);x.fillStyle=g1;x.fillRect(0,0,cw,chh)}
+  if(dimK>.01){x.fillStyle=`rgba(128,122,112,${.2*dimK})`;x.fillRect(0,0,cw,chh)}}
+ x.save();x.globalAlpha=1-.4*dimK;x.drawImage(paint,a*TW,0,TW,TH,ox,oy,TW*s,TH*s);x.restore();x.save();x.translate(ox,oy);x.scale(s,s);x.translate(-a*TW,0);drawGhost(x,a);drawDots(x,a);x.restore();
+ if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
+ return{s,ox,oy}}
+// you are the shape: your own shape and colour mark where your line is
+function marker(x,cx,cy){{const el=(performance.now()-arriveT)/800;if(el>=0&&el<1){x.save();x.globalAlpha=(1-el)*.5;x.strokeStyle='#141210';x.lineWidth=2;x.beginPath();x.arc(cx,cy,14+el*46,0,7);x.stroke();x.restore()}}if(GAME()&&holding&&lineShape){const left=Math.max(0,1-(performance.now()-lineT)/LIFE),r=15+Math.sin(performance.now()/200)*1.5;if(!lineCol)lineCol=nextCol();stamp(x,{lw:LW*VS,shape:lineShape,color:lineCol,r,x:cx,y:cy,rot:0});
+ x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=4;x.beginPath();x.arc(cx,cy,r+8,0,7);x.stroke();x.strokeStyle=left<.3?PAL.red:'rgba(20,18,16,.7)';x.beginPath();x.arc(cx,cy,r+8,-Math.PI/2,-Math.PI/2+left*Math.PI*2);x.stroke();return}if(myMat==null)return;const m=matOf(myMat),r=(m.shape==='comet'?12:15)+Math.sin(performance.now()/200)*1.5;stamp(x,{shape:m.shape,color:m.color,r,x:cx,y:cy,rot:0});x.strokeStyle='rgba(20,18,16,.55)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,r+6,0,7);x.stroke()}
+function drawCarry(g,cx,cy,k){if(!carry||ENDED)return;k=k||1;const left=Math.max(0,carry.until-performance.now()),f=left/(carry.life||10000),R=26*k;
+ g.save();g.fillStyle='rgba(247,241,228,.88)';const SW=window.nextOn()?128:46;g.beginPath();g.roundRect?g.roundRect(cx-R-14*k,cy-R-8*k,R*2+SW*k,R*2+16*k,R+8*k):g.rect(cx-R-14*k,cy-R-8*k,R*2+SW*k,R*2+16*k);g.fill();
+ g.strokeStyle='rgba(20,18,16,.15)';g.lineWidth=3*k;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+ g.strokeStyle=f<.3?PAL.red:'#141210';g.lineWidth=3.5*k;g.lineCap='round';g.beginPath();g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*f);g.stroke(); // the timer of the shape the line carries now
+ stamp(g,{lw:LW*VS,shape:carry.shape,color:carry.col||'red',r:R*.62,x:cx,y:cy,rot:0});if(!window.nextOn()){g.fillStyle='#141210';g.font=`600 ${Math.round(12*k)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='left';g.textBaseline='middle';g.fillText(Math.ceil(left/1000)+' s',cx+R+8*k,cy);g.restore();return}
+ g.fillStyle='#141210';g.font=`600 ${Math.round(12*k)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='left';g.textBaseline='middle';g.fillText(Math.ceil(left/1000)+' s',cx+R+8*k,cy-9*k);g.globalAlpha=.6;g.fillText('next →',cx+R+8*k,cy+9*k);g.globalAlpha=.75;
+ stamp(g,{lw:LW*VS,shape:carry.next,color:'black',r:R*.45,x:cx+R+76*k,y:cy,rot:0});g.restore()}
+function pill(x,text,X,Y,align){x.font='600 14px "Fira Sans Condensed",system-ui,-apple-system,sans-serif';const w=x.measureText(text).width+22,L=align==='right'?X-w:align==='left'?X:X-w/2;
+ x.fillStyle='rgba(247,241,228,.82)';x.beginPath();x.roundRect?x.roundRect(L,Y-15,w,30,15):x.rect(L,Y-15,w,30);x.fill();x.fillStyle='rgba(20,18,16,.8)';x.textAlign='left';x.textBaseline='middle';x.fillText(text,L+11,Y+1)}
+// a ghost phone drifting and tilting: "move your phone"
+function ghostPhone(x,t,alpha){const P=tt=>[W/2+Math.sin(tt*.7)*W*.22,H*.5+Math.sin(tt*1.4)*H*.14],[cx,cy]=P(t),rot=Math.sin(t*.7)*.38;
+ // the line the phone would draw, fading behind it: moving = drawing
+ x.save();x.lineCap='butt';x.lineJoin='round';for(let k=0;k<26;k++){const a=P(t-k*.06),b=P(t-(k+1)*.06);x.strokeStyle=`rgba(20,18,16,${alpha*.55*(1-k/26)})`;x.lineWidth=4;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+ x.translate(cx,cy);x.rotate(rot);x.globalAlpha=alpha;x.strokeStyle=PAL.black;x.lineWidth=4;x.fillStyle='rgba(247,241,228,.92)';
+ x.beginPath();x.roundRect?x.roundRect(-20,-36,40,72,9):x.rect(-20,-36,40,72);x.fill();x.stroke();
+ x.fillStyle=PAL.red;x.beginPath();x.arc(0,0,7,0,7);x.fill();x.lineWidth=3;x.stroke();x.restore();x.globalAlpha=1}
+function arrow(x,X,Y,dir,t){const o=Math.sin(t*4)*6,L=112,hx=X+dir*o,tx=hx-dir*L;x.save();x.lineCap='round';x.lineJoin='round';
+ x.strokeStyle=PAL.black;x.lineWidth=7;x.beginPath();x.moveTo(tx,Y+10);x.bezierCurveTo(tx+dir*L*.35,Y-22,hx-dir*L*.45,Y+18,hx-dir*12,Y);x.stroke(); // the brush line, with a little sway
+ x.fillStyle=PAL.black;x.beginPath();x.moveTo(hx+dir*6,Y);x.lineTo(hx-dir*16,Y-13);x.lineTo(hx-dir*12,Y);x.lineTo(hx-dir*16,Y+13);x.closePath();x.fill(); // head
+ x.fillStyle=PAL.red;x.beginPath();x.arc(tx,Y+10,8,0,7);x.fill();x.lineWidth=2.5;x.stroke(); // red dot at the tail
+ x.strokeStyle=PAL.black;x.lineWidth=2;const sx=tx+dir*L*.45,sy=Y-26,r=7+Math.sin(t*3)*1.5;for(let k=0;k<4;k++){const a=k*Math.PI/4;x.beginPath();x.moveTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);x.lineTo(sx-Math.cos(a)*r,sy-Math.sin(a)*r);x.stroke()} // a small star
+ x.restore()}
+// the edges: each border between two phones has its own pattern and colour, drawn on both sides of it. Match your edges with the phones beside you. The last phone's right edge matches the first one's left: a circle.
+const EDGE_COLS=['#1d4aa6','#2e8b4a','#e2a400','#8e5fd1','#e47fb0','#2bb3c0','#f08a3c','#7a5230']; // no red: red belongs to the line's holder
+function edgePattern(g,X,H0,side,b,s){const c=EDGE_COLS[b%EDGE_COLS.length],d=side==='L'?1:-1,k=b%8;s=s||1;g.save();
+ g.strokeStyle=c;g.fillStyle=c;g.lineWidth=3*s;g.lineCap='round';g.lineJoin='round';const x0=X+d*9*s;g.beginPath();
+ if(k===0){for(let y=0;y<=H0;y+=4)g[y?'lineTo':'moveTo'](x0+d*Math.sin(y/14)*6*s,y);g.stroke()}
+ else if(k===1){for(let y=0;y<H0;y+=30*s){g.moveTo(X,y);g.arc(X,y+15*s,15*s,-Math.PI/2,Math.PI/2,d<0)}g.stroke()}
+ else if(k===2){for(let y=0,i=0;y<=H0;y+=14*s,i++)g[i?'lineTo':'moveTo'](X+d*(i%2?16:3)*s,y);g.stroke()}
+ else if(k===3){for(let y=-20;y<H0;y+=16*s){g.moveTo(X,y);g.lineTo(X+d*18*s,y+14*s)}g.stroke()}
+ else if(k===4){for(let y=10*s;y<H0;y+=22*s){g.moveTo(x0+4*s,y);g.arc(x0,y,4.5*s,0,7)}g.fill()}
+ else if(k===5){g.moveTo(X+d*5*s,0);g.lineTo(X+d*5*s,H0);g.moveTo(X+d*15*s,0);g.lineTo(X+d*15*s,H0);g.stroke()}
+ else if(k===6){g.setLineDash([16*s,12*s]);g.lineWidth=7*s;g.moveTo(x0,0);g.lineTo(x0,H0);g.stroke()}
+ else{for(let y=12*s;y<H0;y+=30*s){g.moveTo(X,y-9*s);g.lineTo(X+d*15*s,y);g.lineTo(X,y+9*s)}g.stroke()}
+ g.restore()}
+function drawEdges(g,Wd,Hd,me1,n,s,X0){if(n<2||!me1)return;const i=me1-1,L=(i-1+n)%n+1,R=(i+1)%n+1;X0=X0||0;g.save();g.fillStyle='rgba(20,18,16,.32)';g.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';g.textBaseline='middle';
+ g.textAlign='left';g.fillText('‹ '+L,X0+8,Hd/2);g.textAlign='right';g.fillText(R+' ›',X0+Wd-8,Hd/2);
+ {const nl=ring[L-1]&&nameOf(ring[L-1].id),nr=ring[R-1]&&nameOf(ring[R-1].id);g.font='600 13px "Fira Sans Condensed",system-ui,sans-serif';g.fillStyle='rgba(20,18,16,.45)';if(nl){g.textAlign='left';g.fillText(nl.slice(0,10),X0+8,Hd/2+20)}if(nr){g.textAlign='right';g.fillText(nr.slice(0,10),X0+Wd-8,Hd/2+20)}}g.restore()}
+window.__edges=drawEdges;
+function card(g,lines,cy){const w=Math.min(W-36,360);let h=28;lines.forEach(l=>h+=l[1]*1.45);let y=cy-h/2;g.save();
+ g.textAlign='center';g.textBaseline='middle';y+=14;lines.forEach(([t,sz,wt,al])=>{g.globalAlpha=al==null?1:al;g.fillStyle=wt>=800?'#141210':'#3a342c';g.font=`${wt||600} ${sz}px "Fira Sans Condensed",system-ui,sans-serif`;y+=sz*.72;g.fillText(t,W/2,y);y+=sz*.73});g.restore()}
+// before the game: the leader is told what to do; everyone else, what they are waiting for
+// the circle, drawn: one little phone per person (mine in yellow), the ones still on the tutorial dashed
+function circleOfPhones(n,pend,pulse){const tot=n;if(!tot)return;const cx=W/2,cy=Math.min(H*.24,170),R=Math.min(W*.32,40+tot*9),pw=22,ph=38;x.save();
+ x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([4,6]);x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();x.setLineDash([]);
+ const meI=Math.max(0,ring.findIndex(o=>o.id===me.id)); // as you see it from your seat: your phone nearest to you, the next person on your right, every phone's top toward the middle
+ for(let i=0;i<tot;i++){const a=Math.PI/2-(i-meI)/tot*Math.PI*2,px=cx+Math.cos(a)*R,py=cy+Math.sin(a)*R,o=ring[i],mine=o&&o.id===me.id,joined=i<n;
+  x.save();x.translate(px,py);if(mine&&isLead()){const p2=(performance.now()/1000%1.6)/1.6;if(p2<.45){x.translate(Math.sin(p2*50)*4,0);x.rotate(Math.sin(p2*50)*.2);x.strokeStyle='#141210';x.lineWidth=1.8;x.lineCap='round';[-1,1].forEach(d=>{for(let k=0;k<2;k++){const mx=d*(pw/2+5+k*5);x.beginPath();x.moveTo(mx,-8+k*3);x.lineTo(mx+d*2,0);x.lineTo(mx,8-k*3);x.stroke()}})}} // the leader's phone shakes: that's how the game starts
+  x.globalAlpha=joined?1:.35+.25*pulse;x.save();x.rotate(a-Math.PI/2);x.fillStyle=mine?'#f3c21f':'#fff8ec';x.strokeStyle='#141210';x.lineWidth=2.2;if(!joined)x.setLineDash([3,3]);
+  x.beginPath();x.roundRect?x.roundRect(-pw/2,-ph/2,pw,ph,5):x.rect(-pw/2,-ph/2,pw,ph);x.fill();x.stroke();x.setLineDash([]);x.lineWidth=1.6;x.beginPath();x.moveTo(-4,-ph/2+5);x.lineTo(4,-ph/2+5);x.stroke();x.restore();
+  x.fillStyle='#141210';x.font='700 12px "Fira Sans Condensed",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(joined?String(i+1):'…',0,1);
+  const nm=o&&nameOf(o.id);if(nm){x.font='600 11px "Fira Sans Condensed",system-ui,sans-serif';x.globalAlpha=.75;x.fillText(nm.slice(0,8),Math.cos(a)*(ph/2+16),Math.sin(a)*(ph/2+12))}x.restore()}
+ // people still on the tutorial wait outside the circle, dashed, until they join
+ for(let k=0;k<Math.min(pend,4);k++){x.save();x.translate(Math.min(W-22,cx+R+62)-k*24,cy-R-6);x.globalAlpha=.35+.25*pulse;x.strokeStyle='#141210';x.lineWidth=1.8;x.setLineDash([3,3]);x.beginPath();x.roundRect?x.roundRect(-8,-14,16,28,4):x.rect(-8,-14,16,28);x.stroke();x.setLineDash([]);x.fillStyle='#141210';x.font='700 10px "Fira Sans Condensed",system-ui,sans-serif';x.textAlign='center';x.fillText('…',0,2);x.restore()}
+ x.fillStyle='#141210';x.globalAlpha=.8;x.font='700 16px "Fira Sans Condensed",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Stand in a circle, in this order',cx,cy+R+ph/2+40);
+ x.restore();return cy+R+ph/2+54}
+function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420),top=circleOfPhones(n,pend,pulse)||0;let L;
+ if(isLead()){L=[['You are the leader',28,800]];
+  if(n<2&&!qs.has('alone'))L.push(['Waiting for other people to join…',17,600,pulse]);else{L.push(['When everyone is in,',18,700]);L.push(['shake your phone to start the game.',18,700]);L.push(['After that, nobody else can join.',14,500,.7])}}
+ else L=[[`You are #${myN}`,28,800],['Waiting for the leader',18,700,pulse],['to start the game.',18,700,pulse]];
+ let h=28;L.forEach(l=>h+=l[1]*1.45);const cy=Math.max(H*.46,top+h/2); /* always below the circle and its caption: nothing overlaps on short screens */card(x,L,cy);
+ {const nb=document.getElementById('nameBox'),r=cv.getBoundingClientRect(),k=(document.documentElement.classList.contains('fakeport')?H:r.height)/H||1,top=Math.round(Math.min(H-96,cy+h/2+14)*k);if(nb&&nb._top!==top){nb._top=top;nb.style.top=top+'px';nb.style.bottom='auto'}}} /* the name box sits right under the text, wherever that ends: nothing covers anything */
+function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);document.body.classList.toggle('naming',GAME()&&!roundOn&&!finished&&!!myN&&!outside);if(finished&&GAME()){drawCheer(x);return} // the end: nothing but the painting
+if(GAME()&&!roundOn&&myN&&!outside){waitCard();return}
+drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(GAME()&&roundOn)drawCarry(x,W/2-50,Math.max(52,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+52));gameGuide(f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+ if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
+ if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
+ if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
+  if(nearR&&!taught.pass){arrow(x,W-14,cy,1,t);pill(x,'Roll it off to pass it on',W-14,cy-46,'right')}
+  else if(nearL&&!taught.pass){arrow(x,14,cy,-1,t);pill(x,'Roll it off to pass it back',14,cy-46,'left')}
+  else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al)}}}
+ else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);if(!GAME())pill(x,TOGETHER?'The line is elsewhere · shake to add your shapes':'The line is somewhere else',dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
+function step(){move();dotCheck();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,W,H,a);guides(f);requestAnimationFrame(step);return}
+ const f=drawView(x,W,H,10,holding||Math.floor(cursor.x/TW)===a,a,a+1);
+ // the edges: who is on the other side
+ x.font='600 13px "Fira Sans Condensed"';x.fillStyle='rgba(20,18,16,.55)';x.textAlign='center';
+ const n=ring.length,mid=f.oy+TH*f.s/2;
+ {const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(holding&&idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,performance.now()/1000,al)}}
+ x.save();x.translate(0,f.oy);drawEdges(x,TW*f.s,TH*f.s,myN,n,1,f.ox);x.restore();drawCheer(x);
+ requestAnimationFrame(step)}
+
+let jig=null;function showRule(){const on=(holding||waiting())&&clean()&&!GAME(); /* in the game, the strip at the top shows the shape, its timer and the next one */$('shk').style.display=on?'flex':'none';$('shkL').style.display=on?'block':'none';$('shkPh').style.display=on&&!taught.shake?'block':'none';$('sym').style.display=on?'flex':'none';$('spnPh').style.display='none';if(GAME()){swatch($('shkSw'),lineShape?{shape:lineShape,color:SHAPE_COL[lineShape]}:null);swatch($('spnSw'),myN?{shape:myShape(),color:SHAPE_COL[myShape()]}:null)}else{const nm=myMat==null?null:matOf(matFree(myMat+1));swatch($('spnSw'),nm?{shape:nm.shape,color:nm.color}:null);swatch($('shkSw'),rule)}$('holdBtn').style.display=HOLD&&(holding||waiting())?'flex':'none';
+ if(on&&!jig)jig=setInterval(()=>{const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')},3200);if(!on&&jig){clearInterval(jig);jig=null}
+ $('shkT').textContent=on&&rule&&rule.reading?'“'+rule.reading+'”':'';$('shkT').style.opacity=1;clearTimeout(ruleShown);ruleShown=setTimeout(()=>$('shkT').style.opacity=0,7000);
+ $('card').style.display=holding?'block':'none';$('ruleT').textContent=ruleText(rule);$('readT').textContent=rule&&rule.reading?'Claude: “'+rule.reading+'”':'';swatch($('sw'),rule)}
+function showSpinHint(){}
+let finished=false;
+function updateButtons(){{const e=$('edgeFx');if(e)e.classList.toggle('hold',holding)}$('saveRow').style.display=finished&&!holding&&(!GAME()||document.body.classList.contains('sheet'))?'flex':'none';$('take').style.display=!roundOn&&!GAME()&&(!clean()||myN===1)?'block':'none';showRule()}
+let holder=null;const sayInfo=t=>say(clean()?'':t);
+// ---- keeping the line alive ----
+// A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
+// until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
+let passing=null,turnSeen=0,lastHb=performance.now();
+function onTurn(p){if(!p.from){window.__g0=performance.now();dotNext=0}if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
+ if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
+ else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
+ if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
+ if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
+ if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=SHAPES.includes(p.shape)?p.shape:myShape();lineNext=p.next&&p.next!==lineShape?p.next:pickNext(lineShape);if(p.col)lineCol=p.col;lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0);setTimeout(sendCarry,60)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
+  if(p.from)SND.arrive();haptic([15,70,25,50,40,30,70])
+  sayInfo((p.from?'The line crossed into your phone. ':'You start. ')+'Tilt to draw, shake to stamp the line\'s shape. It keeps a shape for a few seconds, then takes yours. Roll it off the edge to pass it on.')}
+ else{holding=false;rule=localRule();const h=ring.find(o=>o.id===p.to);sayInfo('Someone else has the line.')}
+ updateButtons()}
+const CATCH=qs.has('catch');let offering=null,incoming=null;
+function cross(dir,ok){if(!holding)return;
+ if(GAME()&&ring.length<2){cursor.x=(myN-1)*TW+(dir==='R'?TW-14:14);vel.x*=-.4;return}
+ if(CATCH&&!ok){const i0=myN-1,t0=dir==='R'?i0+1:i0-1;if(t0>=0&&t0<ring.length){if(!offering){offering={dir,t:performance.now(),to:ring[t0].id,n:t0+1};SND.brush(0);send('offer',{from:me.id,to:ring[t0].id,dir,n:myN});haptic(20)}return}}
+ offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
+ const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME()){t=(t+ring.length)%ring.length;let k=0;while(ring[t]&&ring[t].away&&t!==i&&k++<ring.length)t=(t+(dir==='R'?1:-1)+ring.length)%ring.length;if(t===i)return}edgeFx(dir==='R'?'outR':'outL');
+ if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
+ else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,shape:GAME()?lineShape:undefined,next:GAME()?lineNext:undefined,col:GAME()?lineCol:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);taught.pass=true;passing={p,dir,t:performance.now(),tries:0}}
+ haptic([70,30,40,50,25,70,12])
+ updateButtons()}
+// the game is over for this phone: it leaves the room, so the next game doesn't count it (Play again reloads)
+function leaveSession(){try{ch&&ch.untrack()}catch(_){}setTimeout(()=>{try{ch&&ch.unsubscribe()}catch(_){}ch=null},400);try{window.__leaveLobby&&window.__leaveLobby()}catch(_){}}
+function onEnd(p,local){if(outside||(GAME()&&!roundOn&&!local)){locked=null;onRing(lastSt);return} // not a player in this game: nothing ends for mesetTimeout(()=>{locked=null;onRing(lastSt)},50);if(GAME()&&!finished)setTimeout(()=>{cheer=null;celebrate({shape:'mix',msg:''});if(cheer)cheer.parts.push(...cheer.parts.map(q=>({...q,y:q.y-H*.6,x:Math.random()*W})))},cheer?2600:0); // the end: everyone's confetti, all three shapes
+ onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
+ if(GAME()){// the end: Finished!, and a little animation of the phones coming together side by side, in order
+  var n0=Math.max(1,(locked||ring.map(o=>o.id)||[]).length);{const ids=(locked||ring.map(o=>o.id)||[]),n=Math.max(1,ids.length),R=Math.min(70,22+n*8);let ph='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2,dx=Math.round(Math.cos(a)*R-(i-(n-1)/2)*34),dy=Math.round(Math.sin(a)*R*.7),r=Math.round(a*57+90);ph+=`<i class="${i===myN-1?'me':''}" style="--dx:${dx}px;--dy:${dy}px;--r:${r}deg">${i+1}</i>`}
+   $('fin').innerHTML=`<div class="finRest"><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n},<br>to see the artwork you made together</span></div>`}
+  say('');ENDED=true;carry=null;document.body.classList.add('ended');document.body.classList.remove('playing');document.body.classList.remove('finshow');void document.body.offsetWidth;document.body.classList.add('finshow');haptic([80,60,80,60,300]);setTimeout(leaveSession,2500);endN=n0;setTimeout(()=>{if(ENDED){document.body.classList.add('sheet');updateButtons()}},15000);return} // ~14 s Finished + phones gathering, ~10 s the painting alone, then the options
+ say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
+// save: my panel, or every panel side by side; on phones that can, the share sheet offers "Save Image" (to Photos)
+async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*TW,w=all?n*TW:TW,c=document.createElement('canvas');c.width=w;c.height=TH;const g=c.getContext('2d');
+ g.drawImage(ground,x0,0,w,TH,0,0,w,TH);g.drawImage(paint,x0,0,w,TH,0,0,w,TH);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=`pass-the-brush-${all?'whole':'panel-'+myN}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`,file=new File([blob],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Take the Line'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function replayGame(onFrame,dur){return new Promise(res=>{if(!recEv.length||REPLAY)return res();REPLAY=true;const ev=recEv.slice(),t0=ev[0][0],T=Math.max(1,ev[ev.length-1][0]-t0),sc=Math.min(1,(dur||12000)/T);clearPaint();for(const k in lastPt)delete lastPt[k];let i=0;const st=performance.now();
+ const tick=()=>{const el=(performance.now()-st)/sc;while(i<ev.length&&ev[i][0]-t0<=el){try{onOp(ev[i][1])}catch(_){}i++}if(onFrame)onFrame();if(i<ev.length)requestAnimationFrame(tick);else{REPLAY=false;res()}};tick()})}
+async function shareBlob(blob,name){const file=new File([blob],name,{type:blob.type});try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Take the Line'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)}
+// the video: the whole painting (every panel side by side) drawing itself again, about 12 s
+async function recordVideo(){if(REPLAY)return;const n=Math.max(1,endN||ring.length),w0=n*TW,k=Math.min(1,1280/w0,1280/TH),c=document.createElement('canvas');c.width=Math.round(w0*k/2)*2;c.height=Math.round(TH*k/2)*2;const g=c.getContext('2d');
+ const draw=()=>{g.fillStyle='#f1eee6';g.fillRect(0,0,c.width,c.height);g.drawImage(ground,0,0,w0,TH,0,0,c.width,c.height);g.drawImage(paint,0,0,w0,TH,0,0,c.width,c.height)};
+ const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));if(!mt||!c.captureStream){say('This phone cannot make a video. Try Save the whole painting.');setTimeout(()=>say(''),3500);return}
+ const b=$('saveVid');b.disabled=true;b.style.opacity=.4;const st=c.captureStream(30),mr=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:5e6}),chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const stopped=new Promise(r=>mr.onstop=r);
+ draw();mr.start(250);await new Promise(r=>setTimeout(r,600));await replayGame(draw,12000);const hold=performance.now();await new Promise(r=>{const f=()=>{draw();performance.now()-hold<2000?requestAnimationFrame(f):r()};f()});mr.stop();await stopped;
+ b.disabled=false;b.style.opacity='';await shareBlob(new Blob(chunks,{type:mt.split(';')[0]}),`take-the-line-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.${mt.includes('mp4')?'mp4':'webm'}`)}
+$('saveVid').onclick=()=>recordVideo();
+$('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
+$('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
+if(qs.has('debug'))window.__dbg={more:n=>{goal.total=40;for(let i=0;i<n;i++)addOutline(0);return goal.list},rec:()=>recEv.map(e=>e[1].k).join(''),carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
+setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
+ if(holding)send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
+ if(passing){if(now-passing.t>650*(passing.tries+1)){if(passing.tries<5){passing.tries++;send('turn',passing.p)}else{takeLine('back',[passing.dir==='R'?myN*TW-20:(myN-1)*TW+20,cursor.y]);sayInfo('The next phone did not catch the line, so it came back.')}}return}
+ if(!holding&&now-lastHb>6000+myN*1300){lastHb=now;takeLine('rescue')}},650);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastHb=performance.now();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}});
+let autoGo=0;// phones that opened the page but are still in the intro: they count as 'not ready yet'
+function stillOnboarding(){return(window.__lobby||[]).filter(id=>!(lastSt[id]&&lastSt[id][0].gone)&&!ring.some(o=>o.id===id)).length}
+function autoStart(){me.ready=true;retrack()} // joining: the leader (the first phone in) starts the game by shaking
+function leaderId(){const L=(window.__lobby||[]).filter(id=>!(lastSt[id]&&lastSt[id][0].gone));return L[0]||(ring[0]&&ring[0].id)}
+const isLead=()=>!!me.id&&leaderId()===me.id;
+addEventListener('touchmove',e=>{if(document.body.classList.contains('playing')&&!(e.target&&e.target.closest&&e.target.closest('#plusMenu')))e.preventDefault()},{passive:false}); // no touching during the game: tilt and shake only
+$('again').onclick=()=>location.reload();
+addEventListener('pointerdown',e=>{const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout')||B.contains('sheet'))return;if(e.target&&e.target.closest&&e.target.closest('#plus,#plusMenu,#saveRow'))return;B.add('finout');setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},4000)}); // tap the end screen: text away, then the options
+$('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked,pal:window.palName(),pen:window.penName(),lw:window.thickVal(),cfg:window.__cfg&&window.__cfg()};send('turn',p);onTurn(p)};
+let myGround=null;
+function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
+// no camera: one paper ground, the same for everyone
+async function useCamera(){myGround={...defaultGround(),real:true};sendGround()}
+$('sens').oninput=()=>{SHK=19-(+$('sens').value)*1.6};
+function sendPanel(){if(!myN)return;for(const sc of [1,.5,.35]){const c=document.createElement('canvas');c.width=Math.round(TW*sc);c.height=Math.round(TH*sc);c.getContext('2d').drawImage(paint,(myN-1)*TW,0,TW,TH,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<180000){send('panel',{t:myN-1,img:url});return}}}
+let outside=false;
+function markOutside(){myN=0;if(!outside){outside=true;roundOn=false;holding=false;clearInterval(autoGo);say('A painting is in progress · you can join the next one')}}
+window.__onLobby=()=>{maybeSwitch();if(Object.keys(lastSt).length)onRing(lastSt)};
+function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(onRing.n||0))setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE}),400);if(roundOn&&nn>(onRing.n||0))setTimeout(sendPanel,700+Math.random()*900);onRing.n=nn}setTimeout(()=>{if(GAME()&&roundOn&&!finished&&myN===1&&goal&&goal.list&&goal.ai===0&&!goal.k&&ring.length>(goal.n||1))newGoal(0)},300);ring=ringOrder(st);setPanels(ring.length);const n=ring.length,i=ring.findIndex(o=>o.id===me.id);if(i<0){if(locked)markOutside();return}if(outside){outside=false;say('')}myN=i+1;if(myMat==null)setMat(matFree(myN-1));else send('mat',{id:me.id,k:myMat}); /* phones now keep every panel (for saving the whole painting) but still only show their own */nb=n>1?ring[(i+1)%n]:null;const prev=n>1?ring[(i-1+n)%n]:null;
+ sendGround();
+ $('here').textContent=`${n} phone${n===1?'':'s'} in the row`;
+ $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
+ $('num').innerHTML=`${myN}<small>${me.name?esc(me.name)+' · ':''}of ${n+(locked?0:stillOnboarding())}</small>`;
+ updateButtons();
+ if(!roundOn)sayInfo(n>1?'Sit in a circle.':'Waiting for other phones to join…')}
+// a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
+$('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
+$('start').onclick=async()=>{SND.unlock();autoStart();
+ // fullscreen on phones that allow it (Android Chrome); iPhone Safari can't, so there the page asks to be added to the Home Screen
+ if(!isScreen){try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen); /* never from inside a frame (the full-interface simulation) */if(rf)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
+myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
+ try{const asks=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)asks.push(DeviceMotionEvent.requestPermission());
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)asks.push(DeviceOrientationEvent.requestPermission());
+  const rs=await Promise.all(asks.map(a=>a.catch(()=>'denied')));if(rs.some(r=>r!=='granted'))$('err').textContent='Motion access was declined. Reload and allow it.'}catch(e){}
+ addEventListener('devicemotion',onMotion);if($('clean').checked){document.body.classList.add('clean');$('take').textContent='Start the painting'}$('sheet').style.display='none';updateButtons();
+ joinArgs=[$('room').value,{pts:onOp,stamp:onOp,turn:onTurn,mat:p=>{mats[p.id]=p.k;const o=ring.find(q=>q.id===p.id);if(p.id!==me.id&&p.k===myMat&&o&&o.n<myN)setMat(matFree(myMat+1))},
+  rule:p=>{if(p.for===me.id&&holding){rule={...cleanRule(p),...matOf(myMat)};showRule();haptic(15)}},
+  ack:p=>{if(passing&&p.n===passing.p.n)passing=null},
+  swap:p=>{swapId(p.from,p.to);onRing(lastSt)},
+  carry:p=>{carry={...p,until:performance.now()+p.left};if(!roundOn&&!outside&&!finished&&performance.now()-(window.__askT||0)>3000){window.__askT=performance.now();send('hi',{id:me.id,w:!!myN})}}, // a game is running and I am not in it (I missed its start): ask where things stand
+  cfg:p=>{if(!roundOn||!holding)window.__applyCfg&&window.__applyCfg(p)},
+  fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},dot:onDot,
+  exit:p=>{if(roundOn&&!outside&&window.__home)window.__home()},
+  hi:p=>{if(holding&&roundOn&&p.w&&locked&&p.id&&!locked.includes(p.id)&&performance.now()-(window.__g0||0)<90000){locked.push(p.id);onRing(lastSt)} /* it was in the waiting room and the start missed it: let it in */
+   if(holding&&roundOn)setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN}),300);if(roundOn)setTimeout(sendPanel,500+Math.random()*900)}, // someone (re)joined: catch them up
+  sync:p=>{if(p.players){lockRing(p.players);onRing(lastSt)}if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();if(p.n!=null)turnSeen=Math.max(turnSeen,p.n);if(!roundOn&&!finished){roundOn=true;holder=p.holder;if(p.mode)setMode(p.mode);if(p.goal)goal=p.goal;updateButtons();return}
+   if(p.holder===me.id)return;if(holding&&p.n!=null&&(p.n>turnN||(p.n===turnN&&p.holder<me.id))){holding=false;passing=null;sid=null;SND.setActive(false);SND.brush(0)}
+   if(!holding){holder=p.holder;if(p.goal&&!goal)goal=p.goal;updateButtons()}},goal:onGoal,cheer:p=>celebrate(p,true),goalDone:p=>{score=p.k;goal=null;haptic(30)},
+  done:()=>{holding=false;if(GAME())onEnd({title:'',line:''},true);else say('The brush crossed every phone. Claude is naming the painting…')},end:p=>onEnd(p),offer:p=>{if(p.to===me.id){incoming={from:p.from,dir:p.dir,n:p.n,t:performance.now()};haptic([20,60,20]);if(!clean())say(`Lean toward #${p.n} to catch the brush.`)}},
+  catch:p=>{if(p.to===me.id&&offering){const d=offering.dir;cross(d,true)}},offerEnd:()=>{incoming=null},
+  clear:()=>{dotNext=0;finished=false;document.body.classList.remove('ended');clearPaint();useCamera();updateButtons()},ground:p=>setGround(p.t,p.g)},onRing];joinSess(true);
+ useCamera();
+ if(navigator.wakeLock)try{await navigator.wakeLock.request('screen')}catch(e){}};
+requestAnimationFrame(step);
+})();
+</script>
+<script>document.write('<script src="onboard.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script>
+</body>
+</html>
