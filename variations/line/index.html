@@ -832,7 +832,7 @@ const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
 function pendingFor(t){return goal.list.some((b,k)=>k>=goal.ai&&b.t===t&&!b.saved)}
 function addOutline(t){const n=ring.length||1,pend=goal.list.length-goal.ai;if((goal.k||0)+pend>=goal.total)return;const last=goal.list[goal.list.length-1];
- let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==(last&&last.shape));if(!opts.length)opts=SHAPES;const b={t,shape:opts[Math.random()*opts.length|0],x:0,y:0,r:50};
+ let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==(last&&last.shape));if(!opts.length)opts=SHAPES;{const fresh=opts.filter(sh=>!goal.list.some(o=>o.shape===sh));if(fresh.length)opts=fresh}const b={t,shape:opts[Math.random()*opts.length|0],x:0,y:0,r:50};
  for(let k=0;k<40;k++){b.x=Math.round(TW*(.28+Math.random()*.44));b.y=Math.round(TH*(.26+Math.random()*.48));if(goal.list.every((o,i)=>i<goal.ai||o.t!==t||Math.hypot(o.x-b.x,o.y-b.y)>=b.r*4))break}
  goal.list.push(b)}
 // whoever holds the line keeps the outlines honest: every phone in the circle (also one that joined late) has one to ask for
@@ -884,8 +884,8 @@ const goalName=sh=>sh==='dots'?'constellation':sh;
 // so the shape has to be brought there from someone else's phone before it runs out
 // every phone gets at least one outline in each chain (at least three in all), so nobody is ever waiting with nothing to ask for
 function newGoal(k){if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math.max(3,n),phones=[...Array(n).keys()].sort(()=>Math.random()-.5);
- while(phones.length<cnt)phones.push(Math.random()*n|0);let last=null;
- const list=phones.map(t=>{let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==last);if(!opts.length)opts=SHAPES.filter(sh=>sh!==last);const shape=opts[Math.random()*opts.length|0];last=shape;
+ while(phones.length<cnt)phones.push(Math.random()*n|0);let last=null;const used=new Set(); // every kind of shape turns up in a game: the ones not seen yet go first
+ const list=phones.map(t=>{let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==last);if(!opts.length)opts=SHAPES.filter(sh=>sh!==last);{const fresh=opts.filter(sh=>!used.has(sh));if(fresh.length)opts=fresh}const shape=opts[Math.random()*opts.length|0];last=shape;used.add(shape);
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
  list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
  const g={list,ai:0,k:0,n,total:CHAINS*Math.max(3,n)};send('goal',g);onGoal(g)}
