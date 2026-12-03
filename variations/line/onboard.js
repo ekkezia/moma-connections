@@ -96,6 +96,8 @@ function indicator(s,t){const n=4,cur=Math.max(1,step),cx=W/2,y=(parseFloat(getC
  for(let i=1;i<=n;i++){const x=cx+(i-2.5)*gap,r=(i===cur?8:5.5)*s;g.beginPath();g.arc(x+jit(410+i,.5),y+jit(420+i,.5),r,0,7);g.fillStyle=i<cur?INK:'#f1e8d6';g.fill();g.lineWidth=2*s;g.strokeStyle=INK;g.stroke();
   if(i===cur&&step>0){g.beginPath();g.arc(x,y,r+4*s+Math.sin(t*4)*1.5*s,0,7);g.lineWidth=1.4*s;g.strokeStyle=PAL[0];g.stroke()}}}
 function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now()-stepT)/1000,a=Math.min(1,since*3);g.save();g.globalAlpha=a;
+ // a soft paper card under each lesson, so the practice line underneath doesn't cross the words
+ if(step>0){const card=(x,y,w,h)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,22*s):g.rect(x,y,w,h);g.fill()};g.save();g.globalAlpha=.9*a;g.fillStyle='#ece3cf';card(cx-175*s,gy-112*s,350*s,222*s);if(step===4)card(cx-190*s,H-262*s,380*s,104*s);g.restore()}
  if(step===0){// overview: ONE line goes round the row of phones, phone to phone, and leaves shapes on the way
   const NP=Math.max(1,LN),ME=LME,T=16,tt=(Date.now()/1000)%T,top=130*s,bot=H-310*s,SPD=.3,KC={circle:'#d0281c',triangle:'#1d4aa6',eye:'#f3c21f'};
   const gx=q=>(q*SPD)%NP,gy=q=>.5+.4*(N(q*.55)-.5)*1.8;
@@ -125,7 +127,7 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   if(u<.85){g.strokeStyle=u>.6?PAL[0]:INK;g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+(1-u/.85)*Math.PI*2);g.stroke()}
   txt('It keeps a shape a few seconds, then takes yours',cx,gy+76*s,19*s,{seed:33})}
  else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
-  txt('Later: roll the brush off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});
+  txt('Later: roll the line off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});
   const y=H-210*s,p2=(t%1.6)/1.6,sh=p2<.45?Math.sin(p2*50)*6*s:0;phone(cx-128*s+sh,y,s*.85,p2<.45?Math.sin(p2*50)*.2:0,90);if(p2<.45)marks(cx-128*s+sh,y,s*.85,94);txt('Shake to begin',cx+22*s,y,34*s,{seed:72})}
  g.restore()}
 let raf=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -134,7 +136,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
   g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%3],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
- if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.globalAlpha=.45;g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText(`sit between ${(LME-1+LN)%LN+1} and ${(LME+1)%LN+1}`,W/2,H-34*s);g.restore()}
+ if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
  if(step>0)indicator(s,t);guide(s,t)}
 size();announce();addEventListener('resize',size);frame();
 })();

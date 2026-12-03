@@ -908,7 +908,7 @@ function onRing(st){{const nn=Object.keys(st).length;if(holding&&roundOn&&nn>(on
  $('who').innerHTML=`you are <b>#${myN}</b> · panel ${myN} of ${n}`;
  $('num').innerHTML=`${myN}<small>of ${n}</small>`;
  updateButtons();
- if(!roundOn)sayInfo(n>1?`Sit in a circle, between ${(myN-2+n)%n+1} and ${myN%n+1}.`:'Waiting for other phones to join…')}
+ if(!roundOn)sayInfo(n>1?'Sit in a circle.':'Waiting for other phones to join…')}
 // a home-screen app has no reload button: this fetches the page again under a fresh address, so it can't come from the cache
 $('reload').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
 $('start').onclick=async()=>{SND.unlock();autoStart();
