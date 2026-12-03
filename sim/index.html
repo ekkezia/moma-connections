@@ -272,7 +272,7 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound 
 // in the game the leader's drums keep going alone, faster as the line moves faster. Sound off mutes it.
 $('snd').addEventListener('click',()=>{try{if(window.SND){if(sound){SND.unlock();window.__setMute&&window.__setMute(false)}else window.__setMute&&window.__setMute(true)}}catch(e){}});
 function bandSync(){const b=document.body;if(!window.SND||!SND.band)return;const paused=state==='pause',want=journey&&!started?jArrived():N;b.classList.toggle('playing',started&&!ended&&!paused);b.classList.toggle('ended',!!ended);b.classList.toggle('paused',paused||(!started&&want===0)); /* paused: silent; ended: the whole band plays the song's ending (sound.js) */
- if(!started&&want&&bandSync.n!==want){bandSync.n=want;SND.band.preview(want)}if(started&&!ended&&bandSync.n){bandSync.n=0;SND.band.preview(0)}if(ended&&bandSync.n!==N){bandSync.n=N;SND.band.preview(N)}}
+ if(!started&&want&&bandSync.n!==want){bandSync.n=want;SND.band.preview(want)}if(started&&bandSync.n!==N){bandSync.n=N;SND.band.preview(N)} /* in the game and at the end, every simulated phone plays its part */}
 $('again').onclick=newGame;
 const orn=()=>sound&&window.__passMode==='change'&&window.SND&&SND.band&&SND.band.ornament; // in this mode a stamp is a small ornament on the stamper's instrument (sound.js)
 window.__passMode=$('passm').value;

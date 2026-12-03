@@ -282,7 +282,7 @@ const SND_OLD2=Object.assign(SND_OLD,{setChord(k){if(k!=null)SND_OLD.setTurn(k)}
 // Also here: the tutorial's step chords (SND.step) and the sound of a shake in the circle (SND.lobbyShake).
 // ======================================================================================================
 const BAND=(()=>{
- const BPM=112,SW=.64,DRUMS=.5,ROOM=.34,ECHOW=.26; // ROOM: how much hall; ECHOW: how loud the echo (drums stay dry)
+ const BPM=112,SW=.64,DRUMS=.5,GAMEV=.5,STAGEV=[.3,.55,.8],ROOM=.34,ECHOW=.26; // ROOM: how much hall; ECHOW: how loud the echo (drums stay dry)
  let ECHOD=null;
  const TRY=!qs.has('old'); // the current sound (song changes, chord per move, hall and echo, chimes, random band). ?old brings back the earlier one // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
 let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
@@ -291,13 +291,14 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const INST={acoustic_bass:[1,3],acoustic_grand_piano:[3,6],tenor_sax:[2,5],electric_guitar_jazz:[2,5],vibraphone:[4,7],marimba:[3,6]},NAMES=['C','Eb','Gb','A'];
  const KIT=['ride-pp','ride2-pp','ride-mp','chick-1','chick-2','kick-1','snare-1','snare-2'];
  let clock0=null,ckW=0,ckB=0; // the song clock: when the game's first bar starts (wall seconds), and a cursor for walking it
- const INTIME=()=>window.__inTime||qs.has('intime'); // being tried: harmony and rhythm follow the song's clock (on in /sim)
+ const INTIME=()=>TRY&&!qs.has('nointime'); // the song follows the clock: everyone shares one tempo and one place in the song (?nointime: one chord per move instead)
  const bpmAt=dt=>BPM+36*(1-Math.exp(-Math.max(0,dt)/150)); // the tempo builds over the game: 112 → about 140 in four minutes
  function clockStart(){if(clock0==null){const bar=4*60/BPM;clock0=Math.ceil((Date.now()/1000+.05)/bar)*bar;ckW=clock0;ckB=0}return clock0}
  function beatAt(w){clockStart();if(w<ckW){ckW=clock0;ckB=0}while(true){const L=60/bpmAt(ckW-clock0);if(ckW+L>w)return{b:ckB,t0:ckW,len:L};ckW+=L;ckB++}} // the beat that wall time w falls in
  function nextEighth(w){const B=beatAt(w);for(const f of [0,SW,1]){const tw=B.t0+f*B.len;if(tw>=w+.015)return{w:tw,beat:B.b+f,len:B.len}}return{w:B.t0+B.len,beat:B.b+1,len:B.len}} // a stamp or pass lands on the next swung eighth
  let endStart=null,endNext=0;const ENDBPM=126; // the ending's tempo (the same on every phone)
- let gW=0,heat=0,energy=0,curBpm=BPM,gameT=0,gk=0,gameStart=0,lastTick=0,lastCh=null;
+ let stage=0,gW=0,heat=0, // stage: 0 the cover, 1 the tutorial, 2 the circle
+ energy=0,curBpm=BPM,gameT=0,gk=0,gameStart=0,lastTick=0,lastCh=null;
  let A=null,OUT=null,FX=null,DRY=null,FXDRY=null,bus=null,BUF={},DR={},timer=null,next=-1,on=false,lastShake=0,preview=+(qs.get('band')||0); // ?band=5 (or SND.band.preview(5)): this one phone plays the first five parts, to hear the whole band
  const rnd=(a,b)=>a+Math.random()*(b-a),chord=k=>CH[((k%4)+4)%4];
  // ---- the band's own little mixer: quiet, a touch of room ----
@@ -394,13 +395,16 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
        else{const [inst,lo,hi,vol,lp]=REG[role]||REG.piano;L.v.map(m=>fold(m,lo,hi)).forEach((m,i)=>note(inst,m,t+i*(role==='sax'?EB*.25:.015),vol*.6,{dur:EB*6,rel:1.2,lp}))}}finally{bus=null}}})
      BEAT=60/BPM}endNext++}return}
   if(!ended)endStart=null;
-  if(game&&INTIME()){clockStart();if(on&&!ended&&!window.__muted&&lead&&!qs.has('nodrums')){ // the drummer keeps the song's time
-   OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(DRUMS,A.currentTime,.3);next=-1;const nowW=Date.now()/1000;
+  if(game&&INTIME()){clockStart();const nowW=Date.now()/1000;
+   if(!on||window.__muted){OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(0,A.currentTime,.3);next=-1;return}
+   // THE GAME: every phone keeps playing its own part, softly (the piano comps, the bass walks, the leader keeps time on the drums…),
+   // all on the song's clock; what people do (stamps, passes) is the melody and the accents on top.
+   OUT.gain.setTargetAtTime(GAMEV,A.currentTime,.4);DRY.gain.setTargetAtTime(qs.has('nodrums')?0:DRUMS,A.currentTime,.4);next=-1;
    if(!gameT){const B=beatAt(nowW);gameT=1;gk=B.b+1;gW=B.t0+B.len}
+   const roles=preview?[...Array(preview).keys()]:[S.i];
    while(gW<nowW+.3){const L=60/bpmAt(gW-clock0),t=A.currentTime+(gW-nowW);curBpm=60/L;heat=Math.max(0,Math.min(1,(curBpm-BPM)/40));BEAT=L;
-    if(t>A.currentTime){const pos=gk%4,bar=Math.floor(gk/4);try{PART.drums(gk,t,hchord(bar),hchord(bar+1),pos,bar,1)}catch(e){}}gW+=L;gk++}
+    if(t>A.currentTime){const pos=gk%4,bar=Math.floor(gk/4);roles.forEach(ri=>{const role=roleOf(ri);try{PART[role](gk,t,hchord(bar),hchord(bar+1),pos,bar,(ri>=ROLES.length?.65:1)*(role==='drums'?1:.8))}catch(e){}})}gW+=L;gk++}
    if(ECHOD)ECHOD.delayTime.setTargetAtTime(.75*60/curBpm,A.currentTime,.5);BEAT=60/BPM;return}
-   if(!lead||window.__muted){OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(0,A.currentTime,.3);next=-1;return}}
   if(!game&&!ended)clock0=null;
   if(game&&on&&!ended&&!window.__muted&&lead&&!qs.has('nodrums')){ // the game: the leader is the drummer and keeps playing, alone
    OUT.gain.setTargetAtTime(0,A.currentTime,.3);DRY.gain.setTargetAtTime(DRUMS,A.currentTime,.3);next=-1;const now=A.currentTime,dt=lastTick?Math.min(.5,now-lastTick):0;lastTick=now;
@@ -410,11 +414,12 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    while(gameT<now+.3){BEAT=60/curBpm;const pos=gk%4,bar=Math.floor(gk/4);try{PART.drums(gk,gameT,chord(bar),chord(bar+1),pos,bar,1)}catch(e){}gameT+=BEAT;gk++}
    BEAT=60/BPM;return}
   gameT=0;lastTick=0;heat=0;
-  const want=on&&!game&&!ended&&!window.__muted;OUT.gain.setTargetAtTime(want?1:0,A.currentTime,want?.6:.25);DRY.gain.setTargetAtTime(want?DRUMS:0,A.currentTime,want?.6:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2,A.currentTime,.05);if(!want){next=-1;return}
+  const want=on&&!game&&!ended&&!window.__muted,stg=preview?2:!document.getElementById('ob')&&document.body&&!document.body.classList.contains('ob')?Math.max(stage,2):stage,lv=STAGEV[stg];OUT.gain.setTargetAtTime(want?lv:0,A.currentTime,want?.8:.25);DRY.gain.setTargetAtTime(want?DRUMS*lv:0,A.currentTime,want?.8:.25);FXDRY.gain.setTargetAtTime(window.__muted?0:DRUMS*1.2,A.currentTime,.05);if(!want){next=-1;return}
   const nowW=Date.now()/1000,k0=Math.floor(nowW/BEAT);if(next<k0)next=k0+1;
   while(next*BEAT<nowW+.3){const t=A.currentTime+(next*BEAT-nowW);if(t>A.currentTime){const bar=Math.floor(next/4),pos=next%4,c=hchord(bar),nx=hchord(bar+1),S=seat();if(preview){for(let r=0;r<preview;r++)try{PART[roleOf(r)](next,t,c,nx,pos,bar,r>=ROLES.length?.65:1)}catch(e){}}else try{PART[S.role](next,t,c,nx,pos,bar,S.soft)}catch(e){}}next++}}
  function bump(x){energy=Math.min(3,energy+x)}
- function start(){if(qs.has('screen')||qs.has('noband'))return;if(!ctx())return;if(A.state==='suspended')A.resume();on=true;if(!timer)timer=setInterval(tick,60)}
+ function start(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: play even when the silent switch is on
+  if(qs.has('screen')||qs.has('noband'))return;if(!ctx())return;if(A.state==='suspended')A.resume();on=true;if(!timer)timer=setInterval(tick,60)}
  // ---- the tutorial: a quick jazz turnaround (I–VI–ii–V–I) for every step; going on, the key rises (C, D, E, then F, the band's key);
  //      going back, the same turnaround falls, from high to low ----
  const KEYS=[60,62,64,65],Q={maj:[4,7,11,14],dom:[4,7,10,14],min:[3,7,10,14]};
@@ -428,11 +433,11 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.002);g.gain.exponentialRampToValueAtTime(.0002,t+dec);o.connect(g);g.connect(p||D);o.start(t);o.stop(t+dec+.05)});
   const nb=A.createBuffer(1,A.sampleRate*.02|0,A.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length); // the beater's tick
   const ns=A.createBufferSource(),hp=A.createBiquadFilter(),ng=A.createGain();ns.buffer=nb;hp.type='highpass';hp.frequency.value=6000;ng.gain.value=vol*.35;ns.connect(hp);hp.connect(ng);ng.connect(p||D);ns.start(t)}
- function stepIn(n,prev){if(A.state==='suspended')A.resume();if(n===prev||prev<1||n<1)return;
+ function stepIn(n,prev){if(A.state==='suspended')A.resume();stage=n>=5?2:n>=1?1:0;if(n===prev||prev<1||n<1)return;
   if(qs.get('steps')==='turnaround')return turnaround(n,prev);
   const fwd=n>prev,bar=Math.floor(Date.now()/1000/BEAT/4),c=hchord(bar),tones=[...c.v,...c.v.map(m=>m+12)].sort((a,b)=>a-b),t=A.currentTime+.02;
   const k=Math.max(0,Math.min(tones.length-2,(fwd?prev:n)-1+1)),pair=fwd?[tones[k],tones[k+1]]:[tones[k+1],tones[k]]; // step 1→2 starts on the chord's 2nd note, 2→3 on the 3rd…
-  pair.forEach((m,i)=>ting(m+12>96?m:m+12,t+i*.13,i?.16:.12))}
+  pair.forEach((m,i)=>ting(m+12>96?m:m+12,t+i*.13,i?.06:.045))}
  function turnaround(n,prev){const fwd=n>prev,R=KEYS[Math.min(3,(fwd?prev:n)-1)],t=A.currentTime+.02;
   let seq=[[0,'maj'],[9,'dom'],[2,'min'],[7,'dom'],[12,'maj']];if(!fwd)seq=[[7,'dom'],[2,'min'],[9,'dom'],[0,'maj']];
   seq.forEach(([deg,q],i)=>{const last=i===seq.length-1,tt=t+i*.15+(last?.08:0),floor=fwd?R-2+i*3:R+10-i*3,vo=voicing(R+deg,q,floor);
@@ -489,6 +494,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const fold=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
  // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
+ const feel=(t,p)=>{if(!window.__haptic||window.__sim)return;setTimeout(()=>{try{window.__haptic(p)}catch(e){}},Math.max(0,(t-A.currentTime)*1000))};
  function duet(kind,si,ci){if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
  // Three ways to sound a pass (window.__passMode or ?pass=…, while we choose):
  //  'duet'   – question and answer: the passer's instrument asks, the receiver's answers (the first version)
@@ -542,14 +548,14 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   else if(shape==='triangle')fig=[[tones[0],q*.7],[tones[1],q*.7],[tones[2],q*.7],[tones[3],q*2.5]];
   else if(shape==='eye')fig=[[tone+1,q*.9],[tone,q*2.6]];
   else fig=[[tones[3]+12>hi+12?tones[3]:tones[3]+12,q],[tones[1]+12>hi+12?tones[1]:tones[1]+12,q*2]];
-  let tt=t;fig.forEach(([m,d],i)=>{note(inst,m,tt,v*(i===fig.length-1?1:.75),{...o,dur:d*.95});tt+=d});
+  let tt=t;fig.forEach(([m,d],i)=>{note(inst,m,tt,v*(i===fig.length-1?1:.75),{...o,dur:d*.95});feel(tt,12);tt+=d});
   const full=big||TRY; // with the progression, every stamp lands on its chord (with the root in the bass), so you can hear the harmony move
   if(full&&role!=='sax'&&role!=='bass')tones.forEach((m,i)=>note(inst,m,tt+i*.01,v*(big?.9:.7),{dur:bl*(big?1.2:.8),rel:.4,lp}));
   if(full&&(role==='sax'||role==='bass'))note(inst,tones[0],tt,v,{dur:bl*.8,rel:.3,lp});
   if(TRY)note('acoustic_bass',fold(c.root,36,52),tt,.26*DUET,{dur:bl*1.2,rel:.35,lp:1300})}
  function duetIn(kind,si,cix){const IT=INTIME()&&clock0!=null,Q=IT?nextEighth(Date.now()/1000):null,role=voiceOf(si!=null?roleOf(si):seat().role),bl=IT?Q.len:gameT?60/curBpm:BEAT,t=A.currentTime+(kind==='answer'?bl*.5:.02);
   const ci=IT?Math.floor(Q.beat/4):cix!=null?cix:TRY?(kind==='answer'?hk-1:hk):(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():Math.floor(Date.now()/1000/bl/4),c=hchord(ci),mode=passMode(); // with the progression: the passer and the receiver play the same chord, then it moves on
-  if(mode==='change')return passChange(kind,role,ci,bl,IT?A.currentTime+(Q.w-Date.now()/1000):kind==='answer'?A.currentTime+bl*.5:A.currentTime+.02);
+  if(mode==='change'){const tt=IT?A.currentTime+(Q.w-Date.now()/1000):kind==='answer'?A.currentTime+bl*.5:A.currentTime+.02;feel(tt,kind==='answer'?[30,60,30]:25);return passChange(kind,role,ci,bl,tt)}
   if(mode==='chords')return passChords(kind,role,c,bl,kind==='answer'?A.currentTime+bl*.4:A.currentTime+.02);
   if(mode==='unison')return passUnison(kind,role,kind==='call'?ci+1:ci,bl,A.currentTime+.02); // the passer plays over the chord the line is moving to, so both phones play the same notes
   const at=i=>t+(Math.floor(i/2)+(i%2?SW:0))*bl; // swung eighths
@@ -581,4 +587,32 @@ wrap('setChord',k=>{if(k!=null&&k!==lastChord){if(lastChord!=null)BAND.bump(.5);
 wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
 const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:BAND.step,lobbyShake:BAND.lobbyShake,band:BAND});
 window.SND=SND; // handy for trying sounds from the console
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{try{SND.unlock()}catch(e){}},{capture:true,once:true,passive:true}));
+// ---------- the welcome gate (phones only) ----------
+// A small card over the cover, before anything else: it takes the first touch, so that touch starts the sound and asks for the motion
+// sensors (iPhone needs a tap for both) without moving the cover on to the tutorial. Sound is on by default; the switch turns it off.
+// Not on the big screen, inside /ui or /sim, or with ?nogate.
+(()=>{const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+ if(qs.has('screen')||qs.has('nogate')||qs.has('embed')||window.__trySound||inFrame)return;
+ function show(){if(document.getElementById('sgate'))return;let soundOn=true;
+  const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(247,241,228,.96);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .45s}
+#sgate.out{opacity:0;pointer-events:none}#sgate .c{display:flex;flex-direction:column;align-items:center;gap:22px;padding:28px;max-width:340px;text-align:center}
+#sgate img{width:min(78vw,300px);height:auto}#sgate p{margin:0;font-size:17px;line-height:1.35;opacity:.75}
+#sgate .row{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none}
+#sgate .sw{width:58px;height:34px;border-radius:20px;border:2.5px solid #141210;position:relative;transition:background .2s}#sgate .sw i{position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#141210;transition:transform .2s}
+#sgate .on .sw{background:#f3c21f}#sgate .on .sw i{transform:translateX(24px)}
+#sgate button{font:inherit;font-size:22px;font-weight:800;padding:14px 44px;border-radius:40px;border:2.5px solid #141210;background:#141210;color:#f7f1e4;cursor:pointer}`;
+  document.head.appendChild(st);
+  const g=document.createElement('div');g.id='sgate';g.setAttribute('role','dialog');g.setAttribute('aria-label','Before you start');
+  g.innerHTML=`<div class="c"><img src="title.png" alt="Take the Line"><div class="row on" role="switch" aria-checked="true" tabindex="0"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#141210"/><path d="M21 10q4 5 0 10M24 7q7 8 0 16" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/></svg><span>Sound</span><span class="sw"><i></i></span></div><p>You play by tilting and shaking your phone, so it will ask to use its motion.</p><button type="button">Start</button></div>`;
+  const row=g.querySelector('.row'),flip=e=>{e.stopPropagation();soundOn=!soundOn;row.classList.toggle('on',soundOn);row.setAttribute('aria-checked',soundOn);try{window.__setMute&&window.__setMute(!soundOn)}catch(_){}};
+  row.addEventListener('click',flip);row.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip(e)}});
+  ['pointerdown','pointerup','touchstart','touchend','click'].forEach(ev=>g.addEventListener(ev,e=>e.stopPropagation())); // the cover underneath never sees these touches
+  g.querySelector('button').addEventListener('click',async e=>{e.stopPropagation();
+   try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());Promise.all(a.map(p=>p.catch(()=>0)))}catch(_){}
+   try{window.__setMute&&window.__setMute(!soundOn)}catch(_){}try{SND.unlock()}catch(_){}try{window.__haptic&&window.__haptic(20)}catch(_){}
+   g.classList.add('out');setTimeout(()=>g.remove(),500)});
+  document.body.appendChild(g)}
+ if(document.body)show();else addEventListener('DOMContentLoaded',show)})();
+ // the first touch anywhere starts the music (browsers allow no sound before it)
 })();
