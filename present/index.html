@@ -247,18 +247,17 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 15 appendix: the meta simulation -->
-<section class="slide" data-skip data-sim data-title="Appendix: rehearsal" data-notes="Use the steps to walk through the talk. Adjust camera height and lens until all six are inside the frame.">
- <div class="row" style="align-items:flex-end;gap:2vw"><div><div class="kick">Appendix</div><h3 style="font-size:clamp(24px,2.6vw,40px)">A rehearsal of this presentation</h3></div><p class="mute" style="font-size:16px;max-width:60ch">Drag to look around, scroll to zoom. The inset is what the overhead camera sees, streamed to the laptop.</p></div>
+<section class="slide" data-skip data-sim data-title="Appendix: rehearsal" data-notes="Use the steps to walk through the talk. Adjust the pole height until the phones read well in the 360 footage.">
+ <div class="row" style="align-items:flex-end;gap:2vw"><div><div class="kick">Appendix</div><h3 style="font-size:clamp(24px,2.6vw,40px)">A rehearsal of this presentation</h3></div><p class="mute" style="font-size:16px;max-width:60ch">Drag to look around, scroll to zoom. The inset is the footage of the 360 camera on its pole in the middle of the circle, streamed to the laptop.</p></div>
  <div id="simWrap"><canvas id="sim"></canvas>
   <div id="simUI">
-   <div class="steps" role="group" aria-label="Steps"><button data-ph="0">1 Talk</button><button data-ph="1">2 Invite</button><button data-ph="2">3 Line up</button><button data-ph="3">4 Draw</button></div>
-   <label>People in the row <input type="range" id="sN" min="2" max="8" step="1" value="6"><b id="sNv">6</b></label>
-   <label>Space between people <input type="range" id="sSp" min="0.3" max="1.2" step="0.05" value="0.65"><b id="sSpv">0.65 m</b></label>
-   <label>Camera height <input type="range" id="sH" min="1.4" max="3.2" step="0.05" value="1.7"><b id="sHv">1.70 m</b></label>
-   <label>Lens <select id="sL"><option value="62">Laptop webcam (~62°)</option><option value="70" selected>Webcam C920 / iPhone 1× (~70°)</option><option value="108">iPhone ultra-wide 0.5× (~108°)</option></select></label>
+   <div class="steps" role="group" aria-label="Steps"><button data-ph="0">1 Talk</button><button data-ph="1">2 Invite</button><button data-ph="2">3 Circle</button><button data-ph="3">4 Play</button></div>
+   <label>People in the circle <input type="range" id="sN" min="2" max="8" step="1" value="6"><b id="sNv">6</b></label>
+   <label>Space between people <input type="range" id="sSp" min="0.4" max="1.4" step="0.05" value="0.9"><b id="sSpv">0.90 m</b></label>
+   <label>Camera height <input type="range" id="sH" min="1.2" max="3.2" step="0.05" value="2.2"><b id="sHv">2.20 m</b></label>
    <div id="verdict"></div>
   </div>
-  <div id="camLbl">overhead camera → laptop</div>
+  <div id="camLbl">360 camera → laptop</div>
  </div>
 </section>
 
@@ -424,10 +423,10 @@ let backup=null;fetch('media/backup.json').then(r=>r.ok?r.json():null).then(j=>{
 $('ctl').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setTimeout(()=>e.target.blur(),50)});
 const sizes=['small','','large'],camH=['30vh','40vh','52vh'],camS=[.72,.86,1];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si]);$('stage').style.setProperty('--camH',camH[si]);$('stage').style.setProperty('--cs',camS[si])};
 // demo layouts and camera shapes (L and C keys); remembered on this laptop, or set with ?layout=stack|pip|split&cam=wide|square|tall
-const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['wide',1.7778],['square',1],['tall',.5625]];let li=2,shi=1;
+const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['wide',1.7778],['square',1],['tall',.5625],['360',2]];let li=2,shi=1;
 try{const a=localStorage.getItem('present-lay2'),b=localStorage.getItem('present-shape2');if(a!==null)li=+a;if(b!==null)shi=+b}catch(e){}
 {const q=new URLSearchParams(location.search),a=LAYS.findIndex(l=>l[0]===q.get('layout')),b=SHAPES.findIndex(x=>x[0]===q.get('cam'));if(a>=0)li=a;if(b>=0)shi=b}
-function applyLay(){const st=$('stage');LAYS.forEach(l=>st.classList.remove('lay-'+l[0]));li%=3;shi%=3;st.classList.add('lay-'+LAYS[li][0]);st.style.setProperty('--ar',SHAPES[shi][1]);
+function applyLay(){const st=$('stage');LAYS.forEach(l=>st.classList.remove('lay-'+l[0]));li%=3;shi%=SHAPES.length;st.classList.add('lay-'+LAYS[li][0]);st.style.setProperty('--ar',SHAPES[shi][1]);
  $('cLay').textContent='Layout: '+LAYS[li][1];$('cShape').textContent='Camera: '+SHAPES[shi][0];try{localStorage.setItem('present-lay2',li);localStorage.setItem('present-shape2',shi)}catch(e){}}
 $('joinMin').onclick=e=>{e.stopPropagation();$('join').classList.toggle('min')};
 $('cLay').onclick=()=>{li++;applyLay()};$('cShape').onclick=()=>{shi++;applyLay()};applyLay();
@@ -550,56 +549,68 @@ const seated=aud.map(a=>{const p=person([0x40556b,0x6b5440,0x4a6b40,0x5a4a6b][Ma
 const lect=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.5),M(0x2a2a2a));lect.position.set(-4.5,1.15,-2.2);scene.add(lect);
 const laptop=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.28),M(0x9a9a9a,{metalness:.5}));laptop.position.set(-4.5,1.72,-2.2);scene.add(laptop);
 const kez=person(0x141210),sof=person(0xd6332a);[kez,sof].forEach(p=>{p.position.y=.6;scene.add(p)});
-// the high table with a magic arm and the overhead camera
-const table=new THREE.Group();const top=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.04,24),M(0x8b6b4b));top.position.y=1.05;const leg=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,1.05,12),M(0x333333));leg.position.y=.52;table.add(top,leg);scene.add(table);
-const arm=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,8),M(0x222222,{metalness:.6})),boom=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),M(0x222222,{metalness:.6}));boom.rotation.x=Math.PI/2;scene.add(arm,boom);
-const camBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.08,.08),M(0x111111));scene.add(camBody);
-const ohCam=new THREE.PerspectiveCamera(40,16/9,.05,30);scene.add(ohCam);
-let helper=new THREE.CameraHelper(ohCam);scene.add(helper);
+// the 360 camera: a thin pole on a small tripod, standing tall in the middle of the circle
+const PM=M(0x222222,{metalness:.6});
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1,8),PM);pole.castShadow=true;scene.add(pole);
+const tripod=new THREE.Group();for(let k=0;k<3;k++){const g=new THREE.Group(),l=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.55,6),PM);l.position.set(.13,.24,0);l.rotation.z=.55;g.add(l);g.rotation.y=k*2.0944;tripod.add(g)}scene.add(tripod);
+const camBody=new THREE.Group();{const b=new THREE.Mesh(new THREE.BoxGeometry(.046,.13,.03),M(0x111111));const lens=new THREE.Mesh(new THREE.SphereGeometry(.019,14,10),M(0x3a3a3a,{metalness:.8,roughness:.2}));lens.position.set(0,.035,.017);const lens2=lens.clone();lens2.position.z=-.017;camBody.add(b,lens,lens2)}scene.add(camBody);
+// what it records: every direction at once (a cube of six views), unwrapped into one 2:1 panorama, the way the camera streams it
+const cubeRT=new THREE.WebGLCubeRenderTarget(512),cubeCam=new THREE.CubeCamera(.05,40,cubeRT);scene.add(cubeCam);
+const eqRT=new THREE.WebGLRenderTarget(1024,512),flat=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.PlaneGeometry(2,2);
+const eqScene=new THREE.Scene();eqScene.add(new THREE.Mesh(quad,new THREE.ShaderMaterial({uniforms:{env:{value:cubeRT.texture}},depthTest:false,depthWrite:false,
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:'uniform samplerCube env;varying vec2 v;void main(){float lon=(v.x-.5)*6.2831853,lat=(v.y-.5)*3.1415927;gl_FragColor=textureCube(env,vec3(sin(lon)*cos(lat),sin(lat),-cos(lon)*cos(lat)));}'})));
+const insetScene=new THREE.Scene();insetScene.add(new THREE.Mesh(quad,new THREE.MeshBasicMaterial({map:eqRT.texture,depthTest:false})));
 // the stream: a dashed line from the camera to the laptop
 const streamGeo=new THREE.BufferGeometry(),streamLine=new THREE.Line(streamGeo,new THREE.LineDashedMaterial({color:0xf2c230,dashSize:.15,gapSize:.1}));scene.add(streamLine);
-// the travelling brush (a glowing dot that passes along the row)
+// the travelling line (a glowing dot that passes around the circle)
 const brush=new THREE.Mesh(new THREE.SphereGeometry(.04,16,12),new THREE.MeshBasicMaterial({color:0xd6332a}));scene.add(brush);
 // state
-const S={phase:0,t:0,n:6,sp:.65,h:1.7,fov:70};let row=[];
+const S={phase:0,t:0,n:6,sp:.9,h:2.2};let row=[];
+const CX=0,CZ=-2.2; // the middle of the circle, on the stage
 function buildRow(){row.forEach(p=>{if(p!==kez&&p!==sof)scene.remove(p)});seated.forEach(q=>q.visible=true);row=[];const cols=[0x141210,0xd6332a,0x1f4fa8,0x2f8a4e,0xc7962a,0x6b4f8a,0x4a7a8a,0x8a4a4a];
  for(let i=0;i<S.n;i++){const p=i===0?kez:i===1?sof:person(cols[i%cols.length]);if(i>1)scene.add(p);row.push(p);if(i>1){const k=(i*7)%seated.length;p.userData.seatI=k;seated[k].visible=false;if(p.position.lengthSq()===0){const a=aud[k];p.position.set(a.x,a.y+.02,a.z-.05);p.rotation.y=0}}}}
 const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
-function rowX(i){return (i-(S.n-1)/2)*S.sp}
+const radius=()=>Math.max(.45,S.n*S.sp/(2*Math.PI)); // people this far apart, around the circle
+// player i stands at angle a, facing the middle; the first player stands nearest the audience
+function ringSpot(i){const a=i/S.n*Math.PI*2,r=radius();return{x:CX+Math.sin(a)*r,z:CZ+Math.cos(a)*r,ry:a}}
 const PHONE_Y=1.18+.6; // phones held at chest height, on the stage (stage top at .6)
-function layout(dt){S.t+=dt;const ph=S.phase,u=ease(S.t/2.2);
- row.forEach((p,i)=>{let tx,tz,ty=.6,ry=0;const home=i===0?[-4.9,-2.6]:i===1?[-3.9,-2.6]:null;
-  const line=[rowX(i),-1.4];
+function layout(dt){S.t+=dt;const ph=S.phase;
+ row.forEach((p,i)=>{let tx,tz,ty=.6,ry=0;const home=i===0?[-4.9,-2.6]:i===1?[-3.9,-2.6]:null,c=ringSpot(i);
   if(ph===0){if(home){[tx,tz]=home;ry=Math.PI}else{const a=aud[p.userData.seatI];tx=a.x;tz=a.z-.05;ty=a.y+.02;ry=0}}
-  else if(ph===1){if(home){[tx,tz]=home}else{const a=aud[p.userData.seatI],k=ease((S.t-.2*i)/2.4);tx=a.x+(line[0]-a.x)*k;tz=a.z+(line[1]+.9-a.z)*k;ty=(a.y+.02)+(.6-a.y-.02)*k;ry=Math.PI*k}}
-  else{[tx,tz]=line;ry=Math.PI}
-  if(ph===1&&home){tx=home[0];tz=home[1];ry=Math.PI}
-  p.position.x+=(tx-p.position.x)*Math.min(1,dt*3);p.position.z+=(tz-p.position.z)*Math.min(1,dt*3);p.position.y+=(ty-p.position.y)*Math.min(1,dt*3);p.rotation.y+=(ry-p.rotation.y)*Math.min(1,dt*3);
-  p.userData.phone.visible=p.userData.scr.visible=ph>=2||i<2&&ph>=1;
-  p.userData.phone.rotation.x=p.userData.scr.rotation.x=0;})
- // the brush walks along the row while drawing
- brush.visible=ph===3;if(ph===3){const per=1.4,k=(S.t/per)%S.n,i=Math.floor(k),f=k-i,a=row[i];if(a){const w=new THREE.Vector3();a.userData.phone.getWorldPosition(w);brush.position.set(w.x+(f-.5)*S.sp*.8,w.y+.03,w.z)}
-  row.forEach((p,j)=>p.userData.scr.material.color.set(j===Math.floor(k)?0xf2c230:0xe9dcc4))}
- else row.forEach(p=>p.userData.scr.material.color.set(0xe9dcc4))}
-function placeCam(){const cx=0,phz=-1.4+.28,tz=phz+.75;table.position.set(cx,.6,tz);const topY=.6+1.07;const camY=.6+S.h;
- arm.position.set(cx,(topY+camY)/2,tz);arm.scale.y=Math.max(.01,camY-topY);boom.position.set(cx,camY,(tz+phz)/2);boom.scale.y=Math.abs(tz-phz);
- camBody.position.set(cx,camY,phz);ohCam.position.set(cx,camY,phz);
- // look straight down at the phones, with the long side of the frame along the row
- ohCam.up.set(0,0,1);ohCam.lookAt(cx,PHONE_Y,phz);
- const hf=S.fov*Math.PI/180,vf=2*Math.atan(Math.tan(hf/2)/ohCam.aspect);ohCam.fov=vf*180/Math.PI;ohCam.updateProjectionMatrix();ohCam.far=camY-.4;ohCam.near=.05;ohCam.updateProjectionMatrix();
- scene.remove(helper);helper=new THREE.CameraHelper(ohCam);scene.add(helper);
- // what it covers at the height of the phones
- const d=Math.max(.05,camY-PHONE_Y),cover=2*d*Math.tan(hf/2),need=(S.n-1)*S.sp+.35,ok=cover>=need;
- let msg=`At phone height the camera sees <b>${cover.toFixed(2)} m</b> across; the row of phones is <b>${need.toFixed(2)} m</b>. `;
- if(ok)msg+=`<span style="color:#2f8a4e">All ${S.n} phones are in frame.</span>`;else{const out=Math.max(1,Math.ceil((need-cover)/S.sp));const hNeed=PHONE_Y-.6+need/(2*Math.tan(hf/2));msg+=`<span style="color:#d6332a">About ${out} ${out===1?'person is':'people are'} out of frame.</span> Stand closer, raise the camera to ~${hNeed.toFixed(1)} m, or use the ultra-wide lens.`}
+  else if(ph===1){if(home){[tx,tz]=home;ry=Math.PI}else{const a=aud[p.userData.seatI],k=ease((S.t-.2*i)/2.4);tx=a.x+(c.x-a.x)*k;tz=a.z+(c.z-a.z)*k;ty=(a.y+.02)+(.6-a.y-.02)*k;ry=c.ry*k}}
+  else{tx=c.x;tz=c.z;ry=c.ry}
+  const f=Math.min(1,dt*3);p.position.x+=(tx-p.position.x)*f;p.position.z+=(tz-p.position.z)*f;p.position.y+=(ty-p.position.y)*f;
+  let d=ry-p.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));p.rotation.y+=d*f;
+  p.userData.phone.visible=p.userData.scr.visible=ph>=2||i<2&&ph>=1;})
+ // the line goes round the circle, phone to phone
+ brush.visible=ph===3;if(ph===3){const per=1.4,k=(S.t/per)%S.n,i=Math.floor(k),f=k-i,a=row[i],b=row[(i+1)%S.n];
+  if(a&&b){const wa=new THREE.Vector3(),wb=new THREE.Vector3();a.userData.phone.getWorldPosition(wa);b.userData.phone.getWorldPosition(wb);brush.position.copy(wa.lerp(wb,ease(f)));brush.position.y+=.03}
+  row.forEach((p,j)=>{const m=p.userData.scr.material,t=j===Math.floor(k)?holdT:askT;if(m.map!==t){m.map=t;m.color.set(0xffffff);m.needsUpdate=true}})}
+ else row.forEach(p=>{const m=p.userData.scr.material;if(m.map){m.map=null;m.needsUpdate=true}m.color.set(0xe9dcc4)})}
+function placeCam(){const camY=.6+S.h;tripod.position.set(CX,.6,CZ);pole.position.set(CX,(.6+.45+camY-.07)/2,CZ);pole.scale.y=Math.max(.01,camY-.07-(.6+.45));camBody.position.set(CX,camY,CZ);cubeCam.position.set(CX,camY,CZ);
+ // what the footage gives each person, at the height of the phones
+ const r=radius(),dz=camY-PHONE_Y,down=Math.atan2(dz,r)*180/Math.PI,dist=Math.hypot(r,dz),px=Math.round(2*Math.atan(.0375/dist)*180/Math.PI*16); // 5.7K footage: 5760 px for 360°
+ let msg=`The circle is <b>${(2*r).toFixed(2)} m</b> across; each person gets <b>${Math.round(360/S.n)}°</b> of the 360° picture. The camera looks <b>${Math.abs(down).toFixed(0)}° ${down>=0?'down':'up'}</b> to the phones; each phone is about <b>${px} px</b> wide in 5.7K footage. `;
+ if(dz<.05)msg+=`<span style="color:#d6332a">The camera is below the phones: raise it above chest height.</span>`;
+ else if(down<25)msg+=`<span style="color:#c7962a">From this low you see faces more than screens. Raise the pole to show the line on the phones.</span>`;
+ else if(down>70)msg+=`<span style="color:#c7962a">Almost straight down: the phones get small. Lower it a little, or stand closer.</span>`;
+ else msg+=`<span style="color:#2f8a4e">Faces and screens both read.</span>`;
  $('verdict').innerHTML=msg;
- streamGeo.setFromPoints([camBody.position.clone(),new THREE.Vector3(-2,1.9,-2.4),laptop.position.clone()]);streamLine.computeLineDistances()}
-// the screen: slides, then the painting, then the end card
-function drawScreen(){const g=scrG,w=1024,h=576,ph=S.phase;g.fillStyle=ph===3?'#e4d9c2':'#f3ecdd';g.fillRect(0,0,w,h);
+ streamGeo.setFromPoints([camBody.position.clone(),new THREE.Vector3(-2,1.9,-2.6),laptop.position.clone()]);streamLine.computeLineDistances()}
+// the screen while playing, like the demo slide side by side: the 360 footage on the left, the game's big screen (the circle of phones) on the right
+const tl=new THREE.TextureLoader(),img=f=>{const t=tl.load('media/flow/'+f);t.colorSpace=THREE.SRGBColorSpace;return t};
+const liveL=new THREE.Mesh(new THREE.PlaneGeometry(3.84,1.92),new THREE.MeshBasicMaterial({map:eqRT.texture})),liveR=new THREE.Mesh(new THREE.PlaneGeometry(3.84,2.16),new THREE.MeshBasicMaterial({map:img('11-screen-play.jpg')}));
+liveL.position.set(-1.98,4.2,-5.89);liveR.position.set(1.98,4.2,-5.89);scene.add(liveL,liveR);
+// and the phones show the game: the one with the line holds it, the others ask for it
+const holdT=img('08-hold.jpg'),askT=img('09-ask.jpg');
+// the screen: slides, then the painting, then the demo
+function drawScreen(){const g=scrG,w=1024,h=576,ph=S.phase;liveL.visible=liveR.visible=ph===3;
+ g.fillStyle=ph===3?'#e4d9c2':'#f3ecdd';g.fillRect(0,0,w,h);
+ if(ph===3){g.fillStyle='#6f675b';g.font='600 22px sans-serif';g.fillText('360 camera',22,40);g.fillText('the circle, live',534,40);scrTex.needsUpdate=true;return}
  if(ph<2){g.fillStyle='#141210';g.font='800 76px sans-serif';g.fillText(ph===0?'Take the Line':'Join with your phone',60,140);g.font='400 30px sans-serif';g.fillStyle='#6f675b';g.fillText(ph===0?'MoMA × Anthropic Creative Sprint':'scan the code · stand in a circle',60,200);
   if(ph===1){g.fillStyle='#141210';for(let i=0;i<14;i++)for(let j=0;j<14;j++)if((i*7+j*13+i*j)%3===0)g.fillRect(760+i*14,260+j*14,14,14)}}
- else{const n=S.n,pw=(w-80)/n;for(let i=0;i<n;i++){const hue=(i*47+20)%360;g.fillStyle=`hsl(${hue},28%,82%)`;g.fillRect(40+i*pw,40,pw-3,h-80)}
-  if(ph===3){g.strokeStyle='#141210';g.lineWidth=4;g.beginPath();const prog=Math.min(1,(S.t/1.4)/n);for(let k=0;k<=200*prog;k++){const x=40+(w-80)*k/200,y=h/2+Math.sin(k/14)*60+Math.sin(k/5)*12;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
+ else{const n=S.n,pw=(w-80)/n;for(let i=0;i<n;i++){const hue=(i*47+20)%360;g.fillStyle=`hsl(${hue},28%,82%)`;g.fillRect(40+i*pw,40,pw-3,h-80)}}
  scrTex.needsUpdate=true}
 // a simple orbit: drag to turn, wheel to zoom
 let az=.55,el=.32,dist=15,target=new THREE.Vector3(0,1.4,-.5),drag=null;
@@ -607,20 +618,24 @@ cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,az,el];cv.setPoi
 cv.addEventListener('pointermove',e=>{if(!drag)return;az=drag[2]-(e.clientX-drag[0])*.006;el=Math.max(.05,Math.min(1.35,drag[3]+(e.clientY-drag[1])*.005))});
 cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(4,Math.min(30,dist*(1+e.deltaY*.001)))},{passive:false});
 // UI
-const setPh=p=>{S.phase=p;S.t=0;document.querySelectorAll('#simUI .steps button').forEach(b=>b.classList.toggle('cur',+b.dataset.ph===p));if(p>=2){az=.2;el=.55;dist=9;target.set(0,1.3,-1.8)}};
+const setPh=p=>{S.phase=p;S.t=0;document.querySelectorAll('#simUI .steps button').forEach(b=>b.classList.toggle('cur',+b.dataset.ph===p));if(p>=2){az=.28;el=.3;dist=10.5;target.set(CX,2.4,CZ-1.2)}};
 document.querySelectorAll('#simUI .steps button').forEach(b=>b.onclick=()=>setPh(+b.dataset.ph));
 const bind=(id,k,fmt)=>{const el=$(id);el.oninput=()=>{S[k]=+el.value;$(id+'v').textContent=fmt(S[k]);if(k==='n')buildRow();placeCam()}};
-bind('sN','n',v=>v);bind('sSp','sp',v=>v.toFixed(2)+' m');bind('sH','h',v=>v.toFixed(2)+' m');$('sL').onchange=()=>{S.fov=+$('sL').value;placeCam()};
+bind('sN','n',v=>v);bind('sSp','sp',v=>v.toFixed(2)+' m');bind('sH','h',v=>v.toFixed(2)+' m');
 buildRow();placeCam();setPh(0);
 let on=false,last=performance.now();
 window.__setSim&&window.__setSim(a=>{on=a;last=performance.now()});
+const rig=[camBody,pole,tripod,streamLine];
 function frame(now){requestAnimationFrame(frame);if(!on)return;const dt=Math.min(.05,(now-last)/1000);last=now;
  const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.floor(w*renderer.getPixelRatio())||cv.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
  layout(dt);drawScreen();
+ // record the 360 footage (the camera stitches itself and its pole out of the picture)
+ rig.forEach(o=>o.visible=false);brush.visible=brush.visible&&true;cubeCam.update(renderer,scene);rig.forEach(o=>o.visible=true);
+ renderer.setRenderTarget(eqRT);renderer.render(eqScene,flat);renderer.setRenderTarget(null);
  view.aspect=w/h;view.updateProjectionMatrix();view.position.set(target.x+Math.sin(az)*Math.cos(el)*dist,target.y+Math.sin(el)*dist,target.z+Math.cos(az)*Math.cos(el)*dist);view.lookAt(target);
- helper.visible=true;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.render(scene,view);
- // inset: what the overhead camera streams to the laptop
- const iw=Math.min(380,w*.32),ih=iw*9/16;helper.visible=false;camBody.visible=arm.visible=boom.visible=false;renderer.setScissorTest(true);renderer.setScissor(w-iw-12,12,iw,ih);renderer.setViewport(w-iw-12,12,iw,ih);renderer.render(scene,ohCam);renderer.setScissorTest(false);camBody.visible=arm.visible=boom.visible=true;
+ renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.render(scene,view);
+ // inset: the 360 footage, as it arrives on the laptop
+ const iw=Math.min(480,w*.38),ih=iw/2;renderer.setScissorTest(true);renderer.setScissor(w-iw-12,12,iw,ih);renderer.setViewport(w-iw-12,12,iw,ih);renderer.render(insetScene,flat);renderer.setScissorTest(false);
  const lbl=$('camLbl');lbl.style.top='auto';lbl.style.bottom=(ih+18)+'px';lbl.style.right='12px'}
 requestAnimationFrame(frame);
 </script>
