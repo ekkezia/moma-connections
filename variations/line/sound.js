@@ -587,5 +587,32 @@ wrap('setChord',k=>{if(k!=null&&k!==lastChord){if(lastChord!=null)BAND.bump(.5);
 wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
 const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:BAND.step,lobbyShake:BAND.lobbyShake,band:BAND});
 window.SND=SND; // handy for trying sounds from the console
-['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{try{SND.unlock()}catch(e){}},{capture:true,once:true,passive:true})); // the first touch anywhere starts the music (browsers allow no sound before it)
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{try{SND.unlock()}catch(e){}},{capture:true,once:true,passive:true}));
+// ---------- the welcome gate (phones only) ----------
+// A small card over the cover, before anything else: it takes the first touch, so that touch starts the sound and asks for the motion
+// sensors (iPhone needs a tap for both) without moving the cover on to the tutorial. Sound is on by default; the switch turns it off.
+// Not on the big screen, inside /ui or /sim, or with ?nogate.
+(()=>{const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+ if(qs.has('screen')||qs.has('nogate')||qs.has('embed')||window.__trySound||inFrame)return;
+ function show(){if(document.getElementById('sgate'))return;let soundOn=true;
+  const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(247,241,228,.96);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .45s}
+#sgate.out{opacity:0;pointer-events:none}#sgate .c{display:flex;flex-direction:column;align-items:center;gap:22px;padding:28px;max-width:340px;text-align:center}
+#sgate img{width:min(78vw,300px);height:auto}#sgate p{margin:0;font-size:17px;line-height:1.35;opacity:.75}
+#sgate .row{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none}
+#sgate .sw{width:58px;height:34px;border-radius:20px;border:2.5px solid #141210;position:relative;transition:background .2s}#sgate .sw i{position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#141210;transition:transform .2s}
+#sgate .on .sw{background:#f3c21f}#sgate .on .sw i{transform:translateX(24px)}
+#sgate button{font:inherit;font-size:22px;font-weight:800;padding:14px 44px;border-radius:40px;border:2.5px solid #141210;background:#141210;color:#f7f1e4;cursor:pointer}`;
+  document.head.appendChild(st);
+  const g=document.createElement('div');g.id='sgate';g.setAttribute('role','dialog');g.setAttribute('aria-label','Before you start');
+  g.innerHTML=`<div class="c"><img src="title.png" alt="Take the Line"><div class="row on" role="switch" aria-checked="true" tabindex="0"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#141210"/><path d="M21 10q4 5 0 10M24 7q7 8 0 16" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/></svg><span>Sound</span><span class="sw"><i></i></span></div><p>You play by tilting and shaking your phone, so it will ask to use its motion.</p><button type="button">Start</button></div>`;
+  const row=g.querySelector('.row'),flip=e=>{e.stopPropagation();soundOn=!soundOn;row.classList.toggle('on',soundOn);row.setAttribute('aria-checked',soundOn);try{window.__setMute&&window.__setMute(!soundOn)}catch(_){}};
+  row.addEventListener('click',flip);row.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip(e)}});
+  ['pointerdown','pointerup','touchstart','touchend','click'].forEach(ev=>g.addEventListener(ev,e=>e.stopPropagation())); // the cover underneath never sees these touches
+  g.querySelector('button').addEventListener('click',async e=>{e.stopPropagation();
+   try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());Promise.all(a.map(p=>p.catch(()=>0)))}catch(_){}
+   try{window.__setMute&&window.__setMute(!soundOn)}catch(_){}try{SND.unlock()}catch(_){}try{window.__haptic&&window.__haptic(20)}catch(_){}
+   g.classList.add('out');setTimeout(()=>g.remove(),500)});
+  document.body.appendChild(g)}
+ if(document.body)show();else addEventListener('DOMContentLoaded',show)})();
+ // the first touch anywhere starts the music (browsers allow no sound before it)
 })();
