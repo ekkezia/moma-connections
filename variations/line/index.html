@@ -956,7 +956,16 @@ window.__edges=drawEdges;
 function card(g,lines,cy){const w=Math.min(W-36,360);let h=28;lines.forEach(l=>h+=l[1]*1.45);let y=cy-h/2;g.save();
  g.textAlign='center';g.textBaseline='middle';y+=14;lines.forEach(([t,sz,wt,al])=>{g.globalAlpha=al==null?1:al;g.fillStyle=wt>=800?'#141210':'#3a342c';g.font=`${wt||600} ${sz}px "Fira Sans Condensed",system-ui,sans-serif`;y+=sz*.72;g.fillText(t,W/2,y);y+=sz*.73});g.restore()}
 // before the game: the leader is told what to do; everyone else, what they are waiting for
-function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420);{const who=ring.map(o=>label(o.n,o.id)).join('  ·  ');x.save();x.globalAlpha=.75;x.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';x.fillStyle='#141210';x.textAlign='center';x.fillText(who.length>60?who.slice(0,58)+'…':who,W/2,H*.46+120);x.restore()}
+// the circle, drawn: one little phone per person (mine in yellow), the ones still on the tutorial dashed
+function circleOfPhones(n,pend,pulse){const tot=n+pend;if(!tot)return;const cx=W/2,cy=Math.min(H*.24,170),R=Math.min(W*.32,40+tot*9),pw=22,ph=38;x.save();
+ x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=2;x.setLineDash([4,6]);x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();x.setLineDash([]);
+ for(let i=0;i<tot;i++){const a=-Math.PI/2+i/tot*Math.PI*2,px=cx+Math.cos(a)*R,py=cy+Math.sin(a)*R,o=ring[i],mine=o&&o.id===me.id,joined=i<n;
+  x.save();x.translate(px,py);x.globalAlpha=joined?1:.35+.25*pulse;x.fillStyle=mine?'#f3c21f':'#fff8ec';x.strokeStyle='#141210';x.lineWidth=2.2;if(!joined)x.setLineDash([3,3]);
+  x.beginPath();x.roundRect?x.roundRect(-pw/2,-ph/2,pw,ph,5):x.rect(-pw/2,-ph/2,pw,ph);x.fill();x.stroke();x.setLineDash([]);
+  x.fillStyle='#141210';x.font='700 12px "Fira Sans Condensed",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(joined?String(i+1):'…',0,4);
+  const nm=o&&nameOf(o.id);if(nm){x.font='600 11px "Fira Sans Condensed",system-ui,sans-serif';x.globalAlpha=.75;x.fillText(nm.slice(0,8),0,ph/2+9)}x.restore()}
+ x.restore()}
+function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Math.sin(performance.now()/420);circleOfPhones(n,pend,pulse);{const who=ring.map(o=>label(o.n,o.id)).join('  ·  ');x.save();x.globalAlpha=.75;x.font='600 15px "Fira Sans Condensed",system-ui,sans-serif';x.fillStyle='#141210';x.textAlign='center';x.fillText(who.length>60?who.slice(0,58)+'…':who,W/2,H*.46+120);x.restore()}
  if(isLead()){const L=[['You are the leader',30,800],[`${n} phone${n===1?'':'s'} in the circle`+(pend?` · ${pend} still on the tutorial`:''),17,600]];
   if(n<2&&!qs.has('alone'))L.push(['Waiting for other people to join…',17,600,pulse]);else{L.push(['When everyone is in,',19,700]);L.push(['shake your phone to start the game.',19,700]);L.push(['After that, nobody else can join.',15,500,.7])}
   card(x,L,H*.46)}
