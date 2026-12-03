@@ -9,6 +9,7 @@ const css=document.createElement('style');css.textContent=`
 #ob canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ob button{position:absolute;font:600 16px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;background:rgba(255,252,244,.5);border:1.5px solid rgba(20,18,16,.55);min-height:44px;min-width:64px;padding:0 16px;cursor:pointer;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}
 #ob button:focus-visible{outline:3px solid #1d4aa6;outline-offset:2px}
+#obSkip,#obNext,#obMore{opacity:0!important;pointer-events:none!important}
 #obSkip{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #obNext{right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #obMore{right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 8px);border:0!important;background:transparent!important;font-weight:400!important;font-size:14px!important;opacity:.6;min-width:44px!important}
@@ -19,7 +20,7 @@ const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hid
 document.body.appendChild(ob);const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive');
 // ---------- a boiling, hand-drawn line ----------
 const N=x=>{const i=Math.floor(x),f=x-i,h=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s)},u=f*f*(3-2*f);return h(i)*(1-u)+h(i+1)*u};
-let BO=0;const jit=(seed,amp)=>(N(seed+BO*17.3)-.5)*2*amp,INK='#141210',PAL=['#d0281c','#f3c21f','#1d4aa6','#2e8b4a','#141210'],KINDS=['circle','triangle','eye'];
+let BO=0;const jit=(seed,amp)=>(N(seed+BO*17.3)-.5)*2*amp,INK='#141210',PAL=['#d0281c','#f3c21f','#1d4aa6','#2e8b4a','#141210'],KINDS=['circle','triangle','eye','star'];
 function wline(pts,o={}){const{amp=1.4,seed=1,w=3,col=INK,close=false}=o;g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();let k=0;const P=close?[...pts,pts[0]]:pts;
  for(let i=0;i<P.length-1;i++){const[x0,y0]=P[i],[x1,y1]=P[i+1],L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/8));for(let j=i?1:0;j<=n;j++){const u=j/n,x=x0+(x1-x0)*u+jit(seed+k*.37,amp),y=y0+(y1-y0)*u+jit(seed+50+k*.37,amp);k++;k>1?g.lineTo(x,y):g.moveTo(x,y)}}g.stroke()}
 function rrect(w,h,r){const p=[];[[w/2-r,-h/2+r,-90],[w/2-r,h/2-r,0],[-w/2+r,h/2-r,90],[-w/2+r,-h/2+r,180]].forEach(([cx,cy,a0])=>{for(let a=0;a<=90;a+=30){const t=(a0+a)*Math.PI/180;p.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}});return p}
@@ -48,9 +49,10 @@ let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random(
  lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby-'+room,{config:{presence:{key:meInfo.id}}});
  lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);window.__lobby=ids;try{window.__onLobby&&window.__onLobby()}catch(_){}if(i>=0){LN=ids.length;LME=i;liveRow=true}});
  lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
+window.__leaveLobby=()=>{try{lch&&lch.untrack&&lch.untrack()}catch(e){}leaveLobby()};
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- steps: each one is passed by doing the gesture (or with Next) ----------
-const STEPS=[{k:'wake',say:'One line travels from phone to phone. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp'},{k:'shape',say:'The line carries a shape for a few seconds, then takes yours'},{k:'begin',say:'Shake to begin'}];
+const STEPS=[{k:'wake',say:'One line travels from phone to phone. Tap once to try it'},{k:'tilt',say:'Tilt your phone to draw'},{k:'shake',say:'Shake to stamp'},{k:'shape',say:'The line carries a shape for a few seconds, then takes yours'},{k:'begin',say:'Tap to join the circle'}];
 let step=0,stepT=performance.now(),done=false,flash=0;const introT0=performance.now()/1000;
 const next=ob.querySelector('#obNext'),skip=ob.querySelector('#obSkip');
 function announce(){live.textContent=`Step ${Math.max(1,step)} of 4. ${STEPS[step].say}.`;next.textContent=step===0?'Try it':step===4?'Begin':'Next'}
@@ -61,10 +63,10 @@ async function wake(){if(step!==0)return;try{window.SND&&window.SND.unlock()}cat
  go(1)}
 function begin(){if(done)return;done=true; /* stay in the lobby so the people still on the intro keep their numbers */cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  (window.__haptic||(()=>{}))([40,40,80]);ob.remove();startBtn.click()} // the game starts on a fresh canvas; the practice paper is thrown away
-function shook(){if(step===0)return;const now=performance.now();if(step===4&&now-stepT>700){begin();return}
- const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%3],['red','yellow','blue','green','black'][mat%5])}catch(e){}
+function shook(){if(step===0)return;
+ const r=(18+Math.random()*16);stamp(brush.x,brush.y,r);(window.__haptic||(()=>{}))(40);try{window.SND&&window.SND.shape(r*2,KINDS[mat%4],['red','yellow','blue','green','black'][mat%5])}catch(e){}
  if(step===2){go(3);setTimeout(()=>{if(step===3)go(4)},5200)}}
-function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%3],col=PAL[mat%5];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
+function stamp(x,y,r){const c=pg;c.save();c.setTransform(D,0,0,D,0,0);const kind=KINDS[mat%4],col=PAL[mat%5];c.translate(x,y);c.rotate((Math.random()-.5)*.8);c.fillStyle=col;c.strokeStyle=col;
  if(kind==='star'){c.lineWidth=Math.max(2,r*.14);c.lineCap='round';for(let k=0;k<4;k++){const a=k*Math.PI/4+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(-Math.cos(a)*r,-Math.sin(a)*r);c.stroke()}}
  else if(kind==='crescent'){c.beginPath();c.arc(0,0,r,0,7);c.arc(r*.42,-r*.12,r*.85,0,7,true);c.fill('evenodd')}
  else if(kind==='triangle'){c.beginPath();c.moveTo(0,-r);c.lineTo(r*.95,r*.75);c.lineTo(-r*.95,r*.75);c.closePath();c.fill()}
@@ -79,7 +81,7 @@ function onOri(e){if(e.gamma==null)return;tilt.x=Math.max(-1,Math.min(1,e.gamma/
 function onKey(e){if(done)return;if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys[e.key]=1;if(e.key===' '){e.preventDefault();e.stopPropagation();step===0?wake():shook()}}
 function onKeyUp(e){keys[e.key]=0}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOri);addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
-cv.addEventListener('pointerdown',()=>{if(step===0)wake()});
+cv.addEventListener('pointerdown',e=>{if(step===0){wake();return}if(performance.now()-stepT<350)return;if(e.clientX<W*.35){if(step>1)go(step-1)}else go(step+1)}); // tap the right side: next; the left side: back
 next.onclick=()=>{if(step===0)wake();else go(step+1)};
 skip.onclick=()=>{try{window.SND&&window.SND.unlock()}catch(e){}begin()};
 ob.querySelector('#obReload').onclick=()=>{const r=document.getElementById('reload');if(r)r.click();else location.reload()};
@@ -121,23 +123,26 @@ function guide(s,t){const cx=W/2,gy=H*.27,ph=(t%2.4)/2.4,since=(performance.now(
   // little rocking arrows at the sides: lift one side, the line goes the other way
   [-1,1].forEach(d=>{const up=d*A>0;g.globalAlpha=up?.9:.3;wline([[px+d*44*s,py+10*s],[px+d*48*s,py-4*s],[px+d*44*s,py-18*s]],{seed:20+d,w:2.4*s,amp:.4*s});g.globalAlpha=1});
   txt('Tilt to draw',cx,gy+76*s,24*s,{seed:31})}
- else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%3],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
+ else if(step===2){const sh=ph<.5?Math.sin(ph*44)*7*s:0;phone(cx-16*s+sh,gy,s*1.05,ph<.5?Math.sin(ph*44)*.16:0,30);if(ph<.5)marks(cx-16*s+sh,gy,s*1.05,40);if(ph>.42){const k=ease((ph-.42)/.18);shape(KINDS[mat%4],cx+48*s,gy+26*s,17*s*k,PAL[mat%5],50)}txt('Shake to stamp your shape',cx,gy+76*s,24*s,{seed:32})}
  else if(step===3){const T=3.2,u=(t%T)/T,k=Math.floor(t/T),a=KINDS[(mat+k)%3],b=KINDS[(mat+k+1)%3],sx=cx,sy=gy-6*s;
   shape(u<.85?a:b,sx,sy,22*s,PAL[(mat+(u<.85?k:k+1))%5],62,true);g.strokeStyle=INK;g.globalAlpha=.25;g.lineWidth=4*s;g.beginPath();g.arc(sx,sy,34*s,0,7);g.stroke();g.globalAlpha=1;
   if(u<.85){g.strokeStyle=u>.6?PAL[0]:INK;g.beginPath();g.arc(sx,sy,34*s,-Math.PI/2,-Math.PI/2+(1-u/.85)*Math.PI*2);g.stroke()}
   txt('It keeps a shape a few seconds, then takes yours',cx,gy+76*s,19*s,{seed:33})}
  else{const k=ease(ph/.8);phone(cx+62*s,gy,s*.95,-.12,80,'rgba(20,18,16,.38)');phone(cx-62*s+36*s*k,gy,s*.95,.3*k,30);wline([[cx-110*s,gy+44*s],[cx-62*s+36*s*k,gy+44*s]],{seed:81,w:3*s,amp:.9*s});if(k>.3)arrow(cx-14*s+36*s*k,gy+44*s,cx+44*s+26*s*ease((ph-.3)/.6),s*.75,82);
   txt('Later: roll the line off the edge to pass it',cx,gy+82*s,17*s,{weight:600,seed:34,alpha:.75});
-  const y=H-210*s,p2=(t%1.6)/1.6,sh=p2<.45?Math.sin(p2*50)*6*s:0;phone(cx-128*s+sh,y,s*.85,p2<.45?Math.sin(p2*50)*.2:0,90);if(p2<.45)marks(cx-128*s+sh,y,s*.85,94);txt('Shake to begin',cx+22*s,y,34*s,{seed:72})}
+  const y=H-210*s,p2=(t%1.4)/1.4;phone(cx-128*s,y,s*.85,0,90);g.save();g.globalAlpha=Math.max(0,1-p2*2);g.strokeStyle=PAL[0];g.lineWidth=2.5*s;g.beginPath();g.arc(cx-128*s,y,(6+p2*26)*s,0,7);g.stroke();g.restore();txt('Tap to join',cx+22*s,y,34*s,{seed:72})}
  g.restore()}
 let raf=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000;BO=reduce?0:Math.floor(t*9);if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
  move();g.setTransform(D,0,0,D,0,0);const G=g.createLinearGradient(0,0,W,H);G.addColorStop(0,'#eadfc8');G.addColorStop(.5,'#e3dccf');G.addColorStop(1,'#d9dcd8');g.fillStyle=G;g.fillRect(0,0,W,H);
  g.drawImage(paper,0,0,W,H);const s=Math.min(W/390,H/760);
  if(step>0){// the brush, wearing your shape
-  g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%3],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
+  g.strokeStyle=PAL[0];g.lineWidth=2;g.beginPath();g.arc(brush.x,brush.y,11+Math.sin(t*5)*2,0,7);g.stroke();shape(KINDS[mat%4],brush.x+24,brush.y-24,9+(performance.now()-flash<400?5:0),PAL[mat%5],300,true)}
  if(liveRow&&LN>1){g.save();g.globalAlpha=.08;g.font=`800 ${Math.round(300*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.fillText(String(LME+1),W/2,H*.44);g.restore()}
- if(liveRow&&LN<2){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,122*s);g.restore()}
- if(step>0)indicator(s,t);guide(s,t)}
+ if(liveRow&&LN<2){g.save();g.globalAlpha=.45+.3*Math.sin(t*2);g.font=`600 ${Math.round(15*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.textAlign='center';g.fillStyle=INK;g.fillText('waiting for other people to join…',W/2,142*s);g.restore()}
+ if(step>0)indicator(s,t);guide(s,t);
+ {const ty=(parseFloat(getComputedStyle(ob).paddingTop)||0)+26*s,lb='TUTORIAL · practice, not the game yet';g.save();g.font=`700 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;const tw=g.measureText(lb).width+24*s;g.fillStyle=PAL[0];g.beginPath();g.roundRect?g.roundRect(W/2-tw/2,ty-12*s,tw,24*s,12*s):g.rect(W/2-tw/2,ty-12*s,tw,24*s);g.fill();g.fillStyle='#fff8ec';g.textAlign='center';g.textBaseline='middle';g.fillText(lb,W/2,ty+.5*s);g.restore()} // so nobody thinks the lessons are the game
+ if(step>0){g.save();g.globalAlpha=.4;g.font=`600 ${Math.round(14*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textBaseline='middle';if(step>1){g.textAlign='left';g.fillText('‹ back',14*s,H-34*s)}g.textAlign='right';g.fillText(step===4?'tap to join ›':'tap here ›',W-14*s,H-34*s);g.restore()}
+ if(step===0){g.save();g.globalAlpha=.6;g.font=`600 ${Math.round(13*s)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=INK;g.textAlign='center';g.fillText('First: lock your screen rotation (swipe down, tap the lock)',W/2,118*s);g.restore()}}
 size();announce();addEventListener('resize',size);frame();
 })();
