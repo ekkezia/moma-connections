@@ -646,10 +646,10 @@ function drawAsk(g){if(!ask||!myN)return;const i=myN-1,n=ring.length,mine=i===as
  g.save();g.font='600 12px "Fira Sans Condensed",system-ui,sans-serif';g.textAlign='center';g.fillStyle='#141210';g.globalAlpha=.5;g.fillText(`turn ${Math.min(ask.k+1,turnsTotal())} of ${turnsTotal()}`,W/2,y0+h+15);g.restore()}
 const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 // the shared ink (3 Dec, 9 pm notes): one bottle for the whole circle. It drains while the line is held, faster as the game goes on; every pass refills it a little. Empty: the painting is done.
-let inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0,LINE_INK=1;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.12,INK_BASE=1/(+qs.get('ink')||55);
+let inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0,LINE_INK=1;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.12,INK_BASE=1/(+qs.get('ink')||20);
 const inkF=v=>Math.max(.06,Math.min(1,.12+v*1.25)); // how thick the line is for this much ink: thinner and thinner, then almost nothing
 function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now))/1000);inkLast=now;if(!INKMODE()||!roundOn||finished||!holding)return;
- const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*INK_BASE*(1+el/50));if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
+ const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*INK_BASE*(1+el/40));if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
 setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
 function inkPenalty(){if(!INKMODE())return;freeStamps++;const cost=Math.min(.12,.03+.02*(freeStamps-1)); /* stamps anywhere (not on an outline) without passing the line: each one costs more ink */
  const before=ink;ink=Math.max(0,ink-cost);inkDropA=before-ink;inkDropT=performance.now();send('inkDrop',{v:ink,a:inkDropA});try{SND.inkDrop?SND.inkDrop():FX.wrong()}catch(_){}haptic([30,30,30]);if(ink<=0){send('ink',{v:0});finishGame()}}
