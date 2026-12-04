@@ -63,7 +63,8 @@ function coverDrawing(s){const now=performance.now(),t0=cover.t0||now,e=(now-t0)
   for(let k=1;k<n;k++){const p1=P(k),sp=.5+.5*Math.sin(k*.11+L.at*1.7)+.35*Math.sin(k*.37+L.at),kk=Math.max(0,Math.min(1,1-sp*.75)),tw=(.2+1.4*kk*kk)*TH;w+=(tw-w)*.2;g.lineWidth=w;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();p0=p1}g.restore()});
  COVER.lines.forEach(L=>{const fade=L.out?Math.max(0,1-(e-L.out)/2.5):1;if(fade<=0)return;L.shapes.forEach((S,i)=>{const u=(e-S.at)/.7;if(u<=0)return;const sc=u>=1?1:Math.max(0,(1-Math.pow(1-u,3))*(1+.3*Math.sin(u*Math.PI))),bob=Math.sin(T*1.2+i*1.3+S.at)*1.8;g.save();g.globalAlpha=fade;gshape(g,S.k,S.c,S.x*W/390,y+(S.y-700)*s+bob,S.r*s*sc,S.rot+Math.sin(T*.7+i)*.15);g.restore()})})}
 function cover(s,t){coverDrawing(s);const cx=W/2,cy=H*.42,tw=Math.min(W-70*s,270*s),p=(performance.now()-(cover.t0||(cover.t0=performance.now())))/3800; // the title writes itself, with one ink line, like "well done" and "nice"
- word('title',cx,cy,tw,p);txt('tap to play',cx,cy+96*s,17*s,{weight:600,alpha:p<1?0:.45+.25*Math.sin(t*3)})}
+ word('title',cx,cy,tw,p);if(QUICK){txt('tap to play',cx,cy+96*s,17*s,{weight:600,alpha:p<1?0:.45+.25*Math.sin(t*3)});return}const al=p<1?0:1,dx=Math.min(W*.24,96*s); /* two choices: left the tutorial, right straight into the circle */
+ txt('tutorial',cx-dx,cy+100*s,20*s,{weight:700,alpha:al*.55});txt('play now',cx+dx,cy+100*s,20*s,{weight:800,col:'#2a9d5c',alpha:al*(.75+.25*Math.sin(t*3))})}
 // ---------- the practice paper ----------
 const paper=document.createElement('canvas'),pg=paper.getContext('2d');let W=0,H=0,D=1;
 function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHeight;cv.width=W*D;cv.height=H*D;paper.width=W*D;paper.height=H*D;if(!brush.x){brush.x=W*.2;brush.y=H*.55}}
@@ -89,7 +90,7 @@ let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={};
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
 const SPOT=()=>[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
-function go(n){if(done)return;n=Math.max(0,n);if(OWNI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
+function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin();return}if(OWNI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
@@ -98,11 +99,12 @@ function go(n){if(done)return;n=Math.max(0,n);if(OWNI&&n===5)n=step<5?6:4; /* ow
  nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
 function saveName(){const v=nameIn.value.trim().slice(0,14);try{localStorage.setItem('line-name',v)}catch(e){}try{window.__setName&&window.__setName(v)}catch(e){}}
-async function wake(){if(step!==0)return;snd('unlock');
+async function wake(ev){if(step!==0)return;snd('unlock');const RC=document.documentElement.classList,lx=ev?(RC.contains('fp90')?innerHeight-ev.clientY:RC.contains('fp270')?ev.clientY:ev.clientX):0,now=!QUICK&&ev&&lx>W/2; /* 'play now' (right half): no tutorial */
  try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen);if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>{})))}catch(e){}
  let ag=false;try{ag=sessionStorage.getItem('line-again')==='1';sessionStorage.removeItem('line-again')}catch(e){}if(ag&&myName()){begin();return} /* Play again: straight to the waiting room */
- go(1)}
+ if(now){if(myName()){begin();return}playNow=true}go(1)}
+let playNow=false; // 'play now' without a name yet: ask the name, then straight into the circle
 function begin(){if(done)return;if(step===1)saveName();done=true;document.body.classList.remove('cover','tut');cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  hap([40,40,80]);ob.remove();startBtn.click()}
 function nav(d){if(d>0&&!ok[step])return false;if(d<0&&step<1)return false;if(step===1&&d>0)saveName();tapFx={side:d,t:performance.now()};go(step+d);return true}
@@ -125,7 +127,7 @@ function onKey(e){if(done)return;if(e.target===nameIn){if(e.key==='Enter'){e.pre
 function onKeyUp(e){keys[e.key]=0}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOri);addEventListener('keydown',onKey,true);addEventListener('keyup',onKeyUp,true);
 let tapFx=null;
-cv.addEventListener('click',e=>{if(step===0){wake();return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
+cv.addEventListener('click',e=>{if(step===0){wake(e);return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
  if(lx<W*.3)nav(-1);else if(lx>W*.7){if(!nav(1))tapFx={side:1,t:performance.now(),no:1}}});
 skip.onclick=()=>{snd('unlock');begin()};
 // ---------- the line of the lessons ----------
@@ -155,7 +157,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  else if(step===4){shakePic(cx,py,s,t);txt('Shake to stamp the shape',cx,ty,25*s)}
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt('and stamp it',cx,ty+20*s,25*s)}
  else if(step===6){passPic(cx,py,s,t);txt('Pass the line off the edge',cx,ty+10*s,26*s);txt('There will be other players next to you.',cx,ty+46*s,16*s,{weight:600,alpha:.8});txt('The line goes to the one on that side.',cx,ty+68*s,16*s,{weight:600,alpha:.8})}
- else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});if(OWNI){txt('Your phone has its own ink.',cx,pad+300*s,26*s);txt('It runs out while you draw.',cx,pad+332*s,26*s);txt('Pass the line before it’s empty:',cx,pad+390*s,18*s,{weight:600,alpha:.75});txt('if anyone runs dry, the game ends.',cx,pad+414*s,18*s,{weight:600,alpha:.75})}else{txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
+ else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});if(OWNI){txt('Your phone has its own ink.',cx,pad+300*s,26*s);txt('It runs out while you draw.',cx,pad+332*s,26*s);txt('Pass the line before it’s empty.',cx,pad+390*s,18*s,{weight:600,alpha:.75});txt('Waiting? Shake to give some of your ink.',cx,pad+414*s,18*s,{weight:600,alpha:.75});txt('When someone runs dry, the drawing is complete.',cx,pad+438*s,18*s,{weight:600,alpha:.75})}else{txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
   txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
  if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;

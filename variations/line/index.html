@@ -685,6 +685,11 @@ let inkRush=false,inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,ink
 function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now))/1000);inkLast=now;if(!INKMODE()||!roundOn||finished||!holding)return;
  const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*(OWN?OWNB()*Math.max(1,DIFK()):INK_BASE*DIFK()*(1+el/60))*(inkRush&&!OWN?2.2:1)) /* after a right stamp the ink runs out twice as fast until you pass the line */;if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
 setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
+// own ink: a phone that is waiting can shake to give some of its ink to whoever is drawing (it never gives its last drop)
+const GIFT=.1;let giftT=0;
+function giveInk(){const now=performance.now();if(now-giftT<700)return;const a=Math.min(GIFT,ink-.05);if(a<=.01){haptic(25);inkDropA=0;inkDropT=now;return}giftT=now;
+ ink-=a;inkDropA=a;inkDropT=now;send('gift',{a,from:me.id});haptic([20,30,20]);try{SND.inkDrop?SND.inkDrop():FX.right&&FX.right()}catch(_){}}
+function takeGift(p){if(!OWN||!holding||!roundOn||finished||!p||!(p.a>0))return;const nv=Math.min(1,ink+p.a);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;haptic([15,25,15]);try{SND.refill&&SND.refill()}catch(_){}}
 function inkPenalty(){if(!INKMODE()||OWN)return;freeStamps++;const cost=Math.min(.12,.03+.02*(freeStamps-1)); /* stamps anywhere (not on an outline) without passing the line: each one costs more ink */
  const before=ink;ink=Math.max(0,ink-cost);inkDropA=before-ink;inkDropT=performance.now();send('inkDrop',{v:ink,a:inkDropA});try{SND.inkDrop?SND.inkDrop():FX.wrong()}catch(_){}haptic([30,30,30]);if(ink<=0){send('ink',{v:0});finishGame()}}
 function drawInk(g,cx,cy,k){if(!INKMODE()||!roundOn||finished)return;const now=performance.now(),up=now-inkUpT<1400?inkUpA*(1-(now-inkUpT)/1400):0,low=ink<.2;g.save();g.translate(cx,cy);g.scale(k,k);
@@ -726,7 +731,7 @@ setInterval(refreshNeed,1000);
 function sendCarry(){if(TURNS)return;if(!GAME()||!holding||!lineShape)return;if(!lineNext||lineNext===lineShape)lineNext=pickNext(lineShape);if(!lineCol)lineCol=nextCol();const left=Math.max(0,LIFE-(performance.now()-lineT));carry={shape:lineShape,next:lineNext,col:lineCol,until:performance.now()+left,life:LIFE};send('carry',{shape:lineShape,next:lineNext,col:lineCol,left,life:LIFE})}
 setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
 function lineTick(){if(!GAME()||!holding)return;if(TURNS){lineShape=ask&&ask.got?ask.got.shape:null;lineCol=ask&&ask.got?ask.got.col:null;lineT=performance.now();return}const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
-function shake(pos){if(ENDED&&FIN&&FIN.live&&!REPLAY){fireworks();return}const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
+function shake(pos){if(ENDED&&FIN&&FIN.live&&!REPLAY){fireworks();return}if(OWN&&GAME()&&roundOn&&!finished&&!holding){giveInk();return}const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&!roundOn){try{SND.lobbyShake&&SND.lobbyShake(!finished&&!outside&&isLead()&&(ring.length>=2||qs.has('alone')))}catch(_){} /* a shake in the circle: sound.js */if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){window.__startNow()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
  if(GAME()&&TURNS){turnShake(SX,SY);return}
  if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
@@ -949,7 +954,7 @@ function onEnd(p,local){if(outside||(GAME()&&!roundOn&&!local)){locked=null;onRi
  onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  if(GAME()){// the end: Finished!, and a little animation of the phones coming together side by side, in order
   var n0=Math.max(1,(locked||ring.map(o=>o.id)||[]).length);{const ids=(locked||ring.map(o=>o.id)||[]),n=Math.max(1,ids.length),R=Math.min(70,22+n*8);let ph='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2,dx=Math.round(Math.cos(a)*R-(i-(n-1)/2)*34),dy=Math.round(Math.sin(a)*R*.7),r=Math.round(a*57+90);ph+=`<i class="${i===myN-1?'me':''}" style="--sx:${Math.round((i-(n-1)/2)*34)}px;--dx:${dx}px;--dy:${dy}px;--r:${r}deg">${i+1}</i>`}
-   if(INKMODE())$('fin').innerHTML=`<div class="finOne"><b>Out of ink!</b><em>Let\u2019s see what we have created</em><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n}.<i class="wl" style="font-style:normal"><br>When everyone is in line,</i></span><b class="tapRev">tap to reveal your creation</b></div>`;
+   if(INKMODE())$('fin').innerHTML=`<div class="finOne"><b>${OWN?'The drawing is complete':'Out of ink!'}</b><em>Let\u2019s see what we have created</em><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n}.<i class="wl" style="font-style:normal"><br>When everyone is in line,</i></span><b class="tapRev">tap to reveal your creation</b></div>`;
    else $('fin').innerHTML=`<div class="finRest"><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n},<br>to see the artwork you made together</span></div>`}
   say('');ENDED=true;carry=null;document.body.classList.add('ended');document.body.classList.remove('playing');document.body.classList.remove('finshow');void document.body.offsetWidth;document.body.classList.add('finshow');haptic([80,60,80,60,300]);$('fin').classList.toggle('inkfirst',INKMODE());endN=n0;if(INKMODE()){revCheck();return} /* ink games wait for someone to tap: every phone reveals together */setTimeout(leaveSession,2500);setTimeout(startFinish,8200);setTimeout(()=>{if(ENDED){document.body.classList.add('sheet');updateButtons()}},20000);return} // ink games: "Out of ink!" first (3.4 s), then the phones line up, then the replay // ~14 s Finished + phones gathering, ~10 s the painting alone, then the options
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
@@ -1069,6 +1074,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   revOk:p=>{if(p&&p.id){revOk.add(p.id);revCheck()}},
   replayAll:p=>{try{replayAll()}catch(_){}},
   again:p=>{if(ENDED)playAgain(false)},
+  gift:p=>{try{takeGift(p)}catch(_){}},
   inkUp:p=>{if(!holding&&!OWN&&p){ink=p.v;inkUpA=p.a||0;inkUpT=performance.now()}},
   inkDrop:p=>{if(!holding&&!OWN&&p){ink=p.v;inkDropA=p.a||0;inkDropT=performance.now()}},
   ask:p=>gotAsk(p),
