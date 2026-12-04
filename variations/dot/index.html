@@ -1060,5 +1060,18 @@ requestAnimationFrame(step);
 })();
 </script>
 <script>document.write('<script src="onboard.js?v='+Math.floor(Date.now()/60000)+'"><\/script>')</script>
+<!-- photo mode (Kezia, 4 Dec): at the end, one small button in the bottom-right corner tucks every button away, so the phones side by side show only the drawing for a group photo; tap it again to bring them back -->
+<style>#photoB{position:fixed;z-index:60;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(20,18,16,.55);background:rgba(247,241,228,.8);color:#141210;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s,transform .3s}
+#photoB.on{display:flex}body.photo #photoB{opacity:.28;transform:scale(.8)}
+body.photo #saveRow,body.photo #helpB,body.photo #sndB,body.photo #plus,body.photo #reload,body.photo #num,body.photo .top,body.photo #fsB{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+#saveRow,#helpB,#sndB,#plus,#reload,#num,.top{transition:opacity .35s}
+body.photo.clean #saveRow{display:none!important}</style>
+<button id="photoB" type="button" aria-label="Hide the buttons for a photo" title="Hide the buttons for a photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg></button>
+<script>(()=>{const b=document.getElementById('photoB'),B=document.body.classList,row=document.getElementById('saveRow');if(!b)return;
+ const set=on=>{B.toggle('photo',on);b.setAttribute('aria-label',on?'Show the buttons':'Hide the buttons for a photo');b.title=b.getAttribute('aria-label')};
+ ['pointerdown','touchstart'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+ b.addEventListener('click',e=>{e.stopPropagation();set(!B.contains('photo'))});
+ // only at the end, when the end buttons are there; a new game brings everything back
+ setInterval(()=>{const end=!!row&&getComputedStyle(row).display!=='none'||B.contains('photo');b.classList.toggle('on',end&&!B.contains('playing'));if(B.contains('playing')&&B.contains('photo'))set(false)},400)})();</script>
 </body>
 </html>
