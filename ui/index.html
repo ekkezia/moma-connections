@@ -100,7 +100,7 @@ if(AUTO){const NAMES=['Ana','Leo','Mia','Sam','Eli'],W=i=>{try{return phones[i].
      if(now-me.t<me.hold){const gx=TW*(.5+.28*Math.sin(e*1.3+me.ph)),gy=TH*(.5+.3*Math.sin(e*.9+me.ph*2));tx=Math.max(-.32,Math.min(.32,(gx-x)/TW*1.6));ty=Math.max(-.32,Math.min(.32,(gy-y)/TH*1.6))
       if(now>me.sh){me.sh=now+1500+Math.random()*2000;try{d.shake()}catch(e){}shudder(i)}}
      else{tx=.5;ty=Math.max(-.2,Math.min(.2,(TH*.5-y)/TH))}}
-    else if(!st.ENDED&&st.roundOn){if(!me.g)me.g=now+3000+Math.random()*4000;if(now>me.g){me.g=now+4000+Math.random()*5000;try{d.shake()}catch(e){}shudder(i);say(NAMES[i]+' shakes to give some ink')}} // someone waiting gives ink to whoever is drawing // time to pass: roll the line off the right edge, to the next phone
+    else if(!st.ENDED&&st.roundOn){if(!me.g)me.g=now+3000+Math.random()*4000;if(now>me.g){me.g=now+4000+Math.random()*5000;try{const c=w.document.querySelector('canvas')||w.document.body;c.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,clientX:195,clientY:300}))}catch(e){}say(NAMES[i]+' taps to give some ink')}} // someone waiting gives ink to whoever is drawing // time to pass: roll the line off the right edge, to the next phone
     try{w.__setTilt(tx,ty)}catch(e){}lean(i,tx,ty)});
    if(ended&&phones.length){phase='end';endT=now;say('out of ink! everyone puts their phones side by side')}}
   else if(phase==='end'&&revealed<phones.length&&now-endT>3500+revealed*1200){const i=revealed++,w=W(i);try{const el=w.document.elementFromPoint(195,420)||w.document.body;['pointerdown','pointerup','click'].forEach(k=>el.dispatchEvent(new w.PointerEvent(k,{bubbles:true,clientX:195,clientY:420})))}catch(e){}

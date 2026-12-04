@@ -687,6 +687,14 @@ function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now
 setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
 // own ink: a phone that is waiting can shake to give some of its ink to whoever is drawing (it never gives its last drop)
 const GIFT=.1;let giftT=0;
+// own ink: a phone without the line says who has it, and that a shake gives them ink
+let lineAt=null;
+addEventListener('pointerdown',e=>{if(!(OWN&&GAME()&&roundOn&&!finished&&!holding&&!ENDED))return;const t=e.target;if(t&&t.closest&&t.closest('button,input,label,a,#plusMenu,#help'))return;giveInk()},true); // own ink: tap while waiting to give some of your ink to whoever is drawing
+function drawWaiting(g,W,H){const now=performance.now(),who=(lineAt&&lineAt!==me.id&&nameOf(lineAt))||'',y=H-Math.max(78,(parseFloat(getComputedStyle(document.body).paddingBottom)||0)+70),F='"Fira Sans Condensed",system-ui,sans-serif';
+ g.save();g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(241,238,230,.85)';g.beginPath();g.roundRect?g.roundRect(W/2-150,y-34,300,70,22):g.rect(W/2-150,y-34,300,70);g.fill();
+ g.fillStyle='#141210';g.globalAlpha=.8;g.font='700 20px '+F;g.fillText(who?who+' has the line':'someone else has the line',W/2,y-12);
+ const gave=now-giftT<1300,low=ink<=.06;g.globalAlpha=gave?1:low?.5:.75+.25*Math.sin(now/260);g.fillStyle=gave?'#c99a00':low?'#141210':'#2a9d5c';g.font='800 18px '+F;
+ g.fillText(gave?'+ ink for '+(who||'them')+'!':low?'your ink is almost gone':'tap to give them some ink',W/2,y+15);g.restore()}
 function giveInk(){const now=performance.now();if(now-giftT<700)return;const a=Math.min(GIFT,ink-.05);if(a<=.01){haptic(25);inkDropA=0;inkDropT=now;return}giftT=now;
  ink-=a;inkDropA=a;inkDropT=now;send('gift',{a,from:me.id});haptic([20,30,20]);try{SND.inkDrop?SND.inkDrop():FX.right&&FX.right()}catch(_){}}
 function takeGift(p){if(!OWN||!holding||!roundOn||finished||!p||!(p.a>0))return;const nv=Math.min(1,ink+p.a);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;haptic([15,25,15]);try{SND.refill&&SND.refill()}catch(_){}}
@@ -731,7 +739,7 @@ setInterval(refreshNeed,1000);
 function sendCarry(){if(TURNS)return;if(!GAME()||!holding||!lineShape)return;if(!lineNext||lineNext===lineShape)lineNext=pickNext(lineShape);if(!lineCol)lineCol=nextCol();const left=Math.max(0,LIFE-(performance.now()-lineT));carry={shape:lineShape,next:lineNext,col:lineCol,until:performance.now()+left,life:LIFE};send('carry',{shape:lineShape,next:lineNext,col:lineCol,left,life:LIFE})}
 setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
 function lineTick(){if(!GAME()||!holding)return;if(TURNS){lineShape=ask&&ask.got?ask.got.shape:null;lineCol=ask&&ask.got?ask.got.col:null;lineT=performance.now();return}const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
-function shake(pos){if(ENDED&&FIN&&FIN.live&&!REPLAY){fireworks();return}if(OWN&&GAME()&&roundOn&&!finished&&!holding){giveInk();return}const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
+function shake(pos){if(ENDED&&FIN&&FIN.live&&!REPLAY){fireworks();return}if(OWN&&GAME()&&roundOn&&!finished&&!holding)return; /* own ink: a shake only stamps, and only with the line; giving ink is a tap */const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&!roundOn){try{SND.lobbyShake&&SND.lobbyShake(!finished&&!outside&&isLead()&&(ring.length>=2||qs.has('alone')))}catch(_){} /* a shake in the circle: sound.js */if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){window.__startNow()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
  if(GAME()&&TURNS){turnShake(SX,SY);return}
  if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
@@ -896,7 +904,7 @@ function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Mat
  {const nb=document.getElementById('nameBox'),r=cv.getBoundingClientRect(),k=(document.documentElement.classList.contains('fakeport')?H:r.height)/H||1,top2=Math.round(Math.min(H-226,ty+56)*k);if(nb&&nb._top!==top2){nb._top=top2;nb.style.top=top2+'px';nb.style.bottom='auto'}}}
 function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);document.body.classList.toggle('naming',GAME()&&!roundOn&&!finished&&!!myN&&!outside);if(finished&&GAME()){drawCheer(x);drawFinish(x,f);drawBursts(x,f);return} // the end: nothing but the painting
 if(GAME()&&!roundOn&&myN&&!outside){waitCard();return}
-drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(TURNS&&GAME()&&roundOn)drawAsk(x);if(GAME()&&roundOn)drawInk(x,W/2,Math.max(48,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+44),.85);drawBursts(x,f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(TURNS&&GAME()&&roundOn)drawAsk(x);if(GAME()&&roundOn)drawInk(x,W/2,Math.max(48,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+44),.85);if(OWN&&GAME()&&roundOn&&!finished&&!holding&&!ENDED)drawWaiting(x,W,H);drawBursts(x,f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
@@ -925,7 +933,7 @@ let holder=null;const sayInfo=t=>say(clean()?'':t);
 // A pass is one message, and messages can get lost (a phone asleep, a busy connection). So: the receiver confirms, the sender repeats
 // until confirmed and takes the line back if nobody answers; the holder says "I have it" every 2 s; if that goes quiet, a phone picks it up.
 let passing=null,turnSeen=0,lastHb=performance.now();
-function onTurn(p){if(!p.from)window.__g0=performance.now();if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
+function onTurn(p){lineAt=p.to;if(!p.from)window.__g0=performance.now();if(!p.from&&p.players){lockRing(p.players);onRing(lastSt)}if(!p.from&&p.pal)usePal(p.pal);if(!p.from&&p.pen)PEN=p.pen;if(!p.from&&p.lw)THICK=p.lw;if(!p.from&&p.cfg&&window.__applyCfg)window.__applyCfg(p.cfg);if(locked&&!locked.includes(me.id)){markOutside();return}lastHb=performance.now();
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
