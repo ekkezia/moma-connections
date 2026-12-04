@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share the Line · live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#e9e3d6;overflow:hidden;font-family:"Fira Sans Condensed",system-ui,sans-serif;color:#141210}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#paint{position:fixed;left:0;top:0;width:1280px;height:720px;opacity:0;pointer-events:none;border:0;z-index:-1}
+#go{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(233,227,214,.9);z-index:5;cursor:pointer}
+#go div{text-align:center}#go b{display:block;font-size:44px;font-weight:800}#go span{font-size:18px;opacity:.6}
+#go.off{display:none}
+#hud{position:fixed;right:14px;bottom:10px;font-size:13px;opacity:.45;z-index:4}
+</style></head><body>
+<canvas id="cv" aria-label="Share the Line, live: every phone in the circle, its screen, the line passing, and the end"></canvas>
+<iframe id="paint" title="hidden big screen" allow="autoplay"></iframe>
+<div id="go" role="button" tabindex="0"><div><b>Share the Line · live</b><span>click to start (sound on)</span></div></div>
+<div id="hud"></div>
+<script>if(!/[?&]nogate/.test(location.search))history.replaceState(null,"",location.pathname+(location.search?location.search+"&":"?")+"nogate") /* no permission card here: the laptop starts the sound with its own click */</script>
+<script src="../variations/line/sound.js"></script>
+<script>
+// Share the Line, live (/live): a mirror of the real game for the presentation. It listens to the room like the big screen (a hidden /os inside),
+// draws the phones in their circle with what each screen shows, plays the sound out loud, and at the end lines the phones up and replays the drawing.
+// ?room=… to listen to another room. Made 4 Dec, Sofi.
+(()=>{
+const qs=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const room=qs.get('room')?'&room='+encodeURIComponent(qs.get('room')):'';
+const paint=$('paint');paint.src='../variations/line/?screen&embed&own&nogate'+room;
+const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
+const get=()=>{try{return paint.contentWindow.__live&&paint.contentWindow.__live()}catch(_){return null}};
+const cv=$('cv'),g=cv.getContext('2d');
+let sound=false;$('go').onclick=()=>{$('go').classList.add('off');sound=true;try{SND.unlock&&SND.unlock()}catch(_){}try{window.__lobby=['live'];window.__me={id:'live'};SND.band.preview(4)}catch(_){} };
+const S_=(f,...a)=>{if(!sound)return;try{f(...a)}catch(_){}};
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function bottle(x,y,s,lv,low,now){g.save();g.translate(x,y);g.scale(s,s);g.beginPath();g.roundRect?g.roundRect(-15,-12,30,36,8):g.rect(-15,-12,30,36);g.save();g.clip();g.fillStyle='#141210';g.fillRect(-20,24-36*lv,40,40);g.restore();
+ g.lineWidth=2.4;g.strokeStyle=low&&Math.sin(now/160)>0?'#d0281c':'#141210';g.beginPath();g.roundRect?g.roundRect(-15,-12,30,36,8):g.rect(-15,-12,30,36);g.stroke();g.restore()}
+function drop(x,y,R,col){g.save();g.fillStyle=col;g.beginPath();g.moveTo(x,y-R*1.5);g.quadraticCurveTo(x+R,y,x,y+R*.9);g.quadraticCurveTo(x-R,y,x,y-R*1.5);g.fill();g.restore()}
+const T=(t,x,y,sz,o={})=>{g.save();g.font=`${o.w||700} ${Math.round(sz)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=o.c||'#141210';g.globalAlpha=o.a??1;g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(t,x,y);g.restore()};
+// what happened since the last frame, for the sound
+let seen=0,lastHolder=null,arp=0,lowT=0,lastGift=0,wasEnded=false,revT=0,replayAsked=false,startT=0;
+function frame(){requestAnimationFrame(frame);
+ const d=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+ const L=get(),now=Date.now(),pn=performance.now();
+ if(!L){T('connecting…',W/2,H/2,28,{a:.5});return}
+ const ring=L.ring||[],n=Math.max(1,ring.length);
+ if(!ring.length){T('Share the Line',W/2,H/2-30,64,{w:800});T('waiting for the players to start…',W/2,H/2+30,24,{w:600,a:.55});return}
+ // sound from what happens
+ const ev=L.rec||[];if(ev.length<seen)seen=0;for(;seen<ev.length;seen++){const e=ev[seen];if(e.ev==='stamp')S_(SND.band.endArp,arp++)}
+ if(L.holder&&L.holder!==lastHolder&&!L.ended){if(lastHolder)S_(SND.band.countBeep,1);lastHolder=L.holder;if(!startT)startT=now}
+ const gifts=L.gifts||[];const lg=gifts.length?gifts[gifts.length-1].t:0;if(lg&&lg!==lastGift){lastGift=lg;S_(SND.band.endArp,arp++);S_(SND.band.endArp,arp++)}
+ const hInk=L.holder&&L.inks&&L.inks[L.holder]?L.inks[L.holder].v:1;
+ if(!L.ended&&L.holder&&hInk<.3&&now-lowT>(hInk<.12?650:1100)){lowT=now;S_(SND.band.lowBeat,hInk<.12)}
+ if(L.ended&&!wasEnded){S_(SND.band.countBeep,0)}wasEnded=L.ended;if(!L.ended){startT=startT&&L.holder?startT:0}
+ // the reveal: the phones wipe one by one (#1 first, 0.45 s apart), line up in a row, and the drawing replays and comes alive
+ if(L.revealed&&!revT){revT=now;replayAsked=false}if(!L.ended){revT=0;replayAsked=false}
+ const STEP=450,allT=(n-1)*STEP+800;if(revT&&!replayAsked&&now-revT>allT){replayAsked=true;try{if(!L.mirrorFinish||!L.mirrorFinish())tell({brush:'replay',speed:4})}catch(_){tell({brush:'replay',speed:4})}}
+ const rk=revT?Math.min(1,Math.max(0,(now-revT-allT+700)/900)):0,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,k=ease(rk);
+ const S=Math.min(W,H)/1000,cx=W/2,cy=H/2,pw=(n>6?110:n>=5?125:140)*S,phh=pw*(L.TH/L.TW),R=Math.max(pw*1.1,Math.min(W,H)/2-phh/2-56*S);
+ const rw=Math.min((W*.92)/n,(H*.86)*L.TW/L.TH),rh=rw*L.TH/L.TW,rx0=W/2-rw*n/2;
+ ring.forEach((o,i)=>{const a=Math.PI/2+i/n*Math.PI*2,px=n<=1?cx:cx+Math.cos(a)*R,py=n<=1?cy:cy+Math.sin(a)*R,rot=n<=1?0:a-Math.PI/2; /* each phone's top points to the middle of the circle, as on the floor */
+  const tx=rx0+rw*(i+.5),ty=H/2,x0=px+(tx-px)*k,y0=py+(ty-py)*k,w=pw+(rw-pw)*k,h=phh+(rh-phh)*k,bd=Math.max(1,(1-k)*8*S);
+  const hold=L.holder===o.id&&!L.ended,ik=L.inks&&L.inks[o.id]?L.inks[o.id].v:1,low=hold&&ik<.3,gift=hold&&lg&&now-lg<1300;
+  g.save();g.translate(x0,y0);g.rotate(rot*(1-k));
+  g.shadowColor='rgba(40,30,20,.22)';g.shadowBlur=18*S;rr(-w/2,-h/2,w,h,20*S*(1-k)+2);g.fillStyle='#f1eee6';g.fill();g.shadowBlur=0;
+  g.save();rr(-w/2,-h/2,w,h,20*S*(1-k)+2);g.clip();
+  const wiped=revT&&now-revT>i*STEP&&!replayAsked;
+  if(!wiped){try{g.drawImage(L.ground,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h);
+   if(L.fin&&L.ended){const F=L.fin,e=(pn-F.t)/1000,sc=w/L.TW,amp=(1.6*Math.min(1,e*2)+7*Math.exp(-e/3)*Math.min(1,e*3))*(w/390),dx=Math.sin(e*2.2)*amp,dy=Math.cos(e*1.7)*amp*.4;
+    g.save();g.imageSmoothingQuality='high';g.translate(dx,dy);g.rotate(Math.sin(e*1.3)*amp*.004);g.drawImage(F.lines,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h);g.restore();
+    (F.stamps||[]).filter(s=>(s.t!=null?s.t:Math.floor(s.x/L.TW))===i).forEach((s,q)=>{const dd=Math.max(0,e-.25-q*.14),spin=(1-Math.pow(1-Math.min(1,dd/1.1),3))*Math.PI*2,pop=dd>0&&dd<.5?1+.25*Math.sin(dd/.5*Math.PI):1;
+     g.save();g.translate(-w/2+(s.x-i*L.TW)*sc,-h/2+s.y*sc);g.rotate((s.rot||0)+spin);try{L.stamp(g,{...s,x:0,y:0,rot:0,r:s.r*sc*pop,lw:L.LW*sc})}catch(_){}g.restore()});
+    if(e<.7){g.globalAlpha=.55*(1-e/.7);g.fillStyle='#fff';g.fillRect(-w/2,-h/2,w,h);g.globalAlpha=1}}
+   else g.drawImage(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h)}catch(_){}}
+  // the game: each phone's own bottle at the top; who needs ink glows red, a gift glows gold
+  if(!L.ended){bottle(0,-h/2+30*S*(w/pw),.9*S*(w/pw)*1.6,Math.max(0,Math.min(1,ik)),low,now);
+   if(low){g.strokeStyle='#d0281c';g.globalAlpha=.35+.45*Math.abs(Math.sin(now/170));g.lineWidth=12*S;g.strokeRect(-w/2,-h/2,w,h);g.globalAlpha=1}
+   if(gift){const e=(now-lg)/1300;g.strokeStyle='#f3c21f';g.globalAlpha=1-e;g.lineWidth=16*S;g.strokeRect(-w/2,-h/2,w,h);g.globalAlpha=1;drop(0,-h/2+30*S+(1-e)*-40*S,10*S,'#f3c21f')}}
+  // the end, before the reveal: what each phone says
+  if(L.ended&&!revT){const tapped=(L.taps||[]).includes(o.id);g.fillStyle='rgba(241,238,230,.9)';g.fillRect(-w/2,-h/2,w,h);
+   T('We shared',0,-h*.16,w*.13,{w:800});T('the line.',0,-h*.16+w*.15,w*.13,{w:800});T(tapped?'✓ ready':'tap to reveal',0,h*.2,w*.09,{c:tapped?'#2a9d5c':'rgba(20,18,16,.55)'})}
+  g.restore();
+  g.lineWidth=bd;g.strokeStyle=hold?'#d6332a':'#1c1a18';rr(-w/2,-h/2,w,h,20*S*(1-k)+2);if(k<1)g.stroke();
+  g.restore();
+  if(k<.5){const lr=R+phh/2+26*S,lx=n<=1?cx:cx+Math.cos(a)*lr,ly=n<=1?cy+phh/2+26*S:cy+Math.sin(a)*lr;g.globalAlpha=1-k*2;T((o.name||'#'+o.n)+(i===0?' · leader':''),lx,ly,22*S,{w:700,c:hold?'#d6332a':'#5d564b'});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
+ // the middle of the circle: what is happening
+ if(!revT){if(L.ended){const need=ring.filter(o=>!o.away),t=need.filter(o=>(L.taps||[]).includes(o.id)).length;T('We shared',cx,cy-38*S,38*S,{w:800});T('the line.',cx,cy+2*S,38*S,{w:800});T(t+' of '+need.length+' ready',cx,cy+44*S,20*S,{w:600,a:.6})}
+  else{const h=ring.find(o=>o.id===L.holder);if(h){T(h.name||'#'+h.n,cx,cy-24*S,34*S,{w:800,c:hInk<.3?'#d0281c':'#141210'});T('has the line',cx,cy+8*S,22*S,{w:600,a:.6});if(hInk<.3)T('needs ink!',cx,cy+38*S,24*S,{w:700,c:'#d0281c'})}
+   else T('get ready…',cx,cy,30*S,{w:700,a:.5})}}
+ $('hud').textContent=n+' phones'+(startT&&!L.ended?' · '+Math.round((now-startT)/1000)+' s':'');
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
