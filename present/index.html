@@ -157,7 +157,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 
 /* 4 Dec: the new opening, three animated slides with almost no text */
 .vis{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4vh 4vw}
-.vis svg{width:100%;height:100%;display:block;overflow:visible}
+.vis>svg{width:100%;height:100%;display:block;overflow:visible}
 .vis text{font-family:'Fira Sans Condensed',system-ui,sans-serif}
 #opTitle{position:absolute;left:50%;top:36%;height:clamp(80px,16vh,190px);width:auto;transform:translate(-50%,-50%) scale(.96);opacity:0;transition:opacity 1.2s ease,transform 1.6s ease;filter:drop-shadow(0 0 18px #f3ecdd) drop-shadow(0 0 30px #f3ecdd)}
 #opTitle.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -225,7 +225,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   <!-- the zoom: from the phone in their hands to its screen, enlarged -->
   <path d="M424 268 L1000 128 M424 330 L1000 672" stroke="#9b9385" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
   <g id="pnBig"><rect x="1005" y="125" width="310" height="550" rx="34" fill="#f1eee6" stroke="#1c1a18" stroke-width="14"/>
-   <g clip-path="url(#pnClip)"><path id="pnInk" d="" fill="none" stroke="#141210" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#inkF)"/><g id="pnStamps"></g><circle id="pnTip" r="7" fill="#141210"/></g></g>
+   <g clip-path="url(#pnClip)"><svg id="pnReal" x="1015" y="135" width="290" height="530" viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice"><image href="media/rec/big.jpg" width="3000" height="5850"/></svg><path style="display:none" id="pnInk" d="" fill="none" stroke="#141210" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#inkF)"/><g id="pnStamps" style="display:none"></g><circle id="pnTip" r="0" fill="none"/></g></g>
   <text x="400" y="832" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">it senses how it moves</text>
   <text x="1160" y="740" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">so it becomes an ink pen</text></svg></div>
 </section>
@@ -1081,8 +1081,44 @@ requestAnimationFrame(frame);
    if(!cap.dataset.on){cap.dataset.on=1;CAP.split(/(ink|one phone|everyone)/).forEach(w=>{if(w==='ink'){const tp=el('tspan',{class:'hwInk'});tp.textContent=w;cap.append(tp)}else if(w==='one phone'||w==='everyone'){const tp=el('tspan',{class:'ulw'});tp.textContent=w;cap.append(tp)}else if(w)cap.append(w)})}
    // underline the marked words once the caption has been laid out
    if(!cap.dataset.ul&&cap.getComputedTextLength()>0){cap.dataset.ul=1;let n=0;const y=+cap.getAttribute('y')+12;[...cap.childNodes].forEach(c=>{const L=c.textContent.length;if(c.classList&&c.classList.contains('ulw')){try{const a=cap.getStartPositionOfChar(n).x,b=cap.getEndPositionOfChar(n+L-1).x,m=(a+b)/2;sv.append(el('path',{class:'shUl',d:`M${a-4} ${y+2} C ${m-40} ${y-4}, ${m+40} ${y+6}, ${b+4} ${y}`,pathLength:1}))}catch(e){}}n+=L})}})};
- scene($('shSvg1'),0,8.3,'tilt to draw, then pass the line on');scene($('shSvg2'),3.4,7.6,'when one phone runs low, others can give it some of their ink');scene($('shSvg3'),10.4,15,'when one phone runs out of ink, the drawing will be completed for everyone');
+ 
 
+})();
+</script>
+
+<script>
+// 4 Dec: the mechanism slides play the real game: five phones recorded in one round of /o, in a circle, at twice the speed
+(()=>{const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ const META={"d0": 84, "d1": 84, "d2": 84, "d3": 84, "d4": 84, "l0": 40, "l1": 40, "l2": 40, "l3": 40, "l4": 40, "c0": 16, "c1": 16, "c2": 16, "c3": 16, "c4": 16, "big": 84},FPS=8,CW=200,CH=433,COLS=10;
+ const shown=x=>{const s=x&&x.closest('.slide');return s&&s.classList.contains('on')};
+ const cell=(vb,i)=>vb.setAttribute('viewBox',`${(i%COLS)*CW} ${Math.floor(i/COLS)*CH} ${CW} ${CH}`);
+ function real(sv,pre,cap,opt={}){sv.setAttribute('viewBox','0 0 1600 900');sv.innerHTML='';
+  const N=5,R=300,cx=800,cy=425,W=118,H=256,P=[...Array(N)].map((_,i)=>{const a=(-90+i*72)*Math.PI/180;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}});
+  const ring=el('circle',{cx,cy,r:R,fill:'none',stroke:'#9b9385','stroke-width':2,'stroke-dasharray':'6 9'});sv.append(ring);
+  const vbs=P.map((p,k)=>{const n=META[pre+k],g=el('g',{transform:`translate(${p.x-W/2} ${p.y-H/2})`}),cid='rc'+pre+k;
+   const cp=el('clipPath',{id:cid});cp.append(el('rect',{width:W,height:H,rx:16}));const vb=el('svg',{width:W,height:H,viewBox:`0 0 ${CW} ${CH}`,preserveAspectRatio:'xMidYMid slice'});
+   vb.append(el('image',{href:`media/rec/${pre}${k}.jpg`,width:COLS*CW,height:Math.ceil(n/COLS)*CH}));
+   g.append(vb,el('rect',{x:-4,y:-4,width:W+8,height:H+8,rx:18,fill:'none',stroke:'#1c1a18','stroke-width':10}));
+   const num=el('text',{x:W/2,y:H+38,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#6f675b'});num.textContent='#'+(k+1);g.append(num);sv.append(g);return{vb,n}});
+  // the caption: 'ink' written by hand, 'one phone' and 'everyone' underlined
+  const c=el('text',{class:'shCap',x:800,y:872,'text-anchor':'middle','font-size':38,'font-weight':700,fill:'#141210'});sv.append(c);
+  cap.split(/(ink|one phone|everyone)/).forEach(w=>{if(w==='ink'){const t=el('tspan',{class:'hwInk'});t.textContent=w;c.append(t)}else if(w==='one phone'||w==='everyone'){const t=el('tspan',{class:'ulw'});t.textContent=w;c.append(t)}else if(w)c.append(w)});
+  let ul=false;const under=()=>{if(ul||!(c.getComputedTextLength()>0))return;ul=true;let n=0;const y=884;[...c.childNodes].forEach(ch=>{const L=ch.textContent.length;if(ch.classList&&ch.classList.contains('ulw')){try{const a=c.getStartPositionOfChar(n).x,b=c.getEndPositionOfChar(n+L-1).x,m=(a+b)/2;sv.append(el('path',{class:'shUl',d:`M${a-4} ${y+2} C ${m-40} ${y-4}, ${m+40} ${y+6}, ${b+4} ${y}`,pathLength:1}))}catch(e){}}n+=L})};
+  // giving: a drop of ink from #3 to #1, −5% on the giver, +10% on the one running low
+  let fx=null;if(opt.give){const from=P[2],to=P[0],drop=el('circle',{r:14,fill:'#141210',opacity:0}),lb=(x,y,t,col)=>{const e=el('text',{x,y,'text-anchor':'middle','font-size':46,'font-weight':800,fill:col,opacity:0});e.textContent=t;sv.append(e);return e};
+   sv.append(drop);fx={from,to,drop,minus:lb(from.x+W/2+60,from.y,'−5%','#141210'),plus:lb(to.x+W/2+70,to.y,'+10%','#2f8a4e')}}
+  let was=false,t0=0;function f(now){requestAnimationFrame(f);const on=shown(sv);if(on&&!was)t0=now;was=on;if(!on)return;under();const t=(now-t0)/1000,i=Math.floor(t*FPS);
+   vbs.forEach(o=>cell(o.vb,opt.hold&&i>=o.n?o.n-1:i%o.n));
+   if(fx){const T=3.2,u=t%T,e=Math.min(1,Math.max(0,(u-.6)/.9)),ee=e*e*(3-2*e),mx=(fx.from.x+fx.to.x)/2,my=(fx.from.y+fx.to.y)/2;
+    const x=(1-ee)*(1-ee)*fx.from.x+2*(1-ee)*ee*mx+ee*ee*fx.to.x,y=(1-ee)*(1-ee)*fx.from.y+2*(1-ee)*ee*my+ee*ee*fx.to.y;
+    fx.drop.setAttribute('cx',x);fx.drop.setAttribute('cy',y);fx.drop.setAttribute('opacity',u>.5&&u<1.6?1:0);
+    fx.minus.setAttribute('opacity',u>.5&&u<2.9?1:0);fx.plus.setAttribute('opacity',u>1.5&&u<2.9?1:0)}}
+  requestAnimationFrame(f);sv.closest('.slide').addEventListener('replay',()=>{was=false})}
+ real($('shSvg1'),'d','tilt to draw, then pass the line on');
+ real($('shSvg2'),'l','when one phone runs low, others can give it some of their ink',{give:1});
+ real($('shSvg3'),'c','when one phone runs out of ink, the drawing will be completed for everyone',{hold:1});
+ // the phone slide: phone 1's footage in the enlarged screen
+ {const vb=$('pnReal'),n=META.big;let was=false,t0=0;(function f(now){requestAnimationFrame(f);const s=vb.closest('.slide');if(!s.classList.contains('on')){was=false;return}if(!was){t0=now;was=true}const i=Math.floor((now-t0)/1000*FPS)%n;vb.setAttribute('viewBox',`${(i%10)*300} ${Math.floor(i/10)*650} 300 650`)})(performance.now())}
 })();
 </script>
 </body>
