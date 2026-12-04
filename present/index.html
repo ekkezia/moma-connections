@@ -221,11 +221,20 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   <text x="1160" y="740" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">so it becomes an ink pen</text></svg></div>
 </section>
 
-<!-- C: how the ink is shared, as a loop: draw, pass, share, complete -->
-<section class="slide" data-title="Opening: sharing the ink" data-notes="Imagine this scenario: each of us has some ink. To draw, you move your phone. When someone runs low, you have the choice whether to share some of yours. As in real life, giving costs you a little, but what you give is what keeps someone else creating. And when anyone in the circle runs dry, the drawing is complete, for all of us. → (shout) Hey everyone, let&#x27;s share the line! Players come up and form the circle; you shake. Go to the next slide.">
- <div class="vis"><svg id="shSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones in a circle, each with its own ink. The line passes around the circle; when one phone runs low, another taps to give it some ink; when one runs dry, the drawing is complete."><g id="shArcs"></g><g id="shFx"></g><g id="shPh"></g>
-  <text id="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
+<!-- C: how the ink is shared, in three slides: draw and pass, running low and giving, complete -->
+<section class="slide" data-title="Mechanism 1: draw and pass" data-notes="Imagine this scenario: each of us has some ink. To draw, you move your phone.">
+ <div class="vis"><svg id="shSvg1" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones in a circle; the line passes from one to the next as each draws."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
+  <text class="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
 </section>
+<section class="slide" data-title="Mechanism 2: running low, giving" data-notes="When someone runs low, you have the choice whether to share some of yours. As in real life, giving costs you a little, but what you give is what keeps someone else creating.">
+ <div class="vis"><svg id="shSvg2" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="One phone runs low on ink; another taps and gives it some of theirs."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
+  <text class="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
+</section>
+<section class="slide" data-title="Mechanism 3: complete" data-notes="And when anyone in the circle runs dry, the drawing is complete, for all of us. → (shout) Hey everyone, let's share the line! Players come up and form the circle; you shake. Go to the next slide.">
+ <div class="vis"><svg id="shSvg3" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="One phone runs dry, and the drawing is complete for everyone."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
+  <text class="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
+</section>
+
 
 <!-- 0: the hook, on black, so the room looks at the speaker -->
 <div id="credit">Elizabeth Kezia Widjaja &amp; Sofía Bernasconi</div>
@@ -1018,17 +1027,17 @@ requestAnimationFrame(frame);
    if(t-lastS>2.4){lastS=t;const g=SH(kinds[ks++%4],26);g.setAttribute('transform',`translate(${x+(ks%2?30:-30)} ${y-30}) scale(.1)`);g.style.transition='transform .35s cubic-bezier(.3,1.6,.5,1)';st.append(g);requestAnimationFrame(()=>requestAnimationFrame(()=>g.setAttribute('transform',`translate(${x+(ks%2?30:-30)} ${y-30})`)))}})}
 
  // C · five phones in a circle, each with its own ink: draw and pass, share, complete
- {const sv=$('shSvg'),N=5,R=255,cx=800,cy=370,P=[...Array(N)].map((_,i)=>{const a=(-90+i*72)*Math.PI/180;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}}),T=15;
+ const scene=(sv,W0,W1,CAP)=>{const q=c=>sv.querySelector('.'+c),N=5,R=255,cx=800,cy=370,P=[...Array(N)].map((_,i)=>{const a=(-90+i*72)*Math.PI/180;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}}),T=W1-W0;
   const lv=[[[0,.7],[2.6,.36]],[[0,.5],[3.3,.5],[5.0,.13],[5.6,.13],[6.4,.38],[7.4,.3]],[[0,.8],[8.1,.8],[10.4,.46]],[[0,.6],[5.6,.6],[6.4,.47],[11.1,.47],[12.9,0]],[[0,.75]]];
   const at=(k,t)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<=k[i][0]){const[a,b]=[k[i-1],k[i]];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return k[k.length-1][1]};
   const passes=[[0,2.6,3.3],[1,7.4,8.1],[2,10.4,11.1],[3,12.9,13.4],[4,13.4,13.9]];
-  const arcs=passes.map(([i])=>{const a=P[i].a,b=P[(i+1)%N].a+(i===N-1?2*Math.PI:0),p=el('path',{d:`M${cx+Math.cos(a)*R} ${cy+Math.sin(a)*R} A${R} ${R} 0 0 1 ${cx+Math.cos(b)*R} ${cy+Math.sin(b)*R}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1});$('shArcs').append(p);return p});
+  const arcs=passes.map(([i])=>{const a=P[i].a,b=P[(i+1)%N].a+(i===N-1?2*Math.PI:0),p=el('path',{d:`M${cx+Math.cos(a)*R} ${cy+Math.sin(a)*R} A${R} ${R} 0 0 1 ${cx+Math.cos(b)*R} ${cy+Math.sin(b)*R}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1});q('shArcs').append(p);return p});
   const W=84,H=150,ph=P.map(p=>{const g=el('g',{transform:`translate(${p.x} ${p.y})`}),fr=el('rect',{x:-W/2,y:-H/2,width:W,height:H,rx:16,fill:'#f1eee6',stroke:'#1c1a18','stroke-width':7}),
     clip=el('clipPath',{id:'shc'+Math.random().toString(36).slice(2)}),cr=el('rect',{x:-W/2+5,y:-H/2+5,width:W-10,height:H-10,rx:11});clip.append(cr);
-    const ink=el('rect',{x:-W/2,y:0,width:W,height:H,fill:'#141210','clip-path':`url(#${clip.id})`,opacity:.82});g.append(clip,fr,ink);$('shPh').append(g);return{g,fr,ink}});
-  const drop=el('circle',{r:12,fill:'#141210',opacity:0}),tap=el('circle',{r:10,fill:'none',stroke:'#d6332a','stroke-width':4,opacity:0});$('shFx').append(tap,drop);
-  const cap=$('shCap');
-  loop(sv,t0=>{const t=t0%T,done=t>=12.9;
+    const ink=el('rect',{x:-W/2,y:0,width:W,height:H,fill:'#141210','clip-path':`url(#${clip.id})`,opacity:.82});g.append(clip,fr,ink);q('shPh').append(g);return{g,fr,ink}});
+  const drop=el('circle',{r:12,fill:'#141210',opacity:0}),tap=el('circle',{r:10,fill:'none',stroke:'#d6332a','stroke-width':4,opacity:0});q('shFx').append(tap,drop);
+  const cap=q('shCap');
+  loop(sv,t0=>{const t=W0+t0%T,done=t>=12.9;
    const holder=t<2.95?0:t<7.75?1:t<10.75?2:3;
    ph.forEach((o,i)=>{const v=at(lv[i],t),low=v<.2&&!done;o.ink.setAttribute('y',(H/2-5-(H-10)*v).toFixed(1));o.ink.setAttribute('fill',low?'#d6332a':'#141210');
     const hold=i===holder&&!done,pulse=low?.5+.5*Math.sin(t*12):0;
@@ -1038,7 +1047,9 @@ requestAnimationFrame(frame);
    // phone #4 taps, a drop of ink flies to phone #2
    const tp=(t-5.2)/.5;tap.setAttribute('opacity',tp>0&&tp<1?1-tp:0);tap.setAttribute('cx',P[3].x);tap.setAttribute('cy',P[3].y);tap.setAttribute('r',10+tp*60);
    const dp=(t-5.6)/.8;if(dp>0&&dp<1){const e=ease(dp),mx=(P[3].x+P[1].x)/2,my=(P[3].y+P[1].y)/2-40,x=(1-e)*(1-e)*P[3].x+2*(1-e)*e*mx+e*e*P[1].x,y=(1-e)*(1-e)*P[3].y+2*(1-e)*e*my+e*e*P[1].y;drop.setAttribute('cx',x);drop.setAttribute('cy',y);drop.setAttribute('opacity',1)}else drop.setAttribute('opacity',0);
-   cap.textContent=done?'one runs dry: the drawing is complete':t>4.6&&t<7.4?'share your ink':'draw, then pass the line'})}
+   cap.textContent=CAP})};
+ scene($('shSvg1'),0,8.3,'draw, then pass the line');scene($('shSvg2'),3.4,7.6,'running low? someone can share their ink');scene($('shSvg3'),10.4,15,'one runs dry: the drawing is complete');
+
 })();
 </script>
 </body>
