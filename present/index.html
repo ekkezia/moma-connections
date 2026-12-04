@@ -658,7 +658,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 <script>
 (()=>{
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
-const room=(qs.get('room')||'miro').replace(/[^\w-]/g,'')||'miro' /* the same room a phone joins when it opens plain /l */;
+const RDEF=qs.has('sharedink')?'miro':'own',room=(qs.get('room')||RDEF).replace(/[^\w-]/g,'')||RDEF /* the same room a phone joins when it opens plain /o (own ink: 'own'; /l: 'miro') */;
 const etch=(qs.has('etch')?'&etch':'')+(qs.has('sharedink')?'':'&own'); /* the phones and the hidden big screen play the latest game, own ink (/o); ?sharedink for the old shared ink */const joinURL=new URL((qs.has('sharedink')?'../l/':'../o/')+'?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
 const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
 // ---------- QR ----------
