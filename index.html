@@ -1,3 +1,20 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MoMA Connections · prototypes</title>
-<style>body{font-family:system-ui,sans-serif;background:#070d24;color:#eef1ff;padding:32px;line-height:1.5}a{color:#5ee08a;font-size:22px}</style></head>
-<body><h1>MoMA Connections · prototypes</h1><p><a href="compass/">Compass test →</a></p><p><a href="bump/">Bump to connect (phones) →</a></p><p><a href="bump/?screen">Bump to connect · big screen →</a></p><p><a href="develop/">Develop (phones) →</a></p><p><a href="develop/?screen">Develop · big screen →</a></p><p><a href="ink/">Ink (phones) →</a></p><p><a href="ink/?screen&demo">Ink · big screen →</a></p><p><a href="rgb/">RGB (phones) →</a></p><p><a href="rgb/?screen">RGB · big screen →</a></p><p><a href="variations/">Variations (all versions, with notes) →</a></p><p><a href="drop/">Corre la gota (phones) →</a></p><p><a href="drop/?screen">Corre la gota · big screen →</a></p><p>Open on your phone in Safari or Chrome, tap Start, and allow motion access.</p></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Share the Line</title>
+<!--
+  The production address: ekkezia.github.io/moma-connections/
+  It always opens the stable version of the game, with the address's extras passed on:
+    /                → the phones (same room as /l, the room the presentation's QR code joins)
+    /?screen         → the big screen (same as /ls)
+  Which version is "stable" is set in one place, STABLE below:
+    'line' → /l and /ls (Share the Line, the main game)
+    'dots' → /d and /ds (the dot-to-dot version)
+  The old list of prototypes is at /prototypes/.
+-->
+<script>
+const STABLE='line';
+const PATHS={line:['l/','ls/'],dots:['d/','ds/']};
+const q=new URLSearchParams(location.search),scr=q.has('screen');q.delete('screen');
+const p=PATHS[STABLE]||PATHS.line,rest=q.toString();
+location.replace((scr?p[1]:p[0])+(rest?'?'+rest:'')+location.hash);
+</script>
+<noscript><p><a href="l/">Open Share the Line</a></p></noscript>
+</head><body style="background:#f1eee6"></body></html>

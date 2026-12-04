@@ -60,3 +60,10 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   - When everyone is in, the leader shakes (the count-off) and the game starts.
   - The code is `jStep`, `jScreen`, `jPhase` and `jArrived`, just above `// ---------- a game ----------`. If you change the tutorial's steps or wording in `onboard.js`, update `J.steps` and `J.subs` to match.
 - With `?embed` (the presentation's demo slide), Sound stays off, so the simulation is silent there.
+
+## Production address and the demo slide's live mirror (4 Dec, 02:45, Kezia's session)
+
+- **`ekkezia.github.io/moma-connections/`** is the production address. It opens the stable game: phones go to `/l`, and `/?screen` goes to `/ls`; the rest of the address is passed on. Which game is stable is set by `STABLE` in the root `index.html` (`'line'` or `'dots'`). The old list of prototypes moved to `/prototypes/`.
+- **The demo slide mirrors the real game live** (`present/`, `LIVE`): it draws every phone in the circle with its part of the line as it is drawn, who holds the line, then "Out of ink!" with who has tapped to reveal, then the reveal (the phones wipe away #1 first, 0.45 s apart, line up in a row, and the big screen replays at 4×). `?simdemo` brings back the simulation there.
+- It reads the hidden big screen through **`window.__live()`**, defined at the top of the big screen's code in `variations/line/index.html`, plus two screen handlers, `revOk` and `reveal`. Please keep them.
+- **Fixed in the big screen (Sofi's file, small changes):** the big screen stopped drawing at the first stroke of a game, because its drawing code touched phone-only variables that don't exist on the screen (`LINE_INK`, `inkF`, `wrongB`, `holding`, `FIN`). `LINE_INK` and `inkF` are now declared before the screen's code, the other two checks skip the screen (`!isScreen`), and `draw()` catches an error so one bad frame can't freeze the screen. If you add phone variables to shared drawing code (`drawPts`, `drawGhost`, `onOp`), declare them before `if(isScreen){` or guard them.

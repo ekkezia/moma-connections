@@ -441,7 +441,7 @@ function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){i
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
 function onOp(o){if(!REPLAY&&!isScreen&&(o.k==='pts'||o.k==='stamp'))recEv.push([performance.now(),o]);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
- if(o.k==='pts'){LINE_INK=o.ink!=null?o.ink:1;drawPts(o.sid,o.pts,o.w);if(REPLAY&&FIN&&FIN.snd&&o.pts.length){const q=o.pts[o.pts.length-1],q0=o.pts[0];try{SND.line(q[0],q[1]);SND.brush(2.5)}catch(_){}}}else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);if(REPLAY&&FIN&&FIN.snd){try{SND.band.endArp(FIN.k=(FIN.k||0)+1)}catch(_){}} /* in the replay too, each stamp is a note of the chord the band is playing */intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
+ if(o.k==='pts'){LINE_INK=o.ink!=null?o.ink:1;drawPts(o.sid,o.pts,o.w);if(REPLAY&&!isScreen&&FIN&&FIN.snd&&o.pts.length){const q=o.pts[o.pts.length-1],q0=o.pts[0];try{SND.line(q[0],q[1]);SND.brush(2.5)}catch(_){}}}else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);if(REPLAY&&FIN&&FIN.snd){try{SND.band.endArp(FIN.k=(FIN.k||0)+1)}catch(_){}} /* in the replay too, each stamp is a note of the chord the band is playing */intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
 let cursor={x:TW/2,y:TH/2};
 // draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
 // ---------- modes: 'multi' = everyone draws their own line; 'game' = one ink for everyone, and a ghost shape to find together ----------
@@ -454,7 +454,7 @@ function ghostTrace(x,o){if(o.shape==='spiral'){x.save();x.translate(o.x,o.y);x.
  if(o.shape==='star'){x.save();x.translate(o.x,o.y);for(let i=0;i<4;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*o.r,Math.sin(a)*o.r);x.lineTo(-Math.cos(a)*o.r,-Math.sin(a)*o.r);x.stroke()}x.restore();return}
  shapeOutline(x,o)}
 function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
- goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,now=performance.now(),wr=wrongB===g0&&now-wrongT<750,rd=!wr&&holding&&GAME()&&g0.t===myN-1&&lineShape===g0.shape&&Math.hypot(cursor.x-gx,cursor.y-g0.y)<g0.r*NEAR,o={shape:g0.shape,r:g0.r,x:gx+(wr?Math.sin(now/22)*7:0),y:g0.y,rot:0};
+ goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,now=performance.now(),wr=(()=>{try{return wrongB===g0&&now-wrongT<750}catch(_){return false}})() /* wrongB is a phone variable: on the big screen it doesn't exist */,rd=!wr&&!isScreen&&holding&&GAME()&&g0.t===myN-1&&lineShape===g0.shape&&Math.hypot(cursor.x-gx,cursor.y-g0.y)<g0.r*NEAR,o={shape:g0.shape,r:g0.r,x:gx+(wr?Math.sin(now/22)*7:0),y:g0.y,rot:0};
   x.save();x.lineJoin='round';x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle=wr?'#d0281c':rd?'#2e9e5b':'rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=wr||rd?4:act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
   if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
   x.setLineDash([]); // one, two or three dots: the order
@@ -474,8 +474,14 @@ function localRule(){if(myMat!=null)return{...matOf(myMat),size:['small','medium
 function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.shape:'circle',color:PAL[r.color]?r.color:'red',size:SIZES[r.size]?r.size:'medium',reading:String(r.reading||'').slice(0,160)}}
 
 // =================== SCREEN VIEW ===================
+let LINE_INK=1;const inkF=v=>Math.max(.06,Math.min(1,.12+v*1.25)); // how thick the line is for this much ink: thinner and thinner, then almost nothing
+/* declared before the big screen's code: the screen draws the line too (it used to stop at the first stroke) */
 if(isScreen){document.body.classList.add('screen');
  const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=true;
+ // for the presentation's demo slide (same site): what every phone shows right now, so the slide can mirror the game live: each phone's panel, who holds the line, out of ink, who has tapped to reveal, and the reveal itself
+ const revS=new Set();let revealed=false,revealAt=0;const revChk=()=>{if(!ENDED||revealed)return;const need=ring.filter(o=>!o.away);if(need.length&&need.every(o=>revS.has(o.id))){revealed=true;revealAt=Date.now()}};
+ window.__live=()=>{if(!ENDED){revS.clear();revealed=false;revealAt=0}let nm=()=>'';try{nm=id=>nameOf(id)||''}catch(_){}
+  return{paint,ground,TW,TH,holder,ended:!!ENDED,revealed,revealAt,taps:[...revS],ring:ring.map(o=>{let name='';try{name=nm(o.id)}catch(_){}return{n:o.n,id:o.id,away:!!o.away,name}})}};
  // during the round the big screen shows only empty panels and who holds the brush: nobody sees the painting until the phones come together
  function hidden(x,cw,chh){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const n=Math.max(1,ring.length),g=12,s=Math.min((cw-12-g*(n-1))/(TW*n),(chh-12)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
   ring.forEach((o,i)=>{const px=ox+i*(TW*s+g),on=o.id===holder;x.fillStyle=on?'#efe6d2':'#ddd1b8';x.fillRect(px,oy,TW*s,TH*s);
@@ -484,11 +490,13 @@ if(isScreen){document.body.classList.add('screen');
  try{$('key').value=localStorage.getItem('miro-key')||''}catch(e){}
  const keyOk=()=>{const k=$('key').value.trim();$('keyS').textContent=k?'Claude on':'no key: shapes are chosen by chance';try{localStorage.setItem('miro-key',k)}catch(e){}return k};keyOk();$('key').oninput=keyOk;
  function draw(){const d=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;x.setTransform(d,0,0,d,0,0);
+  try{ /* one bad frame must not freeze the big screen */
   if(shown)drawView(x,cv.clientWidth,cv.clientHeight,document.body.classList.contains('scrfull')?0:6,!!holder&&!ENDED,0,Math.max(1,ring.length,ENDED?endN:0,(typeof rec!=='undefined'&&rec&&rec.loaded)||0),document.body.classList.contains('scrfull')?5:7);else hidden(x,cv.clientWidth,cv.clientHeight);
   if(GAME()&&!ENDED&&holder&&carry)drawCarry(x,cv.clientWidth/2-50,48,1.2);
   if(ENDED&&(performance.now()-(window.__endT||0))<10000){x.save();x.globalAlpha=Math.min(1,(10000-(performance.now()-(window.__endT||0)))/1500);if(ENDIMG.complete&&ENDIMG.naturalWidth){const ih=Math.min(150,cv.clientHeight*.28),iw=ih*ENDIMG.naturalWidth/ENDIMG.naturalHeight;x.drawImage(ENDIMG,cv.clientWidth/2-iw/2,16,iw,ih)}x.restore()}
   const h=ring.find(o=>o.id===holder);
   $('scrSub').textContent=`Room "${room}" · ${ring.length} phone${ring.length===1?'':'s'} · phones open ${location.origin+location.pathname}`+(qs.get('room')?'?room='+room:'')+(h?` · #${h.n} has the brush`:'')+(state?' · '+state:'');
+  }catch(e){if(!window.__drawErr){window.__drawErr=1;console.warn('big screen draw',e&&e.message,e&&e.stack&&e.stack.split('\n')[1])}}
   requestAnimationFrame(draw)}
  function snapshot(){const n=Math.max(1,ring.length),c=document.createElement('canvas');c.width=Math.min(1400,n*300);c.height=Math.round(c.width/n*TH/TW);{const cg=c.getContext('2d');cg.drawImage(ground,0,0,n*TW,TH,0,0,c.width,c.height);cg.drawImage(paint,0,0,n*TW,TH,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.75).split(',')[1]}
  async function ask(text){const key=keyOk();if(!key)return null;
@@ -511,7 +519,7 @@ if(isScreen){document.body.classList.add('screen');
   const title=r&&r.title?String(r.title).slice(0,140):autoT,line=r&&r.line?String(r.line).slice(0,200):autoL;
   send('end',{title,line});$('cap').innerHTML=`<i>${esc(title)}</i><small>${esc(line)||'by everyone in the circle'} · put your phones together, #1 to #${ring.length}</small>`+(shown?'':' <button class="btn" id="showB" style="margin-top:8px">Show it on the big screen</button>')+' <button class="btn" id="replayE" style="margin-top:8px">Replay with sound</button> <button class="btn" id="saveE" style="margin-top:8px">Save image</button>';state='finished';$('saveE').onclick=savePNG;$('replayE').onclick=()=>replay(+$('rSpd').value);
   if($('showB'))$('showB').onclick=()=>{shown=true;$('showB').remove()}}
- const h={panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:p=>{try{SND.right(p&&p.shape)}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();window.__endT=performance.now();endN=Math.max(endN,(locked||[]).length,ring.length);ENDED=true;carry=null;holder=null;onDone();locked=null;ring=ringOrder(lastSt);setPanels(Math.max(ring.length,endN))},carry:p=>{carry={...p,until:performance.now()+p.left}},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
+ const h={revOk:p=>{if(p&&p.id){revS.add(p.id);revChk()}},reveal:()=>{if(ENDED&&!revealed){revealed=true;revealAt=Date.now()}},panel:p=>{const im=new Image();im.onload=()=>{pg.save();pg.globalCompositeOperation='destination-over';pg.drawImage(im,p.t*TW,0,TW,TH);pg.restore()};im.src=p.img},sync:p=>{if(p.players){lockRing(p.players);ring=ringOrder(lastSt);setPanels(ring.length)}holder=p.holder;if(p.goal){goal=p.goal}},swap:p=>{swapId(p.from,p.to);ring=ringOrder(lastSt)},cheer:p=>{try{SND.right(p&&p.shape)}catch(e){}},goal:p=>{goal=p;score=p.k||0},goalDone:p=>{score=p.k;goal=null;try{SND.spiral()}catch(e){}},pts:onOp,stamp:o=>{onOp(o);SND.setChord(o.ch);SND.shape(o.r,o.shape,o.color)},ground:p=>setGround(p.t,p.g),turn:p=>{if(p.from){SND.setChord(p.ch!=null?p.ch-1:p.n-1);SND.cross()}SND.setChord(p.ch!=null?p.ch:p.n);onTurn(p)},done:()=>{SND.end();window.__endT=performance.now();endN=Math.max(endN,(locked||[]).length,ring.length);ENDED=true;carry=null;holder=null;onDone();locked=null;ring=ringOrder(lastSt);setPanels(Math.max(ring.length,endN))},carry:p=>{carry={...p,until:performance.now()+p.left}},clear:()=>{clearPaint();shown=$('live').checked;$('cap').innerHTML=''}};
  // ---- record everything that happens in a painting, so it can be replayed with its sound ----
  let rec=null,R=null,capBefore='';
  let doneAt=0;
@@ -654,8 +662,8 @@ function drawAsk(g){if(!ask||!myN)return;const i=myN-1,n=ring.length,mine=i===as
  g.save();g.font='600 12px "Fira Sans Condensed",system-ui,sans-serif';g.textAlign='center';g.fillStyle='#141210';g.globalAlpha=.5;g.fillText(`turn ${Math.min(ask.k+1,turnsTotal())} of ${turnsTotal()}`,W/2,y0+h+15);g.restore()}
 const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 // the shared ink (3 Dec, 9 pm notes): one bottle for the whole circle. It drains while the line is held, faster as the game goes on; every pass refills it a little. Empty: the painting is done.
-let inkRush=false,inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0,LINE_INK=1;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.2,INK_BASE=1/(+qs.get('ink')||30);const DIFK=()=>[.55,.75,1,1.35,1.8][((window.__dif&&window.__dif())||3)-1],DIFS=()=>[.75,.88,1,1.12,1.25][((window.__dif&&window.__dif())||3)-1];window.__sendDif=(v,m)=>{try{send('cfg',v?{dif:v}:{mus:m})}catch(_){}};
-const inkF=v=>Math.max(.06,Math.min(1,.12+v*1.25)); // how thick the line is for this much ink: thinner and thinner, then almost nothing
+let inkRush=false,inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.2,INK_BASE=1/(+qs.get('ink')||30);const DIFK=()=>[.55,.75,1,1.35,1.8][((window.__dif&&window.__dif())||3)-1],DIFS=()=>[.75,.88,1,1.12,1.25][((window.__dif&&window.__dif())||3)-1];window.__sendDif=(v,m)=>{try{send('cfg',v?{dif:v}:{mus:m})}catch(_){}};
+/* inkF is declared before the big screen's code */ // how thick the line is for this much ink: thinner and thinner, then almost nothing
 function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now))/1000);inkLast=now;if(!INKMODE()||!roundOn||finished||!holding)return;
  const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*INK_BASE*DIFK()*(1+el/60)*(inkRush?2.2:1)) /* after a right stamp the ink runs out twice as fast until you pass the line */;if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
 setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
