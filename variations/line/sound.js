@@ -859,6 +859,7 @@ window.SND=SND; // handy for trying sounds from the console
  function show(){if(document.getElementById('sgate'))return;let soundOn=true;
   const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.42);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .35s;-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
 #sgate.out{opacity:0;pointer-events:none}
+#sgate{bottom:auto;height:var(--vvh,100%);left:0;right:0;margin:0 auto} /* centred in the part of the screen you see (the game sets --vvh) */
 #sgate .c{display:flex;flex-direction:column;align-items:center;gap:11px;width:min(74vw,280px);padding:18px 18px 16px;text-align:center;background:#f7f1e4;border-radius:24px;border:1.5px solid #141210;box-shadow:0 18px 50px rgba(0,0,0,.25);animation:sgIn .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes sgIn{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 #sgate h2{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.01em}#sgate p{margin:0;font-size:14px;line-height:1.35;opacity:.7}
