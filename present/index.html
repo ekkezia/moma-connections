@@ -548,7 +548,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
   <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cView">Live painting</button><button id="cRow">Row now</button><button id="cRing">Back to circle</button><button id="cSwap">Swap</button><button id="cLay">Layout</button><button id="cShape">Camera shape</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
-  <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cSt" title="S: off, then panorama (the Insta360 stitches it; the camera is asked for 2:1), then stitch lenses (if it sends two round lens images), then off">360: off</button><span id="stCal" style="display:none;align-items:center;gap:6px;font-size:13px"><label title="How wide each lens sees">lens <input type="range" id="stFov" min="180" max="220" step="1" style="width:70px"></label><label title="Turn the panorama so the circle is in the middle">turn <input type="range" id="stYaw" min="-180" max="180" step="2" style="width:70px"></label><label title="Level the horizon">tilt <input type="range" id="stTilt" min="-30" max="30" step="1" style="width:60px"></label><select id="stRot" aria-label="Lens image rotation" title="If the picture looks sideways, try another rotation"><option value="0">lens 0°</option><option value="90">lens 90°</option><option value="180">lens 180°</option><option value="270">lens 270°</option></select><select id="stLay" aria-label="Lens layout"><option value="lr">lenses side by side</option><option value="tb">lenses top and bottom</option></select><button id="stSwap" title="Swap front and back lens">swap</button></span><button id="cEnd">End card</button>
+  <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cSt" title="S: off, then panorama (the Insta360 stitches it; the camera is asked for 2:1), then stitch lenses (if it sends two round lens images), then off">360: off</button><span id="stCal" style="display:none;align-items:center;gap:6px;font-size:13px"><label title="How wide each lens sees">lens <input type="range" id="stFov" min="180" max="220" step="1" style="width:70px"></label><label title="Turn the panorama so the circle is in the middle">turn <input type="range" id="stYaw" min="-180" max="180" step="2" style="width:70px"></label><label title="Level the horizon">tilt <input type="range" id="stTilt" min="-30" max="30" step="1" style="width:60px"></label><select id="stRot" aria-label="Lens image rotation" title="If the picture looks sideways, try another rotation"><option value="0">lens 0°</option><option value="90">lens 90°</option><option value="180">lens 180°</option><option value="270">lens 270°</option></select><select id="stLay" aria-label="Lens layout"><option value="lr">lenses side by side</option><option value="tb">lenses top and bottom</option></select><button id="stSwap" title="Swap front and back lens">swap</button></span><span id="stView" style="display:none;align-items:center;gap:6px;font-size:13px"><button id="vOn" title="V: boom view (a normal camera inside the 360 picture, angled down at the phones, like a boom mic held over the circle) or the flat 360 panorama. Drag the picture to aim, scroll to zoom">boom view</button><label title="How far down the boom looks">down <input type="range" id="vPit" min="-90" max="20" step="1" style="width:70px"></label><label title="Turn left or right">turn <input type="range" id="vYaw" min="-180" max="180" step="1" style="width:70px"></label><label title="Zoom: how wide the view is">wide <input type="range" id="vFov" min="40" max="150" step="1" style="width:60px"></label><button id="vReset" title="Back to the default boom angle">reset</button></span><button id="cEnd">End card</button>
  </div>
 </div>
 
@@ -933,7 +933,8 @@ requestAnimationFrame(frame);
 <script>
 // ---------- Stitch 360: the Insta360's two round lens images (dual fisheye) → one panorama (2:1), live, on the GPU ----------
 (()=>{const $=id=>document.getElementById(id),cam=$('cam');if(!cam)return;
- const K='present-stitch',st=(()=>{try{return Object.assign({mode:'off',fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false},JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return{mode:'off',fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false}}})();
+ const VDEF={view:true,vpit:-55,vyaw:0,vfov:110}; // the boom view: the 360 camera is held like a boom mic over the circle, so look down at the phones
+ const K='present-stitch',st=(()=>{try{return Object.assign({mode:'off',fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false},VDEF,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return{mode:'off',fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false}}})();
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
  const cv=document.createElement('canvas');cv.id='camStitch';cv.width=1920;cv.height=960;cv.style.cssText='position:fixed;display:none;pointer-events:none;border-radius:12px;z-index:3;background:#222';document.body.appendChild(cv);
  const tag=document.createElement('div');tag.style.cssText='position:fixed;display:none;z-index:4;pointer-events:none;font:600 14px/1.3 sans-serif;color:#fff;background:rgba(20,18,16,.78);padding:6px 10px;border-radius:8px;max-width:40vw';document.body.appendChild(tag);
@@ -941,13 +942,21 @@ requestAnimationFrame(frame);
  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(o));return o};
  const pr=gl.createProgram();
  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;uv.y=1.-uv.y;gl_Position=vec4(p,0.,1.);}'));
- gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D tex;uniform float fov,yaw,tilt,rot,tb,sw;
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D tex;uniform float fov,yaw,tilt,rot,tb,sw,persp,vpit,vyaw,vfov,asp,pano;
  const float PI=3.14159265;
  // where a direction lands in one lens image: the lens looks along +z; equidistant fisheye (angle from the axis grows evenly to the rim)
  vec2 lens(vec3 d,float half_){float th=acos(clamp(d.z,-1.,1.)),ph=atan(d.y,d.x)+rot;float r=th/half_*.5;return vec2(.5+r*cos(ph),.5+r*sin(ph));}
  vec2 place(vec2 c,float second){ // the lens image's square, inside the camera's frame
   if(tb>.5)return vec2(c.x,(c.y+second)*.5);return vec2((c.x+second)*.5,c.y);}
  void main(){float lon=(uv.x-.5)*2.*PI+yaw,lat=(.5-uv.y)*PI;
+  if(persp>.5){ // boom view: a normal (rectilinear) camera inside the sphere, pitched down by vpit, turned by vyaw
+   float t=tan(vfov*.5*PI/180.);vec3 r=normalize(vec3((uv.x-.5)*2.*t*asp,(.5-uv.y)*2.*t,1.));
+   float cp=cos(vpit),sp=sin(vpit);r=vec3(r.x,cp*r.y+sp*r.z,-sp*r.y+cp*r.z);
+   float cy=cos(vyaw),sy=sin(vyaw);r=vec3(cy*r.x+sy*r.z,r.y,-sy*r.x+cy*r.z);
+   lon=atan(r.x,r.z)+yaw;lat=asin(clamp(r.y,-1.,1.));}
+  if(pano>.5){ // the camera already sends a stitched panorama: just look it up
+   vec3 q=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));float c2=cos(tilt),s2=sin(tilt);q=vec3(q.x,c2*q.y-s2*q.z,s2*q.y+c2*q.z);
+   float lo=atan(q.x,q.z),la=asin(clamp(q.y,-1.,1.));gl_FragColor=vec4(texture2D(tex,vec2(fract(lo/(2.*PI)+.5),.5-la/PI)).rgb,1.);return;}
   vec3 d=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
   float ct=cos(tilt),stl=sin(tilt);d=vec3(d.x,ct*d.y-stl*d.z,stl*d.y+ct*d.z); // level the horizon
   d.y=-d.y; // image rows go down
@@ -963,17 +972,24 @@ requestAnimationFrame(frame);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- const U=n=>gl.getUniformLocation(pr,n),u={fov:U('fov'),yaw:U('yaw'),tilt:U('tilt'),rot:U('rot'),tb:U('tb'),sw:U('sw')};
+ const U=n=>gl.getUniformLocation(pr,n),u={fov:U('fov'),yaw:U('yaw'),tilt:U('tilt'),rot:U('rot'),tb:U('tb'),sw:U('sw'),persp:U('persp'),vpit:U('vpit'),vyaw:U('vyaw'),vfov:U('vfov'),asp:U('asp'),pano:U('pano')};
  window.__camWant=st.mode==='off'?null:[2880,1440];if(window.__camWant&&window.__restartCam)setTimeout(window.__restartCam,50);
  window.__stitchSrc=null; // for testing: draw from an image instead of the camera
- if(!st.mode)st.mode='off';const FISH=()=>st.mode==='fish';
- function ui(){$('cSt').textContent='360: '+({off:'off',pano:'panorama',fish:'stitch lenses'})[st.mode];$('stCal').style.display=FISH()?'inline-flex':'none';$('stFov').value=st.fov;$('stYaw').value=st.yaw;$('stTilt').value=st.tilt;$('stRot').value=st.rot;$('stLay').value=st.lay;
-  cam.style.opacity=FISH()?'0':'';if(!FISH())cv.style.display='none';if(st.mode==='off')tag.style.display='none'}
- function toggle(){st.mode=({off:'pano',pano:'fish',fish:'off'})[st.mode];save();window.__camWant=st.mode==='off'?[1920,1080]:[2880,1440];window.__restartCam&&window.__restartCam();ui();if(st.mode!=='off'){const b=$('cShape');for(let i=0;i<6&&b&&!/360/.test(b.textContent);i++)b.click()}} // a panorama is 2:1: switch the camera shape to 360
+ if(!st.mode)st.mode='off';const FISH=()=>st.mode==='fish',DRAW=()=>FISH()||(st.mode==='pano'&&st.view); // the canvas draws the lenses' stitch, or the boom view of a panorama
+ function ui(){$('cSt').textContent='360: '+({off:'off',pano:'panorama',fish:'stitch lenses'})[st.mode];$('stCal').style.display=FISH()?'inline-flex':'none';$('stView').style.display=st.mode==='off'?'none':'inline-flex';$('vOn').textContent=st.view?'boom view':'flat 360';$('vPit').value=st.vpit;$('vYaw').value=st.vyaw;$('vFov').value=st.vfov;cv.style.pointerEvents=st.view&&st.mode!=='off'?'auto':'none';cv.style.cursor=st.view?'grab':'';$('stFov').value=st.fov;$('stYaw').value=st.yaw;$('stTilt').value=st.tilt;$('stRot').value=st.rot;$('stLay').value=st.lay;
+  cam.style.opacity=DRAW()?'0':'';if(!DRAW())cv.style.display='none';if(st.mode==='off')tag.style.display='none'}
+ function toggle(){st.mode=({off:'pano',pano:'fish',fish:'off'})[st.mode];save();window.__camWant=st.mode==='off'?[1920,1080]:[2880,1440];window.__restartCam&&window.__restartCam();ui();if(st.mode!=='off'&&!st.view){const b=$('cShape');for(let i=0;i<6&&b&&!/360/.test(b.textContent);i++)b.click()}} // a flat panorama is 2:1: switch the camera shape to 360 (the boom view keeps the camera's shape)
  $('cSt').onclick=toggle;
  [['stFov','fov'],['stYaw','yaw'],['stTilt','tilt']].forEach(([id,k])=>$(id).addEventListener('input',e=>{st[k]=+e.target.value;save()}));
+ [['vPit','vpit'],['vYaw','vyaw'],['vFov','vfov']].forEach(([id,k])=>$(id).addEventListener('input',e=>{st[k]=+e.target.value;save()}));
+ const vtog=()=>{st.view=!st.view;save();ui()};$('vOn').onclick=vtog;$('vReset').onclick=()=>{Object.assign(st,VDEF);save();ui()};
+ // aim the boom by dragging the picture; scroll to zoom
+ {let dr=null;cv.addEventListener('pointerdown',e=>{if(!st.view)return;dr={x:e.clientX,y:e.clientY,p:st.vpit,y0:st.vyaw};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',e=>{if(!dr)return;const k=st.vfov/Math.max(200,cv.getBoundingClientRect().height);st.vyaw=((dr.y0-(e.clientX-dr.x)*k+540)%360)-180;st.vpit=Math.max(-90,Math.min(20,dr.p+(e.clientY-dr.y)*k));ui()});
+  cv.addEventListener('pointerup',()=>{if(dr){dr=null;save();cv.style.cursor='grab'}});
+  cv.addEventListener('wheel',e=>{if(!st.view)return;e.preventDefault();st.vfov=Math.max(40,Math.min(150,st.vfov+e.deltaY*.05));ui();save()},{passive:false})}
  $('stRot').onchange=e=>{st.rot=+e.target.value;save()};$('stLay').onchange=e=>{st.lay=e.target.value;save()};$('stSwap').onclick=()=>{st.swap=!st.swap;save()};
- addEventListener('keydown',e=>{const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;if(e.key==='s'||e.key==='S')toggle()});
+ addEventListener('keydown',e=>{const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;if(e.key==='s'||e.key==='S')toggle();if((e.key==='v'||e.key==='V')&&st.mode!=='off')vtog()});
  ui();
  function frame(){requestAnimationFrame(frame);if(st.mode==='off')return;
   const src=window.__stitchSrc||cam,ready=src===cam?cam.readyState>=2&&cam.videoWidth>0:src.complete;
@@ -981,11 +997,13 @@ requestAnimationFrame(frame);
   if(!stageOn||!ready||r.width<2){cv.style.display='none';tag.style.display='none';return}
   {const w=src.videoWidth||src.naturalWidth,h=src.videoHeight||src.naturalHeight,a=w/h,want=FISH()&&st.lay==='tb'?.5:2,sel=document.getElementById('cDev'),name=sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
    const bad=Math.abs(a-want)>.2;tag.style.display=bad?'block':'none';if(bad){tag.textContent=`${name||'This camera'} sent ${w}×${h}, not a 2:1 panorama. Check the Insta360 is picked in the camera list and in webcam mode; on the camera's screen choose its 360 view if it offers one.`;Object.assign(tag.style,{left:(r.left+12)+'px',top:(r.top+12)+'px'})}}
-  if(!FISH()){cv.style.display='none';return}
+  if(!DRAW()){cv.style.display='none';return}
+  {const W=Math.min(1920,Math.round(r.width*Math.min(2,devicePixelRatio||1))),H=Math.round(W*r.height/r.width);if(st.view){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}}else if(cv.width!==1920||cv.height!==960){cv.width=1920;cv.height=960}}
   Object.assign(cv.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(cam).borderRadius});
   try{gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src)}catch(e){return}
   gl.viewport(0,0,cv.width,cv.height);
   gl.uniform1f(u.fov,st.fov);gl.uniform1f(u.yaw,st.yaw*Math.PI/180);gl.uniform1f(u.tilt,st.tilt*Math.PI/180);gl.uniform1f(u.rot,st.rot*Math.PI/180);gl.uniform1f(u.tb,st.lay==='tb'?1:0);gl.uniform1f(u.sw,st.swap?1:0);
+  gl.uniform1f(u.persp,st.view?1:0);gl.uniform1f(u.vpit,st.vpit*Math.PI/180);gl.uniform1f(u.vyaw,st.vyaw*Math.PI/180);gl.uniform1f(u.vfov,st.vfov);gl.uniform1f(u.asp,cv.width/cv.height);gl.uniform1f(u.pano,FISH()?0:1);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
  requestAnimationFrame(frame)})();
 </script>
