@@ -102,7 +102,7 @@ function frame(){requestAnimationFrame(frame);
   g.lineWidth=bd;g.strokeStyle=hold?'#2a9d5c':'#1c1a18';rr(-w/2,-h/2,w,h,20*S*(1-k)+2);if(k<1)g.stroke();
   g.restore();
   if(k<.5){const lr=R+phh/2+26*S,lx=n<=1?cx:cx+Math.cos(a)*lr,ly=n<=1?cy+phh/2+26*S:cy+Math.sin(a)*lr;g.globalAlpha=1-k*2;const m=fresh(o.id)?FR[o.id].m:null,sub=!m?'':m.ph==='cover'?'welcome':m.ph==='tut'?'tutorial':m.pause?'paused':m.ph==='playing'?'speed '+(+m.spd||1).toFixed(1)+'×':m.ph==='wait'?'in the circle':'';
-   T((o.name||(o.n?'#'+o.n:'…'))+(i===0&&!o.pre&&!L.holder&&!L.ended?' · leader':''),lx,ly-(sub?9*S:0),22*S,{w:700,c:hold?'#2a9d5c':'#5d564b'});if(sub)T(sub,lx,ly+13*S,15*S,{w:600,a:.5});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
+   T((o.name||(o.n?'#'+o.n:'…')),lx,ly-(sub?9*S:0),22*S,{w:700,c:hold?'#2a9d5c':'#5d564b'});if(sub)T(sub,lx,ly+13*S,15*S,{w:600,a:.5});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
  const posOf=id=>{const i=ring.findIndex(o=>o.id===id);if(i<0)return null;const a=Math.PI/2+i/n*Math.PI*2;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}};
  for(let q=flights.length-1;q>=0;q--){const f=flights[q],e=(now-f.t)/1300;if(e>1.35||k>0){flights.splice(q,1);continue}const A=posOf(f.from),B=posOf(f.to);if(!A||!B)continue;
   const mid=Math.atan2((A.y+B.y)/2-cy,(A.x+B.x)/2-cx),sameSide=Math.hypot(A.x-B.x,A.y-B.y)<R*.5,ca=sameSide?A.a:mid,C={x:cx+Math.cos(ca)*R*1.9,y:cy+Math.sin(ca)*R*1.9};
@@ -112,7 +112,7 @@ function frame(){requestAnimationFrame(frame);
  // the middle of the circle: what is happening
  if(!revT){if(L.ended){const need=ring.filter(o=>!o.away),t=need.filter(o=>(L.taps||[]).includes(o.id)).length;T('We shared',cx,cy-38*S,38*S,{w:800});T('the line.',cx,cy+2*S,38*S,{w:800});T(t+' of '+need.length+' ready',cx,cy+44*S,20*S,{w:600,a:.6})}
   else{const h=ring.find(o=>o.id===L.holder);if(h){T(h.name||'#'+h.n,cx,cy-24*S,34*S,{w:800,c:hInk<.3?'#d0281c':'#2a9d5c'});T('has the line',cx,cy+8*S,22*S,{w:600,a:.6});if(hInk<.3)T('needs ink!',cx,cy+38*S,24*S,{w:700,c:'#d0281c'})}
-   else{T('Share the Line',cx,cy-14*S,40*S,{w:800});T(ring.filter(o=>!o.pre).length+' in the circle',cx,cy+26*S,20*S,{w:600,a:.55})}}}
+   else{T(ring.filter(o=>!o.pre).length+' in the circle',cx,cy,20*S,{w:600,a:.55})} /* no title over the phones (Kezia, 4 Dec) */}}
  $('hud').textContent=n+' phones'+(startT&&!L.ended?' · '+Math.round((now-startT)/1000)+' s':'');
 }
 requestAnimationFrame(frame);
