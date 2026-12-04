@@ -147,6 +147,7 @@ body.cover #plus,body.cover #plusMenu,body.playing #plus,body.playing #plusMenu,
 #spdBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:96;display:none;align-items:center;gap:10px;background:rgba(247,241,228,.9);border:1.5px solid rgba(20,18,16,.25);border-radius:999px;padding:6px 16px;font:700 14px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;width:min(320px,82vw)}#spdBar input{flex:1;min-width:0}#spdBar em{font-style:normal;font-weight:600;opacity:.7;width:40px;text-align:right}body.playing:not(.ended):not(.finshow) #spdBar{display:flex}body.photo #spdBar{display:none!important}
 #pauseO .pPrev{width:260px;height:75px;margin:4px 0}
 #pauseO .pCount{font-size:120px;font-weight:800;line-height:1}
+body.cover #sndB{right:calc(env(safe-area-inset-right) + 6px)}body.cover #helpB{right:calc(env(safe-area-inset-right) + 50px)} /* welcome: no gear, so sound sits in the corner, as far from the edge as the info button */
 #dlWrap{position:relative;display:inline-flex}#dlMenu{display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#f7f1e4;border:1.5px solid #141210;border-radius:16px;padding:8px;gap:6px;flex-direction:column;box-shadow:0 8px 24px rgba(20,18,16,.18);z-index:60;min-width:190px}#dlMenu.on{display:flex}
 #dlMenu .btn{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;font-weight:700;font-size:16px;padding:6px 12px;min-height:46px}#dlMenu .btn svg{flex:none}
 </style>
