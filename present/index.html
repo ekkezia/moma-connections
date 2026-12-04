@@ -951,8 +951,10 @@ requestAnimationFrame(frame);
   else if(k==='eye')g.append(el('path',{d:`M${-r} 0 Q0 ${-r*.9} ${r} 0 Q0 ${r*.9} ${-r} 0Z`,fill:'#f1eee6',stroke:'#141210','stroke-width':3}),el('circle',{r:r*.32,fill:'#141210'}));
   else g.append(el('path',{d:[0,1,2,3].map(i=>{const a=i*Math.PI/4;return`M${-Math.cos(a)*r} ${-Math.sin(a)*r}L${Math.cos(a)*r} ${Math.sin(a)*r}`}).join(''),stroke:'#141210','stroke-width':4,fill:'none'}));
   return g};
- const loop=(node,fn)=>{let was=false,t0=0;function f(now){requestAnimationFrame(f);const on=shown(node);if(on&&!was)t0=now;was=on;if(on)fn((now-t0)/1000,!was)}requestAnimationFrame(f)};
+ const loop=(node,fn)=>{let was=false,t0=0;node.closest('.slide').addEventListener('replay',()=>{was=false});function f(now){requestAnimationFrame(f);const on=shown(node);if(on&&!was)t0=now;was=on;if(on)fn((now-t0)/1000,!was)}requestAnimationFrame(f)};
  const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+ // Enter replays the animation on the slide that is showing
+ addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA|BUTTON/.test(t.tagName))return;const s=document.querySelector('.slide.on');if(s){e.preventDefault();s.dispatchEvent(new Event('replay'))}});
 
  // A · the line draws itself across the screen, shapes pop along it, then the title appears
  {const ln=$('opLine'),tip=$('opTip'),st=$('opStamps'),ti=$('opTitle'),L=ln.getTotalLength(),D=5.5,marks=[[.17,'circle'],[.38,'triangle'],[.62,'eye'],[.83,'cross']];let put=[];
