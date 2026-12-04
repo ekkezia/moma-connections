@@ -1238,6 +1238,6 @@ requestAnimationFrame(frame);
  // also when the slide is first shown (its size is unknown while hidden)
  new MutationObserver(fit).observe(document.querySelector('.qSlide'),{attributes:true,attributeFilter:['class']})})();
 </script>
-<script>/* 'you' underlined in red on the phone-as-a-pen slide */(()=>{const f=()=>{const t=document.getElementById('senseT'),y=document.getElementById('senseYou'),u=document.getElementById('senseUl');if(!t||!u)return;try{const n=t.textContent.indexOf('you'),a=t.getStartPositionOfChar(n).x,b=t.getEndPositionOfChar(n+2).x,yy=+t.getAttribute('y')+10;if(b>a)u.setAttribute('d',`M${a-2} ${yy} C ${a+(b-a)*.3} ${yy-3}, ${a+(b-a)*.7} ${yy+3}, ${b+2} ${yy}`)}catch(e){}};f();setTimeout(f,800);setTimeout(f,2500);addEventListener('resize',f);(document.fonts&&document.fonts.ready||Promise.resolve()).then(f)})()</script>
+<script>/* 'you' underlined in red on the phone-as-a-pen slide */(()=>{const f=()=>{const t=document.getElementById('senseT'),y=document.getElementById('senseYou'),u=document.getElementById('senseUl');if(!t||!u)return;try{const n=t.textContent.indexOf('you'),a=t.getStartPositionOfChar(n).x,b=t.getEndPositionOfChar(n+2).x,yy=+t.getAttribute('y')+10;if(b>a)u.setAttribute('d',`M${a-2} ${yy} C ${a+(b-a)*.3} ${yy-3}, ${a+(b-a)*.7} ${yy+3}, ${b+2} ${yy}`)}catch(e){}};f();setInterval(f,400); /* measured again while the slide is showing (a hidden slide has no text size, so the line was empty) */(document.fonts&&document.fonts.ready||Promise.resolve()).then(f)})()</script>
 </body>
 </html>
