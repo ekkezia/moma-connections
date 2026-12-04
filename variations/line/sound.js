@@ -335,7 +335,7 @@ const BAND=(()=>{
  const TRY=!qs.has('old'); // the current sound (song changes, chord per move, hall and echo, chimes, random band). ?old brings back the earlier one // DRUMS: the drums' overall level (1 = as loud as the rest of the band)
 let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
- const PURE=!qs.has('fullband'); // the band's arrangement: a fixed quartet (drums, bass, piano, vibraphone) at a steady tempo (?fullband: the earlier random seven-piece band, tempo building)
+ const PURE=qs.has('formal'); /* since 4 Dec 00:45 the loose band improvises by default (Sofi: the quartet felt too formal); ?formal brings back the arranged quartet */ // the band's arrangement: a fixed quartet (drums, bass, piano, vibraphone) at a steady tempo (?fullband: the earlier random seven-piece band, tempo building)
  const SFX=!qs.has('nosfx'); // the sound effects (stamps, passes, the line, tutorial steps, shakes) are back on, over the quartet; ?nosfx: the band alone
  const QUARTET=['drums','bass','piano','vibes'];
  const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}]; // Gm9 C13 Fmaj9 Dm9, as in the game
@@ -602,13 +602,18 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   tea:{name:'Tea for Two',ch:['Bbm7','Eb7','Abmaj7','Abmaj7','Dm7','G7','Cmaj7','Cmaj7']},
   another:{name:'There Will Never Be Another You',ch:['Ebmaj7','Ebmaj7','Dm7b5','G7','Cm7','Cm7','Bbm7','Eb7','Abmaj7','Db7','Ebmaj7','C7','F7','F7','Fm7','Bb7']},
   four:{name:'Four',ch:['Ebmaj7','Ebmaj7','Ebm7','Ab7','Fm7','Bb7','Ebmaj7','Db7']},
+  sowhat:{name:'So What (modal)',ch:['Dm7','Dm7','Dm7','Dm7','Ebm7','Ebm7','Dm7','Dm7'],x:1},
+  footprints:{name:'Footprints',ch:['Cmmaj7','Cmmaj7','Fm7','Cm7','D7#11','Db7#11','Cm7','Cm7'],x:1},
+  giant:{name:'Giant Steps',ch:['Bmaj7','D7','Gmaj7','Bb7','Ebmaj7','Ebmaj7','Am7','D7','Gmaj7','Bb7','Ebmaj7','F#7','Bmaj7','Bmaj7','Fm7','Bb7'],x:1},
+  maiden:{name:'Maiden Voyage',ch:['D7sus','D7sus','F7sus','F7sus','D7sus','D7sus','Eb7sus','Db7sus'],x:1},
+  float:{name:'Floating (lydian)',ch:['Ebmaj7#11','Dmaj7#11','Gmaj7#11','E7alt','Amaj7#11','Abmaj7#11','Dbmaj7#11','C7alt'],x:1},
   solar:{name:'Solar',ch:['Cmmaj7','Cmmaj7','Gm7','C7','Fmaj7','Fmaj7','Fm7','Bb7','Ebmaj7','Ab7','Dbmaj7','G7']}};
- const QUAL={'6':[0,4,7,9],'maj7':[0,4,7,11],'7':[0,4,7,10],'m7':[0,3,7,10],'m6':[0,3,7,9],'m7b5':[0,3,6,10],'7#11':[0,4,10,18],'mmaj7':[0,3,7,11]},PCS={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const QUAL={'6':[0,4,7,9],'maj7':[0,4,7,11],'7':[0,4,7,10],'m7':[0,3,7,10],'m6':[0,3,7,9],'m7b5':[0,3,6,10],'7#11':[0,4,10,18],'mmaj7':[0,3,7,11],'maj7#11':[0,4,11,18],'7sus':[0,5,10,14],'7alt':[0,4,10,15]},PCS={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
  const voiced={};
  function sym(c){if(voiced[c])return voiced[c];const m=c.match(/^([A-G])(b|#)?(.*)$/);let pc=PCS[m[1]]+(m[2]==='b'?-1:m[2]==='#'?1:0);pc=(pc+12)%12;
   const q=QUAL[m[3]]||QUAL['7'],r=62+((pc-2+12)%12); // the chord's root between D4 and C#5, the rest stacked on it
   return voiced[c]={n:c,root:36+((pc-0+12)%12)-(pc>=11?12:0),v:q.map(x=>r+x)}}
- const songKey=()=>{const k=window.__song||qs.get('song');if(k&&SONGS[k])return k;const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;const ks=Object.keys(SONGS).filter(x=>x!=='twofive');return ks[(h>>>3)%ks.length]};
+ const songKey=()=>{const k=window.__song||qs.get('song');if(k&&SONGS[k])return k;const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;const ks=Object.keys(SONGS).filter(x=>x!=='twofive'&&(qs.has('formal')?!SONGS[x].x:SONGS[x].x)); /* the more open, modal tunes by default; ?formal: the standards */return ks[(h>>>3)%ks.length]};
  const song=()=>SONGS[songKey()]; // a different standard each game, chosen from the leader's id (or window.__bandSeed in /sim), so every phone plays the same one
  const PROG={get length(){return song().ch.length}}; // (kept for the names below)
  let hk=0; // the next chord of the song
