@@ -93,6 +93,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 #endcard .qr canvas{width:150px;height:150px;image-rendering:pixelated}
 /* chrome */
 #bar{position:fixed;left:0;bottom:0;height:3px;background:var(--ink);z-index:9;transition:width .3s}
+#credit{position:fixed;right:18px;top:12px;z-index:9;font-size:13px;color:var(--mute);letter-spacing:.01em;transition:opacity .3s;pointer-events:none}#credit.off{opacity:0}
 #hint{position:fixed;right:14px;bottom:10px;z-index:9;font-size:13px;color:var(--mute);opacity:.6}
 #notes{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(20,18,16,.92);color:#f7f1e4;padding:16px 22px;font-size:18px;line-height:1.4;display:none}
 #notes.on{display:block}
@@ -159,10 +160,11 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 
 <!-- 1 -->
 <!-- 0: the hook, on black, so the room looks at the speaker -->
+<div id="credit">Elizabeth Kezia Widjaja &amp; Sofía Bernasconi</div>
 <section class="slide" data-title="Hook (black)" style="background:#000" data-notes="In the smartphone era, we've never been more connected. Right now, almost everyone in this room is connected to someone who isn't in this room. But that connection is mediated by a screen, not felt through our bodies."></section>
 
 <!-- 0b: the approach, as pictures (one per → press): play + the phone we carry = a line that only moves if you talk -->
-<section class="slide" data-title="Approach (pictures)" data-notes="So we didn't add anything new. We used two things that are already in us. → By nature, we play: children's games like Corre el anillo have always got strangers talking. → By nurture, we carry the technology of our time: a phone in almost every pocket, one that can feel how it's moved. → You pass the line to the person beside you, and the only way it gets where it's needed is if you talk.">
+<section class="slide" data-title="Approach (pictures)" data-notes="So we built this from two things we already have: one within us as humans, and one in our pockets. (pull out phone) → Play comes naturally to us. And most of us now carry the technology of our time: a phone. But it's more than a screen. → It can sense how you move it. (tilt it) → So your phone becomes an extension of your body: an ink pen in your hand. And when we pass it between us, it becomes one pen we all share, making a drawing we can only make TOGETHER, by moving, talking and playing.">
  <svg id="apSvg" viewBox="0 0 1500 600" role="img" aria-label="Play, plus the phone we carry, makes a line that only moves if you talk."><g class="frag" aria-label="Play: people in a ring, passing something between them">
   <circle class="dr" pathLength="1" cx="250" cy="290" r="125" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round"/>
   <circle class="dr dr2" pathLength="1" cx="250.0" cy="165.0" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="368.9" cy="251.4" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="323.5" cy="391.1" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="176.5" cy="391.1" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="131.1" cy="251.4" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/>
@@ -186,7 +188,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   <text x="1250" y="540">it only moves if you talk</text></g></svg>
 </section>
 
-<section class="slide" data-title="Share the Line" data-notes="The call: Hi everyone, let's share the line! Everyone: Share the line! Form the circle; the leader shakes. Next slide: the live painting.">
+<section class="slide" data-title="Share the Line" data-notes="Hey everyone, let's share the line! Players come up from the audience and form the circle; the leader shakes. Next slide: the live painting.">
  <div class="kick">MoMA × Anthropic Creative Sprint · Create Connections</div>
  <h1 style="margin:0"><img src="media/title-share.png" alt="Share the Line" style="height:clamp(70px,13vh,150px);width:auto;display:block"></h1>
  <p class="big" style="font-size:clamp(22px,2.4vw,36px);font-weight:600;margin:1vh 0 2vh">It brings us closer.</p>
@@ -595,7 +597,7 @@ function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.r
  const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending'||!window.__joinOn); /* the join card is off unless J (or Join code) turns it on */cam.style.visibility=st==='ending'?'hidden':'';
  if(st==='ending'){if(!lastState.hasRec&&backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value});else tell({brush:'replay',speed:+$('cSpd').value})}
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
- $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
+ $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));$('credit').classList.toggle('off',s.dataset.title==='Hook (black)');simActive(s.hasAttribute('data-sim'))}
 function step(d){const fr=[...slides[cur].querySelectorAll('.frag')];if(d>0){const n=fr.find(f=>!f.classList.contains('in'));if(n){n.classList.add('in');return}}else{const sh=fr.filter(f=>f.classList.contains('in'));if(sh.length){sh[sh.length-1].classList.remove('in');return}} // a slide's steps first
  const v=visible(),n=d>0?v.find(i=>i>cur):[...v].reverse().find(i=>i<cur);if(n!=null)go(n)}
 function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName)&&e.key!=='Escape')return;
