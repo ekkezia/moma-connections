@@ -42,6 +42,7 @@ em{font-style:normal;color:var(--red)}
 canvas.fill{width:100%;height:100%;display:block}
 /* the stage holds the live painting and the camera; it stays alive between slides */
 #stage{position:fixed;inset:0;visibility:hidden;z-index:2;background:#e4d9c2}
+#stage.demo{background:#e6e2d8} /* the same as the simulation beside the camera */
 #stage.on{visibility:visible}
 #paint{position:absolute;inset:0;width:100%;height:100%;border:0;background:#e4d9c2;transition:all .4s ease}
 #cam{position:absolute;right:2vw;bottom:2vw;width:26vw;aspect-ratio:var(--ar,1.7778);object-fit:cover;border-radius:12px;background:#222;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:all .4s ease;z-index:3}
@@ -89,6 +90,27 @@ canvas.fill{width:100%;height:100%;display:block}
 #over button small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
 #over button.cur{outline:3px solid var(--ink)}
 /* slide-specific */
+/* How it works: animated phones, framed like the phones in the simulation */
+.hw-ph{position:relative;aspect-ratio:390/844;height:72vh;border:10px solid #1c1a18;border-radius:38px;background:#f1eee6;box-shadow:0 14px 34px rgba(40,25,10,.22);overflow:hidden;flex:none;transform-origin:50% 60%}
+.hw-ph svg{position:absolute;inset:0;width:100%;height:100%}
+.hw-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.hw-ph img.on{opacity:1}
+.hw-cap{margin-top:1.6vh;text-align:center;font-weight:700;font-size:clamp(16px,1.5vw,24px);min-height:1.4em}
+.hw-dots{display:flex;gap:8px;justify-content:center;margin-top:.8vh}.hw-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.hw-dots i.on{background:var(--ink)}
+@keyframes hwShake{0%,100%{translate:0 0}20%{translate:-12px 0}40%{translate:12px 0}60%{translate:-8px 0}80%{translate:8px 0}}
+.hw-ph.shk{animation:hwShake .35s}
+#hwRow{height:44vh;width:auto;max-width:84vw;display:block;overflow:visible;flex:none}
+/* the approach slide: three drawings, one per → press; their lines draw themselves */
+.frag{opacity:0;transition:opacity .5s}.frag.in{opacity:1}
+.frag .dr{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s ease-in-out}.frag.in .dr{stroke-dashoffset:0}
+.frag .dr2{transition-delay:.7s}.frag .dr3{transition-delay:1.3s}
+#apSvg{width:min(92vw,1500px);height:auto;display:block;margin:auto}
+#apSvg text{font-family:inherit;fill:var(--mute);font-size:30px;font-weight:600;text-anchor:middle;letter-spacing:.02em}
+#apSvg .op{fill:var(--ink);font-size:84px;font-weight:300;opacity:.55}
+@keyframes apTilt{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+#apPhone{transform-box:fill-box;transform-origin:50% 60%;animation:apTilt 2.6s ease-in-out infinite}
+@keyframes apTalk{0%,100%{opacity:.15}50%{opacity:1}}
+.apTalk{animation:apTalk 1.6s ease-in-out infinite}
 .gif{border-radius:14px;box-shadow:0 10px 34px rgba(60,40,20,.18);background:#e4d9c2;display:block}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:2.4vh 1.6vw;display:flex;flex-direction:column;gap:1.2vh}
@@ -122,7 +144,35 @@ canvas.fill{width:100%;height:100%;display:block}
 <body>
 
 <!-- 1 -->
-<section class="slide" data-title="Take the Line" data-notes="Hi, we're Kezia and Sofi. Our piece is called Take the Line. It brings us closer.">
+<!-- 0: the hook, on black, so the room looks at the speaker -->
+<section class="slide" data-title="Hook (black)" style="background:#000" data-notes="In the smartphone era, we've never been more connected. Right now, almost everyone in this room is connected to someone who isn't in this room. But that connection is mediated by a screen, not felt through our bodies."></section>
+
+<!-- 0b: the approach, as pictures (one per → press): play + the phone we carry = a line that only moves if you talk -->
+<section class="slide" data-title="Approach (pictures)" data-notes="So we didn't add anything new. We used two things that are already in us. → By nature, we play: children's games like Corre el anillo have always got strangers talking. → By nurture, we carry the technology of our time: a phone in almost every pocket, one that can feel how it's moved. → You pass the line to the person beside you, and the only way it gets where it's needed is if you talk.">
+ <svg id="apSvg" viewBox="0 0 1500 600" role="img" aria-label="Play, plus the phone we carry, makes a line that only moves if you talk."><g class="frag" aria-label="Play: people in a ring, passing something between them">
+  <circle class="dr" pathLength="1" cx="250" cy="290" r="125" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round"/>
+  <circle class="dr dr2" pathLength="1" cx="250.0" cy="165.0" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="368.9" cy="251.4" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="323.5" cy="391.1" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="176.5" cy="391.1" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="131.1" cy="251.4" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/>
+  <circle r="11" fill="none" stroke="#d6332a" stroke-width="5"><animateMotion dur="4s" repeatCount="indefinite" path="M250 165 A125 125 0 1 1 249.9 165"/></circle>
+  <text x="250" y="545">play</text></g><g class="frag" aria-label="The phone we carry: it feels how it is moved">
+  <text class="op" x="500" y="318">+</text>
+  <path class="dr" pathLength="1" d="M640 175 Q750 120 860 175" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round"/>
+  <path class="dr" pathLength="1" d="M846 160 L862 177 L840 186" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="dr" pathLength="1" d="M654 160 L638 177 L660 186" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="apPhone">
+   <rect class="dr" pathLength="1" x="695" y="195" width="110" height="200" rx="20" fill="#f7f1e4" stroke="#141210" stroke-width="6"/>
+   <path class="dr dr2" pathLength="1" d="M705 330 C730 270 760 350 790 260" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="790" cy="260" r="7" fill="none" stroke="#d6332a" stroke-width="4"/>
+  </g>
+  <text x="750" y="545">the phone we carry</text></g><g class="frag" aria-label="Together: phones in a ring, one line passing between them, and everyone talking">
+  <text class="op" x="1000" y="318">=</text>
+  <circle class="dr dr3" pathLength="1" cx="1250" cy="290" r="112" fill="none" stroke="#d6332a" stroke-width="4" stroke-dasharray="1" stroke-linecap="round"/>
+  <rect class="dr dr2" pathLength="1" x="1233.0" y="148.0" width="34" height="60" rx="7" fill="#f7f1e4" stroke="#141210" stroke-width="4" transform="rotate(0.0 1250.0 178.0)"/><circle class="dr" pathLength="1" cx="1250.0" cy="112.0" r="19" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><rect class="dr dr2" pathLength="1" x="1339.5" y="225.4" width="34" height="60" rx="7" fill="#f7f1e4" stroke="#141210" stroke-width="4" transform="rotate(72.0 1356.5 255.4)"/><circle class="dr" pathLength="1" cx="1419.3" cy="235.0" r="19" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><rect class="dr dr2" pathLength="1" x="1298.8" y="350.6" width="34" height="60" rx="7" fill="#f7f1e4" stroke="#141210" stroke-width="4" transform="rotate(144.0 1315.8 380.6)"/><circle class="dr" pathLength="1" cx="1354.6" cy="434.0" r="19" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><rect class="dr dr2" pathLength="1" x="1167.2" y="350.6" width="34" height="60" rx="7" fill="#f7f1e4" stroke="#141210" stroke-width="4" transform="rotate(216.0 1184.2 380.6)"/><circle class="dr" pathLength="1" cx="1145.4" cy="434.0" r="19" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><rect class="dr dr2" pathLength="1" x="1126.5" y="225.4" width="34" height="60" rx="7" fill="#f7f1e4" stroke="#141210" stroke-width="4" transform="rotate(-72.0 1143.5 255.4)"/><circle class="dr" pathLength="1" cx="1080.7" cy="235.0" r="19" fill="#f3ecdd" stroke="#141210" stroke-width="4"/>
+  <circle r="9" fill="#d6332a"><animateMotion dur="5s" repeatCount="indefinite" path="M1250 178 A112 112 0 1 1 1249.9 178"/></circle>
+  <path class="apTalk" style="animation-delay:0.00s" d="M1262.0 78.0 Q1250.0 69.0 1238.0 78.0" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/><path class="apTalk" style="animation-delay:0.32s" d="M1455.3 235.9 Q1460.2 221.7 1447.9 213.1" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/><path class="apTalk" style="animation-delay:0.64s" d="M1364.9 468.6 Q1379.9 468.8 1384.3 454.5" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/><path class="apTalk" style="animation-delay:0.96s" d="M1115.7 454.5 Q1120.1 468.8 1135.1 468.6" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/><path class="apTalk" style="animation-delay:1.28s" d="M1052.1 213.1 Q1039.8 221.7 1044.7 235.9" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/>
+  <text x="1250" y="540">it only moves if you talk</text></g></svg>
+</section>
+
+<section class="slide" data-title="Take the Line" data-notes="The call: Hi everyone, let's take the line! Everyone: Take the line! Form the circle; the leader shakes. Next slide: the live painting.">
  <div class="kick">MoMA × Anthropic Creative Sprint · Create Connections</div>
  <h1 style="margin:0"><img src="media/title.png" alt="Take the Line" style="height:clamp(70px,13vh,150px);width:auto;display:block"></h1>
  <p class="big" style="font-size:clamp(22px,2.4vw,36px);font-weight:600;margin:1vh 0 2vh">It brings us closer.</p>
@@ -131,7 +181,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 2 -->
-<section class="slide" data-title="Digital connection is already served" data-notes="Start with the critique: we don't need another app that connects screen to screen.">
+<section class="slide" data-skip data-title="Digital connection is already served" data-notes="Start with the critique: we don't need another app that connects screen to screen.">
  <div class="row" style="height:100%">
   <div class="col grow">
    <div class="kick">The critique</div>
@@ -143,7 +193,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 3 -->
-<section class="slide" data-title="The weak link" data-notes="What is still thin is the bridge between digital and physical, both ways.">
+<section class="slide" data-skip data-title="The weak link" data-notes="What is still thin is the bridge between digital and physical, both ways.">
  <div class="kick">What is missing</div>
  <h2>The weak link is between the digital and the physical.</h2>
  <div class="row" style="gap:3vw;margin-top:2vh">
@@ -153,7 +203,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 4 -->
-<section class="slide" data-title="Play" data-notes="Sofi: introduce the Chilean game. Name it here.">
+<section class="slide" data-skip data-title="Play" data-notes="Sofi: introduce the Chilean game. Name it here.">
  <div class="row" style="height:100%;align-items:stretch">
   <div class="col" style="width:38vw;justify-content:center">
    <div class="kick">Our bridge</div>
@@ -165,14 +215,14 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 
 <!-- 5 -->
-<section class="slide" data-title="Co-creation" data-notes="The goal is not to win; it is what the group makes together.">
+<section class="slide" data-skip data-title="Co-creation" data-notes="The goal is not to win; it is what the group makes together.">
  <div class="kick">The goal</div>
  <h2>Co-creation, as a goal we pursue together, through play.</h2>
  <p>Everyone adds a part that no one could make alone. When the game ends, what is left is a picture of how the group connected, and it belongs to all of us.</p>
 </section>
 
 <!-- 6 -->
-<section class="slide" data-title="The phone in your pocket" data-notes="Say it: we use interactions native to the phone itself, bumping and shaking, and the technology already inside it, the gyroscope. No app to install: a link.">
+<section class="slide" data-skip data-title="The phone in your pocket" data-notes="Say it: we use interactions native to the phone itself, bumping and shaking, and the technology already inside it, the gyroscope. No app to install: a link.">
  <div class="kick">The medium</div>
  <h2>Use what is already in everyone's pocket.</h2>
  <div class="sens">
@@ -195,7 +245,7 @@ canvas.fill{width:100%;height:100%;display:block}
 <!-- 8-10 how it works (skippable) -->
 <section class="slide" data-skip data-title="How it works: drawing" data-notes="One line travels phone to phone. Tilt draws, shake stamps the shape the line is carrying, roll it off the edge to pass it.">
  <div class="row" style="height:100%">
-  <img class="gif" src="media/flow/08-hold.jpg" alt="A phone holding the line: a blue circle stamp, a yellow triangle riding on the line, and a dashed eye outline with the note This needs an eye, the line carries a triangle." style="height:76vh;border-radius:18px">
+  <div><div class="hw-ph" id="hw1" role="img" aria-label="An animated phone: the line is drawn by tilting, a shake stamps the triangle the line carries, and the line rolls off the edge to the next phone."><svg viewBox="0 0 390 844"><path id="hw1d" d="" fill="none" stroke="#c9c2b4" stroke-width="2" stroke-dasharray="7 7"/><g id="hw1s"></g><path id="hw1p" d="M-10 300 C 60 280 90 200 150 230 S 230 380 170 430 S 80 520 160 560 S 300 470 250 380 S 300 300 400 330" fill="none" stroke="#141210" stroke-width="3.2" stroke-linecap="round"/><g id="hw1t"><path d="M0 -15 L14 11 L-14 11Z" fill="#e8b93a" stroke="#141210" stroke-width="2"/></g></svg></div><div class="hw-cap" id="hw1c"></div></div>
   <div class="col grow">
    <div class="kick">How it works · 1</div>
    <h2>One line travels from phone to phone.</h2>
@@ -205,7 +255,7 @@ canvas.fill{width:100%;height:100%;display:block}
 </section>
 <section class="slide" data-skip data-title="How it works: teaching by doing" data-notes="Four short steps you do, not read. Next and Skip are always there.">
  <div class="row" style="height:100%">
-  <img class="gif" src="media/flow/02-tilt.jpg" alt="The first tutorial step: a drawn phone tilting, with the words Tilt to draw, keep your phone flat." style="height:76vh;border-radius:18px">
+  <div><div class="hw-ph" id="hw2" role="img" aria-label="The four tutorial steps, one after another: tilt to draw, shake to stamp, the line carries a shape, roll it off the edge."><img class="on" src="media/flow/02-tilt.jpg" alt=""><img src="media/flow/03-shake.jpg" alt=""><img src="media/flow/04-shape.jpg" alt=""><img src="media/flow/05-pass.jpg" alt=""></div><div class="hw-dots" id="hw2d"><i class="on"></i><i></i><i></i><i></i></div></div>
   <div class="col grow">
    <div class="kick">How it works · 2</div>
    <h2>The interface teaches by moving.</h2>
@@ -216,7 +266,7 @@ canvas.fill{width:100%;height:100%;display:block}
 <section class="slide" data-skip data-title="How it works: one drawing" data-notes="Each phone is one panel. Dashed outlines ask for a shape, so people have to talk. At the end the phones are laid side by side.">
  <div class="kick">How it works · 3</div>
  <h2>Each phone is one panel of a single drawing.</h2>
- <img class="gif" src="media/flow/12-screen-end.jpg" alt="The big screen at the end: five panels side by side, numbered 1 to 5; one line runs across them with a yellow triangle, a blue circle and a black star." style="width:auto;max-width:min(66vw,1000px);max-height:38vh;object-fit:contain;align-self:flex-start;border-radius:14px">
+ <svg id="hwRow" viewBox="0 0 1300 560" role="img" aria-label="Five phones side by side. One line travels across them; dashed outlines appear, and each fills with its shape when the line arrives."><defs><clipPath id="hwClip"></clipPath></defs><g id="hwFrames"></g><g clip-path="url(#hwClip)"><g id="hwAsk"></g><path id="hwLine" d="M18 250 C 120 170 200 360 260 300 S 330 160 420 230 S 520 420 600 330 S 700 150 790 220 S 900 420 980 330 S 1080 170 1150 260 S 1250 330 1290 290" fill="none" stroke="#141210" stroke-width="3.4" stroke-linecap="round"/><g id="hwStamp"></g></g><g id="hwNum"></g></svg>
  <p>Dashed outlines on random phones ask for a shape, so people have to talk to send the line there. The music follows the line. At the end, everyone lays their phone side by side.</p>
 </section>
 
@@ -298,7 +348,6 @@ canvas.fill{width:100%;height:100%;display:block}
    </ul>
    <p class="mute" style="font-size:16px">Reference: screens arranged into one image, as in Nam June Paik's video walls.</p>
   </div>
-  <figure class="btsFig" style="width:38vw"><img src="media/bts/sketch.jpg" alt="Pen sketch: a phone with a shape; phones side by side with one line crossing the seams; edges with matching zigzags; a row of tall panels."><figcaption>An early sketch: panels side by side, one line crossing the seams, edges that match.</figcaption></figure>
  </div>
 </section>
 
@@ -357,7 +406,10 @@ canvas.fill{width:100%;height:100%;display:block}
    <p>Passing one line means most people are waiting. Guy turned the problem around: waiting is the moment people can speak to each other, if they have a reason to.</p>
    <p>A goal gives that reason without asking for it. A ghost outline appears on a random phone. Its owner calls out, the room works out who has the line, and everyone guides it there together.</p>
   </div>
-  <figure class="btsFig" style="width:46vw"><img src="media/bts/game-mode.jpg" alt="Game mode: the phone with a ghost shape, the phone holding the line with a red edge, and the big screen."><figcaption>Game mode: a ghost shape on one phone, the line on another.</figcaption></figure>
+  <div class="col" style="width:46vw;gap:3vh;flex:none">
+   <figure class="btsFig"><img src="media/bts/sketch.jpg" alt="Pen sketch: a phone with a shape; phones side by side with one line crossing the seams; edges with matching zigzags; a row of tall panels." style="max-height:40vh"><figcaption>An early sketch: panels side by side, one line crossing the seams, edges that match.</figcaption></figure>
+   <figure class="btsFig"><img src="media/bts/game-mode.jpg" alt="Game mode: the phone with a ghost shape, the phone holding the line with a red edge, and the big screen."><figcaption>Game mode: a ghost shape on one phone, the line on another.</figcaption></figure>
+  </div>
  </div>
 </section>
 
@@ -383,12 +435,12 @@ canvas.fill{width:100%;height:100%;display:block}
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
   <button id="cSave">Save image</button><button id="cRec">Save recording</button><button id="cLoad">Play a recording</button><input type="file" id="cFile" accept="application/json,.json" hidden><button id="cJoin">Join code</button><button id="cView">Live painting</button><button id="cRow">Row now</button><button id="cRing">Back to circle</button><button id="cSwap">Swap</button><button id="cLay">Layout</button><button id="cShape">Camera shape</button><button id="cSize">Camera size</button><button id="cSide">Camera side</button><button id="cOff">Camera on/off</button>
-  <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cEnd">End card</button>
+  <select id="cDev" aria-label="Camera"><option>camera…</option></select><button id="cSt" title="Turn the 360 camera's two round lens images into one panorama (S)">Stitch 360: off</button><span id="stCal" style="display:none;align-items:center;gap:6px;font-size:13px"><label title="How wide each lens sees">lens <input type="range" id="stFov" min="180" max="220" step="1" style="width:70px"></label><label title="Turn the panorama so the circle is in the middle">turn <input type="range" id="stYaw" min="-180" max="180" step="2" style="width:70px"></label><label title="Level the horizon">tilt <input type="range" id="stTilt" min="-30" max="30" step="1" style="width:60px"></label><select id="stRot" aria-label="Lens image rotation" title="If the picture looks sideways, try another rotation"><option value="0">lens 0°</option><option value="90">lens 90°</option><option value="180">lens 180°</option><option value="270">lens 270°</option></select><select id="stLay" aria-label="Lens layout"><option value="lr">lenses side by side</option><option value="tb">lenses top and bottom</option></select><button id="stSwap" title="Swap front and back lens">swap</button></span><button id="cEnd">End card</button>
  </div>
 </div>
 
 <div id="clock" style="display:none;position:fixed;left:14px;top:10px;z-index:9;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(247,241,228,.8);padding:2px 8px;border-radius:8px"></div><div id="bar"></div><div class="skipTag" id="skipTag">skippable</div>
-<div id="hint">← → slides · K show skipped · O overview · N notes · T timer · B backup · F full screen</div>
+<div id="hint">← → slides · K show skipped · O overview · N notes · T timer · B backup · S stitch 360 · F full screen</div>
 <div id="notes"></div>
 <div id="over" role="dialog" aria-label="All slides"><h3 style="margin-bottom:14px">All slides <span class="mute" style="font-weight:400;font-size:16px">(skippable ones are marked)</span></h3><div class="grid" id="overGrid"></div></div>
 
@@ -442,12 +494,13 @@ $('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.cl
 $('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
 // ---------- slides ----------
 const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
-function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');s.querySelectorAll('.frag').forEach(f=>f.classList.remove('in'));
  const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
  if(st==='ending'){if(!lastState.hasRec&&backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value});else tell({brush:'replay',speed:+$('cSpd').value})}
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
  $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
-function step(d){const v=visible(),n=d>0?v.find(i=>i>cur):[...v].reverse().find(i=>i<cur);if(n!=null)go(n)}
+function step(d){const fr=[...slides[cur].querySelectorAll('.frag')];if(d>0){const n=fr.find(f=>!f.classList.contains('in'));if(n){n.classList.add('in');return}}else{const sh=fr.filter(f=>f.classList.contains('in'));if(sh.length){sh[sh.length-1].classList.remove('in');return}} // a slide's steps first
+ const v=visible(),n=d>0?v.find(i=>i>cur):[...v].reverse().find(i=>i<cur);if(n!=null)go(n)}
 function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName)&&e.key!=='Escape')return;
  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();step(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}
  else if(e.key==='k'||e.key==='K'){showSkipped=!showSkipped;$('hint').textContent=(showSkipped?'showing skipped slides · ':'')+'← → slides · K show skipped · O overview · N notes · F full screen';go(cur)}
@@ -638,6 +691,110 @@ function frame(now){requestAnimationFrame(frame);if(!on)return;const dt=Math.min
  const iw=Math.min(480,w*.38),ih=iw/2;renderer.setScissorTest(true);renderer.setScissor(w-iw-12,12,iw,ih);renderer.setViewport(w-iw-12,12,iw,ih);renderer.render(insetScene,flat);renderer.setScissorTest(false);
  const lbl=$('camLbl');lbl.style.top='auto';lbl.style.bottom=(ih+18)+'px';lbl.style.right='12px'}
 requestAnimationFrame(frame);
+</script>
+<script>
+// How it works: three small animations, drawn live
+(()=>{const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ const shown=x=>{const s=x&&x.closest('.slide');return s&&s.classList.contains('on')};
+ const shape=(k,x,y,r,o={})=>{const g=el('g',{transform:`translate(${x} ${y})`});const st=o.dash?{fill:'none',stroke:'#9b9385','stroke-width':2.4,'stroke-dasharray':'7 6'}:{};
+  if(k==='circle')g.append(el('circle',{r,fill:'#6d9bd1',...st}));
+  else if(k==='triangle')g.append(el('path',{d:`M0 ${-r} L${r*.95} ${r*.7} L${-r*.95} ${r*.7}Z`,fill:'#e8b93a',stroke:'#141210','stroke-width':2,...st}));
+  else if(k==='eye')g.append(el('path',{d:`M${-r} 0 Q0 ${-r*.9} ${r} 0 Q0 ${r*.9} ${-r} 0Z`,fill:'#f1eee6',stroke:'#141210','stroke-width':2.4,...st}),...(o.dash?[]:[el('circle',{r:r*.32,fill:'#141210'})]));
+  else{const d=[0,1,2,3].map(i=>{const a=i*Math.PI/4;return`M${-Math.cos(a)*r} ${-Math.sin(a)*r}L${Math.cos(a)*r} ${Math.sin(a)*r}`}).join('');g.append(el('path',{d,stroke:o.dash?'#9b9385':'#141210','stroke-width':o.dash?2.4:3.2,'stroke-dasharray':o.dash?'6 5':'',fill:'none'}))}
+  return g};
+ const pop=g=>{g.style.transition='transform .35s cubic-bezier(.3,1.6,.5,1)';const t=g.getAttribute('transform');g.setAttribute('transform',t+' scale(.1)');requestAnimationFrame(()=>requestAnimationFrame(()=>g.setAttribute('transform',t)))};
+
+ // 1 · one phone: tilt to draw, shake to stamp the shape the line carries, roll it off the edge
+ {const ph=$('hw1'),p=$('hw1p'),tip=$('hw1t'),st=$('hw1s'),cap=$('hw1c'),L=p.getTotalLength(),T=9,stamps=[.33,.62];let t0=performance.now(),done=[];
+  p.style.strokeDasharray=L;
+  function f(now){requestAnimationFrame(f);if(!shown(ph))return;let t=(Math.max(0,now-t0)/1000)%T;const u=Math.min(1,t/7);
+   if(t<.05&&done.length){done=[];st.innerHTML=''}
+   p.style.strokeDashoffset=L*(1-u);const a=p.getPointAtLength(L*u),b=p.getPointAtLength(Math.min(L,L*u+4));tip.setAttribute('transform',`translate(${a.x} ${a.y}) rotate(${Math.atan2(b.y-a.y,b.x-a.x)*57.3+90})`);tip.style.opacity=u<1?1:0;
+   stamps.forEach((s,i)=>{if(u>=s&&!done[i]){done[i]=1;const q=p.getPointAtLength(L*s),g=shape('triangle',q.x+(i?-26:28),q.y-24,30);st.append(g);pop(g);ph.classList.remove('shk');void ph.offsetWidth;ph.classList.add('shk')}});
+   // the phone leans with the line, as if tilted
+   ph.style.transform=u<1?`perspective(1400px) rotateY(${(b.x-a.x)*1.1}deg) rotateX(${-(b.y-a.y)*1.1}deg)`:'';
+   cap.textContent=u>=1?'Off the edge: the next phone has it':(stamps.some(s=>u>=s&&u<s+.07)?'Shake: stamp the triangle':'Tilt to draw');}
+  requestAnimationFrame(f)}
+
+ // 2 · the tutorial: four steps, each one done with the hands
+ {const ph=$('hw2'),im=[...ph.querySelectorAll('img')],dots=[...$('hw2d').children],moves=[k=>`perspective(900px) rotateY(${Math.sin(k*5)*14}deg) rotateX(${Math.cos(k*4)*8}deg)`,()=>'',k=>`perspective(900px) rotateY(${Math.sin(k*3)*8}deg)`,k=>`translateX(${Math.min(1,k/2)*40}px) rotate(${Math.min(1,k/2)*6}deg)`];let t0=performance.now(),cur=-1;
+  function f(now){requestAnimationFrame(f);if(!shown(ph))return;const t=Math.max(0,now-t0)/1000,i=Math.floor(t/3)%4,k=t%3;
+   if(i!==cur){cur=i;im.forEach((x,j)=>x.classList.toggle('on',j===i));dots.forEach((x,j)=>x.classList.toggle('on',j===i));if(i===1)[.3,1.3].forEach(d=>setTimeout(()=>{ph.classList.remove('shk');void ph.offsetWidth;ph.classList.add('shk')},d*1000))}
+   ph.style.transform=moves[i](k)}
+  requestAnimationFrame(f)}
+
+ // 3 · five phones, one drawing: outlines ask for shapes, the line travels across, each outline fills as it passes
+ {const sv=$('hwRow'),N=5,W=1300/N,F=10,line=$('hwLine'),ask=$('hwAsk'),stp=$('hwStamp'),L=line.getTotalLength(),T=12;
+  const scr=i=>({x:i*W+12+F,y:20+F,w:W-24-2*F,h:500-2*F});
+  for(let i=0;i<N;i++){const r=scr(i);$('hwFrames').append(el('rect',{x:r.x-F/2,y:r.y-F/2,width:r.w+F,height:r.h+F,rx:30,fill:'#f1eee6',stroke:'#1c1a18','stroke-width':F}));
+   sv.querySelector('#hwClip').append(el('rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:24}));
+   const n=el('text',{x:r.x+r.w/2,y:548,'text-anchor':'middle','font-size':22,fill:'#6f675b','font-weight':600});n.textContent='#'+(i+1);$('hwNum').append(n)}
+  // one shape per phone, in the middle of its screen, just off the line
+  const atX=x=>{let a=0,b=L;for(let j=0;j<30;j++){const m=(a+b)/2;line.getPointAtLength(m).x<x?a=m:b=m}return a/L};
+  const want=[['circle',-60],['triangle',70],['eye',-70],['star',66],['circle',-64]].map(([k,dy],i)=>{const r=scr(i),s=atX(r.x+r.w/2),q=line.getPointAtLength(L*s);return{k,s,x:q.x,y:q.y+dy}});
+  line.style.strokeDasharray=L;let t0=performance.now(),state=[];
+  function f(now){requestAnimationFrame(f);if(!shown(sv))return;const t=(Math.max(0,now-t0)/1000)%T,u=Math.min(1,t/9);
+   if(t<.05&&state.length){state=[];ask.innerHTML='';stp.innerHTML=''}
+   line.style.strokeDashoffset=L*(1-u);
+   want.forEach((w,i)=>{if(!state[i]&&u>=w.s-.12){state[i]=1;const g=shape(w.k,w.x,w.y,30,{dash:1});w.g=g;ask.append(g);pop(g)}
+    if(state[i]===1&&u>=w.s){state[i]=2;w.g.remove();const g=shape(w.k,w.x,w.y,30);stp.append(g);pop(g)}});
+   // who has the line: that phone's frame lights up
+   const k=Math.min(N-1,Math.floor(line.getPointAtLength(L*u).x/W));[...$('hwFrames').children].forEach((r,i)=>r.setAttribute('stroke',u<1&&i===k?'#d6332a':'#1c1a18'))}
+  requestAnimationFrame(f)}
+})();
+</script>
+<script>
+// ---------- Stitch 360: the Insta360's two round lens images (dual fisheye) → one panorama (2:1), live, on the GPU ----------
+(()=>{const $=id=>document.getElementById(id),cam=$('cam');if(!cam)return;
+ const K='present-stitch',st=(()=>{try{return Object.assign({on:false,fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false},JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return{on:false,fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false}}})();
+ const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+ const cv=document.createElement('canvas');cv.id='camStitch';cv.width=1920;cv.height=960;cv.style.cssText='position:fixed;display:none;pointer-events:none;border-radius:12px;z-index:3;background:#222';document.body.appendChild(cv);
+ const gl=cv.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl){$('cSt').disabled=true;$('cSt').textContent='Stitch 360: no WebGL';return}
+ const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(o));return o};
+ const pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;uv.y=1.-uv.y;gl_Position=vec4(p,0.,1.);}'));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D tex;uniform float fov,yaw,tilt,rot,tb,sw;
+ const float PI=3.14159265;
+ // where a direction lands in one lens image: the lens looks along +z; equidistant fisheye (angle from the axis grows evenly to the rim)
+ vec2 lens(vec3 d,float half_){float th=acos(clamp(d.z,-1.,1.)),ph=atan(d.y,d.x)+rot;float r=th/half_*.5;return vec2(.5+r*cos(ph),.5+r*sin(ph));}
+ vec2 place(vec2 c,float second){ // the lens image's square, inside the camera's frame
+  if(tb>.5)return vec2(c.x,(c.y+second)*.5);return vec2((c.x+second)*.5,c.y);}
+ void main(){float lon=(uv.x-.5)*2.*PI+yaw,lat=(.5-uv.y)*PI;
+  vec3 d=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
+  float ct=cos(tilt),stl=sin(tilt);d=vec3(d.x,ct*d.y-stl*d.z,stl*d.y+ct*d.z); // level the horizon
+  d.y=-d.y; // image rows go down
+  float half_=fov*.5*PI/180.;
+  vec3 db=vec3(-d.x,d.y,-d.z); // the back lens looks the other way
+  float tf=acos(clamp(d.z,-1.,1.)),tbk=acos(clamp(db.z,-1.,1.));
+  vec2 a=place(lens(d,half_),sw),b=place(lens(db,half_),1.-sw);
+  vec4 ca=texture2D(tex,a),cb=texture2D(tex,b);
+  float ov=max(.001,half_-PI*.5); // the overlap at the seam, where both lenses see: blend across it
+  float w=clamp((tbk-tf)/(2.*ov)*.5+.5,0.,1.);if(tf>half_)w=0.;if(tbk>half_)w=1.;
+  gl_FragColor=vec4(mix(cb.rgb,ca.rgb,w),1.);}`));
+ gl.linkProgram(pr);gl.useProgram(pr);
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+ const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ const U=n=>gl.getUniformLocation(pr,n),u={fov:U('fov'),yaw:U('yaw'),tilt:U('tilt'),rot:U('rot'),tb:U('tb'),sw:U('sw')};
+ window.__stitchSrc=null; // for testing: draw from an image instead of the camera
+ function ui(){$('cSt').textContent='Stitch 360: '+(st.on?'on':'off');$('stCal').style.display=st.on?'inline-flex':'none';$('stFov').value=st.fov;$('stYaw').value=st.yaw;$('stTilt').value=st.tilt;$('stRot').value=st.rot;$('stLay').value=st.lay;
+  cam.style.opacity=st.on?'0':'';if(!st.on)cv.style.display='none'}
+ function toggle(){st.on=!st.on;save();ui();if(st.on){const b=$('cShape');for(let i=0;i<6&&b&&!/360/.test(b.textContent);i++)b.click()}} // a panorama is 2:1: switch the camera shape to 360
+ $('cSt').onclick=toggle;
+ [['stFov','fov'],['stYaw','yaw'],['stTilt','tilt']].forEach(([id,k])=>$(id).addEventListener('input',e=>{st[k]=+e.target.value;save()}));
+ $('stRot').onchange=e=>{st.rot=+e.target.value;save()};$('stLay').onchange=e=>{st.lay=e.target.value;save()};$('stSwap').onclick=()=>{st.swap=!st.swap;save()};
+ addEventListener('keydown',e=>{const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;if(e.key==='s'||e.key==='S')toggle()});
+ ui();
+ function frame(){requestAnimationFrame(frame);if(!st.on)return;
+  const src=window.__stitchSrc||cam,ready=src===cam?cam.readyState>=2&&cam.videoWidth>0:src.complete;
+  const r=cam.getBoundingClientRect(),stageOn=document.getElementById('stage').classList.contains('on')&&cam.style.visibility!=='hidden'&&!cam.classList.contains('off');
+  if(!stageOn||!ready||r.width<2){cv.style.display='none';return}
+  Object.assign(cv.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(cam).borderRadius});
+  try{gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src)}catch(e){return}
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.uniform1f(u.fov,st.fov);gl.uniform1f(u.yaw,st.yaw*Math.PI/180);gl.uniform1f(u.tilt,st.tilt*Math.PI/180);gl.uniform1f(u.rot,st.rot*Math.PI/180);gl.uniform1f(u.tb,st.lay==='tb'?1:0);gl.uniform1f(u.sw,st.swap?1:0);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+ requestAnimationFrame(frame)})();
 </script>
 </body>
 </html>
