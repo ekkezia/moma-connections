@@ -460,7 +460,7 @@ canvas.fill{width:100%;height:100%;display:block}
 <script>
 (()=>{
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
-const room=(qs.get('room')||'moma').replace(/[^\w-]/g,'')||'moma';
+const room=(qs.get('room')||'miro').replace(/[^\w-]/g,'')||'miro' /* the same room a phone joins when it opens plain /l */;
 const etch=qs.has('etch')?'&etch':'';const joinURL=new URL('../l/?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
 const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
 // ---------- QR ----------
