@@ -84,12 +84,12 @@ addEventListener('pagehide',()=>{try{lch&&lch.untrack()}catch(e){}});
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- the steps ----------
 // 0 cover · 1 your name · 2 hello · 3 tilt · 4 shake · 5 the right shape · 6 passing · 7 the shared ink
-const LESSON=3,LAST=7,SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw','Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge','You share one ink with everyone in the circle'];
+const OWNI=qs.has('own'),LESSON=3,LAST=7,SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw','Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge','You share one ink with everyone in the circle'];
 let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={};
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
 const SPOT=()=>[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
-function go(n){if(done)return;n=Math.max(0,n);if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
+function go(n){if(done)return;n=Math.max(0,n);if(OWNI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
@@ -155,8 +155,8 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  else if(step===4){shakePic(cx,py,s,t);txt('Shake to stamp the shape',cx,ty,25*s)}
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt('and stamp it',cx,ty+20*s,25*s)}
  else if(step===6){passPic(cx,py,s,t);txt('Pass the line off the edge',cx,ty+10*s,26*s);txt('There will be other players next to you.',cx,ty+46*s,16*s,{weight:600,alpha:.8});txt('The line goes to the one on that side.',cx,ty+68*s,16*s,{weight:600,alpha:.8})}
- else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
-  txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}
+ else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});if(OWNI){txt('Your phone has its own ink.',cx,pad+300*s,26*s);txt('It runs out while you draw.',cx,pad+332*s,26*s);txt('Pass the line before it’s empty:',cx,pad+390*s,18*s,{weight:600,alpha:.75});txt('if anyone runs dry, the game ends.',cx,pad+414*s,18*s,{weight:600,alpha:.75})}else{txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
+  txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
  if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
   g.save();g.translate(x+sx,y);g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,kind,RAD);g.stroke();g.restore()}}

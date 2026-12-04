@@ -205,8 +205,9 @@ window.nextOn0=()=>{try{return localStorage.getItem('line-next')!=='0'}catch(_){
 window.lineSpeed=()=>{if(roomSpd)return roomSpd;let v=1.5;try{const k=parseFloat(localStorage.getItem('line-speed'));if(k>0)v=k}catch(_){}return v}; // how fast the line rolls: 1 = the old speed; the default is 1.5
 const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.7+.3*Math.min(1,(performance.now()-g0)/60000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
 const TURNS=qs.has('turns'); /* asking, in turns: each phone owns a shape; on your turn you ask out loud for someone's, the line goes to fetch it across everyone in between, and comes back (short link /t) */
-const FREE=qs.has('free')||TURNS; /* free drawing: no outlines to fill, stamp anywhere, the painting ends on a timer (short link /f) */window.__free=FREE;if(FREE)document.body.classList.add(TURNS?'turns':'free');
-const BASE=qs.get('room')||(TURNS?'turns':FREE?'free':'miro'),GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
+const OWN=qs.has('own'); /* ?own (short link /o): free drawing, and every phone has its own ink: it runs out only while you hold the line; pass before it's empty, or the game ends */window.__own=OWN;
+const FREE=qs.has('free')||TURNS||OWN; /* free drawing: no outlines to fill, stamp anywhere, the painting ends on a timer (short link /f) */window.__free=FREE;if(FREE)document.body.classList.add(TURNS?'turns':'free');
+const BASE=qs.get('room')||(TURNS?'turns':OWN?'own':FREE?'free':'miro'),GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
 
 // iPhones can't lock rotation from a web page: if the phone turns to landscape, the page turns back the other way, so it stays portrait on the phone (tilt is read from the phone itself, so it still works)
 if(!isScreen){const fp=()=>{const R=document.documentElement,land=innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches,a=screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:(window.orientation||0);
@@ -643,7 +644,7 @@ function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000
   else stamp(g,{lw:LW*VS,shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:rot*.4})});g.restore();
  if(cheer.msg)pill(g,cheer.msg,W/2,H*.42,'center')}
 const freeDur=()=>(+qs.get('dur')||120+15*(ring.length||1))*1000; /* a free painting lasts 2 minutes plus 15 s for every phone */
-if(FREE&&!TURNS)setInterval(()=>{const bar=document.getElementById('freeBar'),g0=window.__g0||0,on=roundOn&&!finished&&g0>0,k=on?Math.max(0,1-(performance.now()-g0)/freeDur()):0;if(bar){bar.style.display=on?'block':'none';bar.firstChild.style.width=(k*100).toFixed(1)+'%'}
+if(FREE&&!TURNS&&!OWN)setInterval(()=>{const bar=document.getElementById('freeBar'),g0=window.__g0||0,on=roundOn&&!finished&&g0>0,k=on?Math.max(0,1-(performance.now()-g0)/freeDur()):0;if(bar){bar.style.display=on?'block':'none';bar.firstChild.style.width=(k*100).toFixed(1)+'%'}
  if(on&&holding&&k<=0)finishGame()},500);
 const picks={},PICK_COLS=['red','blue','yellow','green','orange','pink','sky','black']; // what each person chose to be: a shape and a colour (frozen for everyone when the game starts)
 const pickOf=i=>{const o=ring[i],id=o&&o.id,d={shape:shapeOfPhone(i),col:PICK_COLS[((i%3)+3)%3]};if(!id)return d;if(roundOn&&picks[id])return picks[id];const m=id===me.id?me:(lastSt[id]&&lastSt[id][0])||{};const q={shape:SHAPES.includes(m.shape)?m.shape:d.shape,col:PAL[m.col]?m.col:d.col};if(!roundOn)picks[id]=q;return q},tShape=i=>pickOf(i).shape,tCol=i=>pickOf(i).col;
@@ -675,12 +676,12 @@ function drawAsk(g){if(!ask||!myN)return;const i=myN-1,n=ring.length,mine=i===as
  g.save();g.font='600 12px "Fira Sans Condensed",system-ui,sans-serif';g.textAlign='center';g.fillStyle='#141210';g.globalAlpha=.5;g.fillText(`turn ${Math.min(ask.k+1,turnsTotal())} of ${turnsTotal()}`,W/2,y0+h+15);g.restore()}
 const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 // the shared ink (3 Dec, 9 pm notes): one bottle for the whole circle. It drains while the line is held, faster as the game goes on; every pass refills it a little. Empty: the painting is done.
-let inkRush=false,inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.2,INK_BASE=1/(+qs.get('ink')||30);const DIFK=()=>[.55,.75,1,1.35,1.8][((window.__dif&&window.__dif())||3)-1],DIFS=()=>[.75,.88,1,1.12,1.25][((window.__dif&&window.__dif())||3)-1];window.__sendDif=(v,m)=>{try{send('cfg',v?{dif:v}:{mus:m})}catch(_){}};
+let inkRush=false,inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0;const INKMODE=()=>GAME()&&(!FREE||OWN),INK_REFILL=+qs.get('refill')||.2,INK_BASE=1/(+qs.get('ink')||30),OWN_BASE=1/(+qs.get('ink')||25); /* own ink: about 25 s of holding the line for each phone */const DIFK=()=>[.55,.75,1,1.35,1.8][((window.__dif&&window.__dif())||3)-1],DIFS=()=>[.75,.88,1,1.12,1.25][((window.__dif&&window.__dif())||3)-1];window.__sendDif=(v,m)=>{try{send('cfg',v?{dif:v}:{mus:m})}catch(_){}};
 /* inkF is declared before the big screen's code */ // how thick the line is for this much ink: thinner and thinner, then almost nothing
 function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now))/1000);inkLast=now;if(!INKMODE()||!roundOn||finished||!holding)return;
- const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*INK_BASE*DIFK()*(1+el/60)*(inkRush?2.2:1)) /* after a right stamp the ink runs out twice as fast until you pass the line */;if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
+ const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*(OWN?OWN_BASE:INK_BASE)*DIFK()*(1+el/(OWN?150:60))*(inkRush&&!OWN?2.2:1)) /* after a right stamp the ink runs out twice as fast until you pass the line */;if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
 setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
-function inkPenalty(){if(!INKMODE())return;freeStamps++;const cost=Math.min(.12,.03+.02*(freeStamps-1)); /* stamps anywhere (not on an outline) without passing the line: each one costs more ink */
+function inkPenalty(){if(!INKMODE()||OWN)return;freeStamps++;const cost=Math.min(.12,.03+.02*(freeStamps-1)); /* stamps anywhere (not on an outline) without passing the line: each one costs more ink */
  const before=ink;ink=Math.max(0,ink-cost);inkDropA=before-ink;inkDropT=performance.now();send('inkDrop',{v:ink,a:inkDropA});try{SND.inkDrop?SND.inkDrop():FX.wrong()}catch(_){}haptic([30,30,30]);if(ink<=0){send('ink',{v:0});finishGame()}}
 function drawInk(g,cx,cy,k){if(!INKMODE()||!roundOn||finished)return;const now=performance.now(),up=now-inkUpT<1400?inkUpA*(1-(now-inkUpT)/1400):0,low=ink<.2;g.save();g.translate(cx,cy);g.scale(k,k);
  if(now-inkUpT<1000){g.globalAlpha=.35*(1-(now-inkUpT)/1000);g.fillStyle='#f3c21f';g.beginPath();g.arc(0,6,30,0,7);g.fill();g.globalAlpha=1}
@@ -919,7 +920,7 @@ function onTurn(p){if(!p.from)window.__g0=performance.now();if(!p.from&&p.player
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
- freeStamps=0;inkRush=false;if(!p.from){ink=1;inkLow=false}else if(p.ink!=null)ink=Math.min(ink,p.ink); /* passing never adds ink (a resent pass carries an older, fuller value): only a right stamp does */
+ freeStamps=0;inkRush=false;if(!p.from){ink=1;inkLow=false}else if(p.ink!=null&&!OWN)ink=Math.min(ink,p.ink); /* own ink: the line arrives and you draw with what you have left */ /* passing never adds ink (a resent pass carries an older, fuller value): only a right stamp does */
  if(TURNS){if(!p.from&&p.picks)Object.assign(picks,p.picks);if(!p.from){const w=ring.findIndex(o=>o.id===p.to);ask={who:w<0?0:w,k:0,got:null,v:1};askNote=null}else if(p.ask)gotAsk(p.ask)}
  if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;FIN=null;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout','afterEnd');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
@@ -1059,13 +1060,13 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   carry:p=>{carry={...p,until:performance.now()+p.left};if(!roundOn&&!outside&&!finished&&performance.now()-(window.__askT||0)>3000){window.__askT=performance.now();send('hi',{id:me.id,w:!!myN})}}, // a game is running and I am not in it (I missed its start): ask where things stand
   cfg:p=>{if(p&&p.dif&&window.__setDif)window.__setDif(p.dif);if(p&&p.mus&&window.__setMus)window.__setMus(p.mus);if(!roundOn||!holding)window.__applyCfg&&window.__applyCfg(p)},
   count:p=>{if(!roundOn&&!countT){countT=performance.now();setTimeout(()=>{countT=0},2600)}},
-  ink:p=>{if(!holding&&p&&p.v!=null)ink=p.v},
+  ink:p=>{if(!holding&&!OWN&&p&&p.v!=null)ink=p.v},
   reveal:p=>{try{reveal(false)}catch(_){}},
   revOk:p=>{if(p&&p.id){revOk.add(p.id);revCheck()}},
   replayAll:p=>{try{replayAll()}catch(_){}},
   again:p=>{if(ENDED)playAgain(false)},
-  inkUp:p=>{if(!holding&&p){ink=p.v;inkUpA=p.a||0;inkUpT=performance.now()}},
-  inkDrop:p=>{if(!holding&&p){ink=p.v;inkDropA=p.a||0;inkDropT=performance.now()}},
+  inkUp:p=>{if(!holding&&!OWN&&p){ink=p.v;inkUpA=p.a||0;inkUpT=performance.now()}},
+  inkDrop:p=>{if(!holding&&!OWN&&p){ink=p.v;inkDropA=p.a||0;inkDropT=performance.now()}},
   ask:p=>gotAsk(p),
   fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},
   exit:p=>{if(roundOn&&!outside&&window.__home)window.__home()},
