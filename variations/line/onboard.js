@@ -117,6 +117,7 @@ function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin(
  if(n>=7)clearPaper();if(n===6)ok[6]=true;if(n>=7)ok[n]=true;if(n===1||n===2)ok[n]=true;
  nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
+function autoNext(st){setTimeout(()=>{if(!done&&step===st&&ok[st])nav(1)},1600)} // a lesson done: on to the next one by itself, after the 'well done'
 function saveName(){const v=nameIn.value.trim().slice(0,14);try{localStorage.setItem('line-name',v)}catch(e){}try{window.__setName&&window.__setName(v)}catch(e){}}
 async function wake(ev){if(step!==0)return;snd('unlock');const RC=document.documentElement.classList,lx=ev?(RC.contains('fp90')?innerHeight-ev.clientY:RC.contains('fp270')?ev.clientY:ev.clientX):0,now=!QUICK&&ev&&lx>W/2; /* 'play now' (right half): no tutorial */
  try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen);if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
@@ -134,7 +135,7 @@ const want=()=>step===4?'circle':step===5?'triangle':null,near=()=>{const[x,y]=S
 if(/[?&]debug/.test(location.search))window.__obPut=(x,y)=>{brush.x=x;brush.y=y;brush.vx=brush.vy=0},window.__obGo=n=>go(n),window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:want()?{x:SPOT()[0],y:SPOT()[1],kind:want()}:null,kind:cur().kind,done,near:near()});
 function shook(){if(step<3||done)return;const q=cur();
  if(step===4||step===5){if(ok[step])return;if(near()&&q.kind===want()){const[x,y]=SPOT();pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,x,y,RAD,(Math.random()-.5)*.5);pg.restore();
-   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};ok[step]=true;hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
+   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};ok[step]=true;autoNext(step);hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
   fx={k:'wrong',t:performance.now()};hap(160);snd('wrong');return}
  if(step===3||step===6||step===7){const r=14+Math.random()*10;pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,brush.x,brush.y,r,(Math.random()-.5)*.9);pg.restore();hap(40);snd('shape',r*2,q.kind,q.col)}}
 // ---------- sensors (and keys, for a laptop: arrows tilt, space shakes) ----------
@@ -158,7 +159,7 @@ function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowR
   pg.save();pg.setTransform(D,0,0,D,0,0);pg.globalCompositeOperation='destination-over';pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=pen==='pen'?mv.w:pen==='fine'?1.6:TH;pg.lineCap=pg.lineJoin='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=len}
  if(open&&nx>W+6){brush.x=W-16;nav(1);return}
  if(nx===16||nx===W-16)brush.vx*=-.3;if(ny===top||ny===bot)brush.vy*=-.3;brush.x=nx;brush.y=ny;
- if(step===3&&!ok[3]&&drawn>Math.min(W,H)*1.2){ok[3]=true;fx={k:'well',t:performance.now()};hap([30,40,60]);snd('right')}}
+ if(step===3&&!ok[3]&&drawn>Math.min(W,H)*1.2){ok[3]=true;autoNext(3);fx={k:'well',t:performance.now()};hap([30,40,60]);snd('right')}}
 // ---------- each frame ----------
 let raf=0;
 function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000,now=performance.now();if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
