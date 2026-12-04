@@ -1137,8 +1137,8 @@ requestAnimationFrame(frame);
   // each phone shows a real recording; on the passing slide every phone has two: the drawing screen (phone 1's) and the waiting screen (phone 2's), and shows whichever is its turn
   const layer=(src,n)=>{const vb=el('svg',{width:W,height:H,viewBox:`0 0 ${CW} ${CH}`,preserveAspectRatio:'xMidYMid slice'});vb.append(el('image',{href:`media/rec/${src}.jpg`,width:COLS*CW,height:Math.ceil(n/COLS)*CH}));return vb};
   const vbs=P.map((p,k)=>{const g=el('g',{});let a,b=null,n;
-   if(opt.pass){n=META[pre+'0'];a=layer(pre+'0',n);b=layer(pre+'1',META[pre+'1']);g.append(b,a)}else if(opt.complete){n=META['l'+k];a=layer('l'+k,n);b=layer(pre+k,META[pre+k]);g.append(a,b)}else{n=META[pre+k];a=layer(pre+k,n);g.append(a)}
-   g.append(el('rect',{x:-4,y:-4,width:W+8,height:H+8,rx:18,fill:'none',stroke:'#1c1a18','stroke-width':10}));sv.append(g);return{a,b,n,nb:opt.pass?META[pre+'1']:opt.complete?META[pre+k]:0,g,x:p.x,y:p.y}});
+   if(opt.pass){n=META[pre+'0'];a=layer(pre+'0',n);b=layer(pre+'1',META[pre+'1']);g.append(b,a)}else if(opt.give&&k>0){n=META['d1'];a=layer('d1',n);g.append(a)}else if(opt.complete){n=META['l'+k];a=layer('l'+k,n);b=layer(pre+k,META[pre+k]);g.append(a,b)}else{n=META[pre+k];a=layer(pre+k,n);g.append(a)}
+   g.append(el('rect',{x:-4,y:-4,width:W+8,height:H+8,rx:18,fill:'none',stroke:'#1c1a18','stroke-width':10}));sv.append(g);return{a,b,n:opt.give&&k>0?META['d1']:n,nb:opt.pass?META[pre+'1']:opt.complete?META[pre+k]:0,g,x:p.x,y:p.y}});
   // the caption: 'ink' written by hand, 'one phone' and 'everyone' underlined
   const c=el('text',{class:'shCap',x:800,y:872,'text-anchor':'middle','font-size':38,'font-weight':700,fill:'#141210'});sv.append(c);
   cap.split(/(ink|one phone|everyone)/).forEach(w=>{if(w==='ink'){const t=el('tspan',{class:'hwInk'});t.textContent=w;c.append(t)}else if(w==='one phone'||w==='everyone'){const t=el('tspan',{class:'ulw'});t.textContent=w;c.append(t)}else if(w)c.append(w)});
@@ -1150,7 +1150,10 @@ requestAnimationFrame(frame);
    o.g.setAttribute('transform',tr+` translate(${-W/2} ${-H/2})`)};
   // giving: the four others, one by one, shake and send a drop of ink to #1 (−5% for them, +10% for #1)
   const dryT=el('text',{x:P[0].x+W/2+30,y:P[0].y,'font-size':40,'font-weight':800,fill:'#c8402f',opacity:0});dryT.textContent='out of ink!';sv.append(dryT);
-  let fx=null;if(opt.give){const drop=el('circle',{r:14,fill:'#141210',opacity:0}),lb=(t,col)=>{const e=el('text',{'text-anchor':'middle','font-size':42,'font-weight':800,fill:col,opacity:0});e.textContent=t;sv.append(e);return e};sv.append(drop);fx={drop,minus:lb('−5%','#141210'),plus:lb('+10%','#2f8a4e')}}
+  const bottle=()=>{const g=el('g',{}),id='bt'+Math.random().toString(36).slice(2,8),cp=el('clipPath',{id});cp.append(el('rect',{x:-19,y:-26,width:38,height:56,rx:8}));g.append(cp);
+   const liq=el('rect',{x:-22,y:30,width:44,height:0,fill:'#141210','clip-path':`url(#${id})`});g.append(liq,el('rect',{x:-19,y:-26,width:38,height:56,rx:8,fill:'none',stroke:'#141210','stroke-width':4}),el('rect',{x:-9,y:-38,width:18,height:12,rx:3,fill:'none',stroke:'#141210','stroke-width':4}));
+   sv.append(g);return{g,set:(v,x,y,o)=>{liq.setAttribute('y',(30-56*v).toFixed(1));liq.setAttribute('height',(56*v).toFixed(1));g.setAttribute('transform',`translate(${x} ${y})`);g.setAttribute('opacity',o)}}};
+  let fx=null;if(opt.give){const drop=el('circle',{r:14,fill:'#141210',opacity:0}),lb=(t,col)=>{const e=el('text',{'text-anchor':'middle','font-size':42,'font-weight':800,fill:col,opacity:0});e.textContent=t;sv.append(e);return e};sv.append(drop);fx={drop,minus:lb('−5%','#141210'),plus:lb('+10%','#2f8a4e'),b1:bottle(),bg:bottle()}}
   const arc=(A,B,u)=>{arcG.innerHTML='';if(u<=0||u>=1.6)return;const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=mx-cx,dy=my-cy,L=Math.hypot(dx,dy)||1,ox=mx+dx/L*90,oy=my+dy/L*90;
    const pth=el('path',{d:`M${A.x} ${A.y} Q ${ox} ${oy} ${B.x} ${B.y}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1,'stroke-dashoffset':Math.max(0,1-u/.9).toFixed(3),opacity:u>1.2?Math.max(0,(1.6-u)/.4):1});arcG.append(pth)};
   let was=false,t0=0;function f(now){requestAnimationFrame(f);const on=shown(sv);if(on&&!was)t0=now;was=on;if(!on)return;under();const t=(now-t0)/1000,i=Math.floor(t*FPS);
@@ -1172,7 +1175,10 @@ requestAnimationFrame(frame);
     const e=Math.min(1,Math.max(0,(u-.55)/.75)),ee=e*e*(3-2*e),mx=(from.x+to.x)/2,my=(from.y+to.y)/2;
     fx.drop.setAttribute('cx',(1-ee)*(1-ee)*from.x+2*(1-ee)*ee*mx+ee*ee*to.x);fx.drop.setAttribute('cy',(1-ee)*(1-ee)*from.y+2*(1-ee)*ee*my+ee*ee*to.y);fx.drop.setAttribute('opacity',u>.5&&u<1.35?1:0);
     fx.minus.setAttribute('x',from.x+(from.x<cx?-1:1)*(W/2+58));fx.minus.setAttribute('y',from.y);fx.minus.setAttribute('opacity',u>.45&&u<1.8?1:0);
-    fx.plus.setAttribute('x',to.x+W/2+70);fx.plus.setAttribute('y',to.y);fx.plus.setAttribute('opacity',u>1.25&&u<1.85?1:0)}}
+    fx.plus.setAttribute('x',to.x+W/2+70);fx.plus.setAttribute('y',to.y);fx.plus.setAttribute('opacity',u>1.25&&u<1.85?1:0);
+    // #1's bottle: nearly empty, then each gift raises the ink (over a cycle of the four givers), then it starts again
+    const round=turn%4,got=Math.min(1,Math.max(0,(u-1.2)/.5)),lvl=.12+.16*(round+got);fx.b1.set(Math.min(.9,lvl),to.x+W/2+170,to.y-14,1);
+    const gl=.8-.06*Math.min(1,Math.max(0,(u-.5)/.4));fx.bg.set(gl,from.x+(from.x<cx?-1:1)*(W/2+150),from.y-14,u>.45&&u<1.8?1:0)}}
   requestAnimationFrame(f);sv.closest('.slide').addEventListener('replay',()=>{was=false})}
  real($('shSvg1'),'d','tilt to draw, then pass the line on',{pass:1});
  real($('shSvg2'),'l','when one phone runs low, others can give it some of their ink',{give:1});
