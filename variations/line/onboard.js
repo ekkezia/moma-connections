@@ -6,7 +6,7 @@ const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('class
 const QUICK=qs.has('quick'); // ?quick (short link /q): the welcome screen, then straight into the waiting circle (no tutorial)
 const sheet=document.getElementById('sheet'),startBtn=document.getElementById('start');if(!sheet||!startBtn)return;
 const css=document.createElement('style');css.textContent=`
-#ob{position:fixed;inset:0;z-index:12;background:#f1eee6;touch-action:none}
+#ob{position:fixed;inset:0;bottom:var(--vvb,0px);z-index:12;background:#f1eee6;touch-action:none}
 #ob canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #obSkip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);border:0;background:transparent;font:600 15px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;opacity:.6;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 16px;cursor:pointer}
 #obName{position:absolute;left:50%;transform:translateX(-50%);width:min(240px,62vw);min-height:54px;border:2px solid #141210;border-radius:999px;background:#f7f1e4;font:700 24px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;text-align:center;padding:0 18px;outline:none;display:none;touch-action:manipulation}
@@ -85,7 +85,7 @@ function cover(s,t){coverDrawing(s);const cx=W/2,cy=H*.42,tw=Math.min(W-70*s,270
  txt('tutorial',cx-dx,cy+100*s,20*s,{weight:700,alpha:al*.55});txt('play now',cx+dx,cy+100*s,20*s,{weight:800,col:'#2a9d5c',alpha:al*(.75+.25*Math.sin(t*3))})}
 // ---------- the practice paper ----------
 const paper=document.createElement('canvas'),pg=paper.getContext('2d');let W=0,H=0,D=1;
-function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHeight;cv.width=W*D;cv.height=H*D;paper.width=W*D;paper.height=H*D;if(!brush.x){brush.x=W*.2;brush.y=H*.55}}
+function size(){D=Math.min(2,devicePixelRatio||1);W=ob.clientWidth;H=ob.clientHeight;if(window.visualViewport)H=Math.min(H,Math.round(visualViewport.height));cv.width=W*D;cv.height=H*D;paper.width=W*D;paper.height=H*D;if(!brush.x){brush.x=W*.2;brush.y=H*.55}}
 function clearPaper(){pg.save();pg.setTransform(1,0,0,1,0,0);pg.clearRect(0,0,paper.width,paper.height);pg.restore()}
 const brush={x:0,y:0,vx:0,vy:0},tilt={x:0,y:0},keys={};let drawn=0,mv={};
 // ---------- the lobby: phones see each other as soon as the page opens (before the game starts) ----------
@@ -151,6 +151,7 @@ addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',o
 let tapFx=null;
 cv.addEventListener('click',e=>{if(step===0){wake(e);return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
  if(lx<W*.3)nav(-1);else if(lx>W*.7){if(!nav(1))tapFx={side:1,t:performance.now(),no:1}}});
+try{if(sessionStorage.getItem('line-again')==='1'&&myName()){sessionStorage.removeItem('line-again');setTimeout(()=>{try{snd('unlock')}catch(e){}begin()},60)}}catch(e){} // Draw again: straight into the waiting room, no tap
 skip.onclick=()=>{snd('unlock');if(tutFirst){tutFirst=false;playNow=true;fromTut=true;go(1);return}begin()}; // skipping the lessons still asks your name
 // ---------- the line of the lessons ----------
 function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
@@ -196,8 +197,8 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
   g.save();g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4;g.beginPath();g.arc(brush.x,brush.y,23,0,7);g.stroke();if(step===5){g.strokeStyle=q.left<.3?RED:'rgba(20,18,16,.7)';g.beginPath();g.arc(brush.x,brush.y,23,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke()}g.restore()}
  // back and next, at the sides, halfway down (tap the side, or roll the line off the right edge in the passing lesson)
  {const f=tapFx?Math.max(0,1-(now-tapFx.t)/450):0;if(f>0){g.save();const Lf=tapFx.side<0,gr=g.createLinearGradient(Lf?0:W,0,Lf?W*.3:W*.7,0),tc=tapFx.no?'20,18,16':Lf?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${(tapFx.no?.1:.42)*f})`);gr.addColorStop(1,`rgba(${tc},0)`);g.fillStyle=gr;g.fillRect(Lf?0:W*.7,0,W*.3,H);g.restore()}
-  const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?26*s:W-26*s,col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.max(H/2,pad+400*s); /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
+  const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?26*s:W-26*s,col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.min(H-150*s,Math.max(H/2,pad+400*s)); /* never below the bottom of the visible screen */ /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
   side(-1,'back',step>=1);side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
 }
-size();announce();addEventListener('resize',size);frame();
+size();announce();addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);frame();
 })();
