@@ -342,7 +342,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const PUREF=()=>!!STYLES[STYLE()].pure;
  const PURE=false; /* since 4 Dec 00:45 the loose band improvises by default (Sofi: the quartet felt too formal); ?formal brings back the arranged quartet */ // the band's arrangement: a fixed quartet (drums, bass, piano, vibraphone) at a steady tempo (?fullband: the earlier random seven-piece band, tempo building)
  const SFX=!qs.has('nosfx'); // the sound effects (stamps, passes, the line, tutorial steps, shakes) are back on, over the quartet; ?nosfx: the band alone
- const QUARTET=['drums','bass','piano','vibes'];
+ const QUARTET=['drums','bass','piano','vibes'],OVER=['piano','vibes','sax','guitar','marimba'];
  const CH=[{root:43,v:[70,74,77,81]},{root:48,v:[70,76,81,86]},{root:41,v:[69,72,76,79]},{root:50,v:[65,69,72,76]}]; // Gm9 C13 Fmaj9 Dm9, as in the game
  const INST={acoustic_bass:[1,3],acoustic_grand_piano:[3,6],tenor_sax:[2,5],electric_guitar_jazz:[2,5],vibraphone:[4,7],marimba:[3,6]},NAMES=['C','Eb','Gb','A'];
  const KIT=['ride-pp','ride2-pp','ride-mp','chick-1','chick-2','kick-1','snare-1','snare-2'];
@@ -409,7 +409,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // ---- who am I in the band ----
  // who plays what: the leader (the first phone) is always the drums; everyone else gets an instrument at random for this game.
  // Every phone works out the same shuffle (it is seeded by the leader's id, or by window.__bandSeed in the simulation), so no two phones double up.
- function roleOf(i){if(STYLE()==='chord')return CT_NAME[i%5]+(i>=5?' (high)':'');if(PUREF())return QUARTET[i%4];if(i===0||!TRY)return ROLES[i%ROLES.length];const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+ function roleOf(i){if(STYLE()==='chord')return CT_NAME[i%5]+(i>=5?' (high)':'');if(PUREF())return QUARTET[i%4];if(i===0)return 'drums';if(!qs.has('shuffle'))return OVER[(i-1)%OVER.length]; /* Sofi 4 Dec 12:10: the leader is the rhythm (drums and the bass line), the others join in a fixed order over it; ?shuffle: the old random seats */if(!TRY)return ROLES[i%ROLES.length];const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
   const r=seeded(h||1),rest=ROLES.slice(1);for(let k=rest.length-1;k>0;k--){const j=r()*(k+1)|0;[rest[k],rest[j]]=[rest[j],rest[k]]}return rest[(i-1)%rest.length]}
  function seat(){const L=window.__lobby||[],me=window.__me&&window.__me.id;let i=L.indexOf(me);if(i<0)i=0;return{i,n:Math.max(1,L.length,i+1),role:roleOf(i),soft:i>=ROLES.length?.65:1}}
  // ---- the parts: what each instrument plays on one beat (k counts beats since 1970, so every phone agrees) ----
@@ -499,7 +499,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   sax(k,t,c,nx,pos,bar,v){if(pos===0&&bar%2===0)[c.root+12,c.v[1],c.v[3]].forEach(m=>sy(fo2(m,48,72),t,.05*v,{w:'sawtooth',det:18,dur:BEAT*7,atk:1.5,rel:2,f0:300,f1:2400,fd:BEAT*6,q:5}))}, // a drone that opens slowly
   guitar(k,t,c,nx,pos,bar,v){if(bar%4===3&&pos===0)nz(t,.12*v,{type:'bandpass',f:300,q:4,sweep:6000,dec:BEAT*4,rise:1})}, // a riser into the next phrase
   marimba(k,t,c,nx,pos,bar,v){if(Math.random()<.4){const m=fo2(c.v[Math.random()*4|0],60,84);sy(m,t+BEAT*(Math.random()<.5?0:.75),.08*v,{w:'triangle',bend:2,dur:.04,rel:.3,f:5000,pan:Math.random()-.5})}}};
- const PART=new Proxy({},{get:(_,role)=>{const k=STYLE(),P=k==='house'?PART_HOUSE:k==='electro'?PART_ELEC:STYLES[k].pure?PART_Q:PART_ARR;return P[role]||P.vibes}});
+ const PART=new Proxy({},{get:(_,role)=>{const k=STYLE(),P=k==='house'?PART_HOUSE:k==='electro'?PART_ELEC:STYLES[k].pure?PART_Q:PART_ARR;if(role==='drums'&&!PUREF()&&!qs.has('shuffle')){const d=P.drums,b=P.bass;return(...a)=>{try{d(...a)}catch(e){}try{b(...a)}catch(e){}}}return P[role]||P.vibes}}); /* the leader's phone plays the drums and the bass line together */
  // ---- a player: remembers where its last note was, so each phrase starts where the last one left off (no jumps), and plays like a person:
  // motifs that come back (and move with the chords), lines that rise and fall stepwise, strong beats on chord notes, a half-step slide into
  // the last note, a breath between phrases, louder towards the top of a line, a little loose in time, scoops and vibrato on the horn.
