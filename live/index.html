@@ -94,7 +94,7 @@ function frame(){requestAnimationFrame(frame);
     (F.stamps||[]).filter(s=>(s.t!=null?s.t:Math.floor(s.x/L.TW))===i).forEach((s,q)=>{const dd=Math.max(0,e-.25-q*.14),spin=(1-Math.pow(1-Math.min(1,dd/1.1),3))*Math.PI*2,pop=dd>0&&dd<.5?1+.25*Math.sin(dd/.5*Math.PI):1;
      g.save();g.translate(-w/2+(s.x-i*L.TW)*sc,-h/2+s.y*sc);g.rotate((s.rot||0)+spin);try{L.stamp(g,{...s,x:0,y:0,rot:0,r:s.r*sc*pop,lw:L.LW*sc})}catch(_){}g.restore()});
     if(e<.7){g.globalAlpha=.55*(1-e/.7);g.fillStyle='#fff';g.fillRect(-w/2,-h/2,w,h);g.globalAlpha=1}}
-   else if(fresh(o.id)&&FR[o.id].img.complete&&FR[o.id].img.naturalWidth){const im=FR[o.id].img,ar=im.naturalHeight/im.naturalWidth,hh=w*ar;fat(im,0,0,im.naturalWidth,im.naturalHeight,-w/2,-h/2+(h-hh)/2,w,hh,Math.max(.3,w/420));SHOWIC&&icons(FR[o.id].m.ic,-w/2,-h/2+(h-hh)/2,w,hh,S)}
+   else if(fresh(o.id)&&FR[o.id].img.complete&&FR[o.id].img.naturalWidth&&!(L.holder||FR[o.id].m.ph==='playing')){ /* during play the line comes from the big screen's own painting (every stroke as it arrives, smooth), not the phone's 3-a-second picture */const im=FR[o.id].img,ar=im.naturalHeight/im.naturalWidth,hh=w*ar;fat(im,0,0,im.naturalWidth,im.naturalHeight,-w/2,-h/2+(h-hh)/2,w,hh,Math.max(.3,w/420));SHOWIC&&icons(FR[o.id].m.ic,-w/2,-h/2+(h-hh)/2,w,hh,S)}
    else fat(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h,Math.max(.8,w/120))}catch(_){}}
   // the game: each phone's own bottle at the top; who needs ink glows red, a gift glows gold
   if(!L.ended&&!fresh(o.id)&&!o.pre){bottle(0,-h/2+30*S*(w/pw),.9*S*(w/pw)*1.6,Math.max(0,Math.min(1,ik)),low,now);
