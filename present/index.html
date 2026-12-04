@@ -59,6 +59,11 @@ canvas.fill{width:100%;height:100%;display:block}
 #stage.demo.lay-split #simf{left:50vw;top:0;width:50vw;height:100vh}
 #stage.demo.lay-pip #join,#stage.demo.lay-split #join{left:auto;right:2vw}
 #stage.demo.lay-pip #wake,#stage.demo.lay-split #wake{right:auto;left:2vw;top:auto;bottom:2vw}
+/* camera shape "full height": the camera fills its whole side, top to bottom */
+#stage.demo.camfill:not(.live) #cam{aspect-ratio:auto;border-radius:0;transform:none;top:0;bottom:auto}
+#stage.demo.lay-split.camfill:not(.live) #cam{left:0;width:50vw;height:100vh}
+#stage.demo.lay-pip.camfill:not(.live) #cam{left:0;width:64vw;height:100vh}
+#stage.demo.lay-stack.camfill:not(.live) #cam,#stage.demo.camfill:not(.lay-split):not(.lay-pip):not(.live) #cam{left:0;top:auto;bottom:0;width:100vw;max-width:none;height:var(--camH,40vh)}
 #stage.demo.live #cam{left:auto;right:2vw;top:auto;bottom:2vw;transform:none;height:24vh;width:calc(24vh * var(--ar,1.7778))}
 #stage.swap #paint{inset:auto;right:2vw;bottom:2vw;width:30vw;height:calc(30vw * .5625);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:3}
 #join{position:absolute;left:2vw;top:2vw;z-index:4;background:rgba(247,241,228,.94);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.12)}
@@ -479,10 +484,10 @@ let backup=null;fetch('media/backup.json').then(r=>r.ok?r.json():null).then(j=>{
 $('ctl').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')setTimeout(()=>e.target.blur(),50)});
 const sizes=['small','','large'],camH=['30vh','40vh','52vh'],camS=[.72,.86,1];let si=1;$('cSize').onclick=()=>{cam.classList.remove('small','large');si=(si+1)%3;if(sizes[si])cam.classList.add(sizes[si]);$('stage').style.setProperty('--camH',camH[si]);$('stage').style.setProperty('--cs',camS[si])};
 // demo layouts and camera shapes (L and C keys); remembered on this laptop, or set with ?layout=stack|pip|split&cam=wide|square|tall
-const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['wide',1.7778],['square',1],['tall',.5625],['360',2]];let li=2,shi=1;
+const LAYS=[['stack','sim on top'],['pip','big camera'],['split','side by side']],SHAPES=[['horizontal',1.7778],['square',1],['vertical',.5625],['360',2],['full height',0]];let li=2,shi=1;
 try{const a=localStorage.getItem('present-lay2'),b=localStorage.getItem('present-shape2');/* the layout always starts side by side (a stray click on Layout is no longer remembered) */if(b!==null)shi=+b}catch(e){}
 {const q=new URLSearchParams(location.search),a=LAYS.findIndex(l=>l[0]===q.get('layout')),b=SHAPES.findIndex(x=>x[0]===q.get('cam'));if(a>=0)li=a;if(b>=0)shi=b}
-function applyLay(){const st=$('stage');LAYS.forEach(l=>st.classList.remove('lay-'+l[0]));li%=3;shi%=SHAPES.length;st.classList.add('lay-'+LAYS[li][0]);st.style.setProperty('--ar',SHAPES[shi][1]);
+function applyLay(){const st=$('stage');LAYS.forEach(l=>st.classList.remove('lay-'+l[0]));li%=3;shi%=SHAPES.length;st.classList.add('lay-'+LAYS[li][0]);st.classList.toggle('camfill',!SHAPES[shi][1]);if(SHAPES[shi][1])st.style.setProperty('--ar',SHAPES[shi][1]);
  $('cLay').textContent='Layout: '+LAYS[li][1];$('cShape').textContent='Camera: '+SHAPES[shi][0];try{localStorage.setItem('present-lay2',li);localStorage.setItem('present-shape2',shi)}catch(e){}}
 $('joinMin').onclick=e=>{e.stopPropagation();$('join').classList.toggle('min')};
 $('cLay').onclick=()=>{li++;applyLay()};$('cShape').onclick=()=>{shi++;applyLay()};applyLay();
@@ -492,14 +497,14 @@ function toRow(){if(rowSent)return;rowSent=true;$('join').classList.add('hide');
 addEventListener('message',e=>{const d=e.data||{};
  if(d.brushPanels){clearTimeout(panelWait);toSim({sim:'finish',panels:d.brushPanels})}
  if(d.brushState){const done=!!(d.brushState.done||d.brushState.finished);if(done&&!wasDone)toRow();if(!done&&wasDone){rowSent=false;toSim({sim:'reset'})}wasDone=done}});
-$('cRow').onclick=()=>{rowSent=false;toRow()};$('cRing').onclick=()=>{rowSent=false;$('join').classList.remove('hide');toSim({sim:'reset'})};
+$('cRow').onclick=()=>{rowSent=false;toRow()};$('cRing').onclick=()=>{rowSent=false;toSim({sim:'reset'})};
 $('cView').onclick=()=>{const on=$('stage').classList.toggle('live');$('cView').textContent=on?'Simulation':'Live painting'};
 $('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.classList.toggle('off');$('cSwap').onclick=()=>$('stage').classList.toggle('swap');
-$('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
+$('cJoin').onclick=()=>{window.__joinOn=!window.__joinOn;$('join').classList.toggle('hide',!window.__joinOn)};$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
 // ---------- slides ----------
 const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
 function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');s.querySelectorAll('.frag').forEach(f=>f.classList.remove('in'));
- const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
+ const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending'||!window.__joinOn); /* the join card is off unless J (or Join code) turns it on */cam.style.visibility=st==='ending'?'hidden':'';
  if(st==='ending'){if(!lastState.hasRec&&backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value});else tell({brush:'replay',speed:+$('cSpd').value})}
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
  $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
@@ -511,7 +516,7 @@ function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.tes
  else if(e.key==='o'||e.key==='O'||e.key==='Escape'){toggleOver(e.key!=='Escape'||$('over').classList.contains('on')?undefined:false)}
  else if(e.key==='b'||e.key==='B'){if(backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value})}else if(e.key==='t'||e.key==='T')timer()
  else if(e.key==='l'||e.key==='L'){li++;applyLay()}else if(e.key==='c'||e.key==='C'){shi++;applyLay()}
- else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J')$('join').classList.toggle('hide');
+ else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J'){window.__joinOn=!window.__joinOn;$('join').classList.toggle('hide',!window.__joinOn)}
  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1)}
 addEventListener('keydown',key);
