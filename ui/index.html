@@ -50,7 +50,7 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px soli
 <script>
 (()=>{
 const $=id=>document.getElementById(id),row=$('row');
-const room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/index.html';
+const FREEQ=/[?&]free\b/.test(location.search)?'&free':'', /* /ui/?free simulates the free drawing version */_t=FREEQ&&document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('h1');if(h)h.textContent='Take the Line · free drawing · full interface'}),room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/index.html';
 let phones=[],sel=0,scale=.62;const T0=Date.now(); // join order = the order of the phones on this page
 function fit(){const n=Math.max(1,phones.length),w=Math.min(innerWidth-40,1500),per=(w-(n-1)*18)/n-18;scale=Math.max(.34,Math.min(.72,per/390,(innerHeight-(document.querySelector('header').offsetHeight+170))/844));
  phones.forEach(p=>{p.f.style.transform=`scale(${scale})`;p.clip.style.width=390*scale+'px';p.clip.style.height=844*scale+'px'})}
@@ -61,7 +61,7 @@ function select(i){sel=i;phones.forEach((p,k)=>p.el.classList.toggle('sel',k===i
 const held={};
 function key(i,type,k){const p=phones[i];if(!p)return;if(k===' '){if(type==='keydown')shudder(i)}else{held[k]=type==='keydown';lean(i,(held.ArrowRight?.3:0)-(held.ArrowLeft?.3:0),(held.ArrowDown?.3:0)-(held.ArrowUp?.3:0))}try{const w=p.f.contentWindow;w.dispatchEvent(new w.KeyboardEvent(type,{key:k,bubbles:true}))}catch(e){}}
 function add(){if(phones.length>=5)return;const i=phones.length,el=document.createElement('div');el.className='ph';
- el.innerHTML=`<div class="frame"><div class="clip"><iframe title="Phone ${i+1}" src="${APP}?room=${room}&multitab&jt=${T0+i}&v=${T0}" allow="accelerometer; gyroscope"></iframe></div></div><div class="tag">phone ${i+1}</div>
+ el.innerHTML=`<div class="frame"><div class="clip"><iframe title="Phone ${i+1}" src="${APP}?room=${room}&multitab&jt=${T0+i}&v=${T0}${FREEQ}" allow="accelerometer; gyroscope"></iframe></div></div><div class="tag">phone ${i+1}</div>
  <div class="pad"><div class="joy" role="slider" aria-label="Tilt phone ${i+1}: drag the knob" tabindex="0"><i></i></div><button class="sh" data-k=" ">Shake</button></div>`;
  row.appendChild(el);const f=el.querySelector('iframe'),clip=el.querySelector('.clip');phones.push({el,f,clip});
  el.querySelector('.frame').addEventListener('pointerdown',()=>select(i),true);
@@ -80,7 +80,7 @@ addEventListener('keydown',e=>{if(!TILT.includes(e.key)||(e.target&&/BUTTON|INPU
 addEventListener('keyup',e=>{if(TILT.includes(e.key))key(sel,'keyup',e.key)});
 addEventListener('resize',fit);
 $('add').onclick=add;
-$('big').onclick=()=>{const s=$('scr'),on=!s.classList.contains('on');s.classList.toggle('on',on);$('big').classList.toggle('on',on);s.innerHTML=on?`<iframe title="Big screen" src="${APP}?screen&room=${room}&multitab&v=${T0}"></iframe>`:''};
+$('big').onclick=()=>{const s=$('scr'),on=!s.classList.contains('on');s.classList.toggle('on',on);$('big').classList.toggle('on',on);s.innerHTML=on?`<iframe title="Big screen" src="${APP}?screen&room=${room}&multitab&v=${T0}${FREEQ}"></iframe>`:''};
 $('skip').onclick=()=>phones.forEach(p=>{try{const b=p.f.contentDocument.getElementById('obSkip');b&&b.click()}catch(e){}});
 $('fresh').onclick=()=>location.reload();
 // three phones, one after the other, so they join in order: phone 1 is the leader
