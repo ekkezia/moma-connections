@@ -200,9 +200,9 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 <!-- A2: the Surrealists' exquisite corpse: drawing together without seeing the whole -->
 <section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists played a drawing game, the exquisite corpse: each person draws a part, folds it away and passes it on, so no one sees the whole until the end. Joan Miró is our visual language: the way he connects shapes with a line. And we bring it to our daily life together: sharing time, attention and care.">
  <style>
- #ecS{display:flex;align-items:center;gap:5vw}#ecS .tx{flex:1;max-width:44vw}#ecS h2{font-size:clamp(44px,6vw,96px);line-height:1;margin:.1em 0 .2em}#ecS .fr{font-style:italic;color:#6f675b;font-size:clamp(18px,1.8vw,28px)}
+ #ecS{display:flex;flex-direction:column;align-items:center;gap:3vh;text-align:center}#ecS .miro{font:600 clamp(18px,1.8vw,28px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;color:#141210}#ecS .tx{flex:1;max-width:44vw}#ecS h2{font-size:clamp(40px,5vw,80px);line-height:1;margin:0;white-space:nowrap}#ecS .fr{font-style:italic;color:#6f675b;font-size:clamp(18px,1.8vw,28px)}
  #ecS .big{font:700 clamp(26px,2.8vw,44px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;margin-top:3vh}#ecS .cr{margin-top:4vh;font-size:clamp(13px,1.1vw,17px);color:#6f675b;line-height:1.4}
- #ecFold{position:relative;width:min(30vw,420px);aspect-ratio:3/4.4}#ecFold svg{position:absolute;inset:0;width:100%;height:100%}
+ #ecFold{position:relative;height:58vh;aspect-ratio:3/4.4}#ecFold svg{position:absolute;inset:0;width:100%;height:100%}
  #ecFold .flap{position:absolute;left:0;right:0;height:25%;background:#e6dfd0;border-top:1.5px dashed #b9ae99;transform-origin:top;transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .9s}
  .slide.on #ecFold .flap{animation:ecFold 7s ease-in-out infinite}
  #ecFold .f1{top:25%;animation-delay:0s!important}#ecFold .f2{top:50%}#ecFold .f3{top:75%}
@@ -211,9 +211,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
  #ecFold .who{position:absolute;right:-5.5em;font:600 clamp(12px,1vw,16px) 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b}
  </style>
  <div id="ecS">
-  <div class="tx"><div class="kick">Paris, 1920s · the Surrealists' game</div><h2>Exquisite corpse</h2><div class="fr">cadavre exquis</div>
-   <div class="big">Draw a part, fold it away, pass it on.<br>Draw together without seeing the whole.</div>
-   <div class="cr" style="font:600 clamp(18px,1.7vw,26px)/1.3 'Fira Sans Condensed',system-ui,sans-serif;color:#141210">Joan Miró: our visual language and our conceptual inspiration</div></div>
+  <h2>Exquisite corpse</h2>
   <div id="ecFold" aria-label="A sheet folded in four: each person draws one part; unfolded, the parts make one figure">
    <svg viewBox="0 0 300 440" aria-hidden="true"><rect x="1" y="1" width="298" height="438" fill="#fbf8f1" stroke="#1c1a18" stroke-width="2"/>
     <g fill="none" stroke="#141210" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
@@ -223,6 +221,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
      <path d="M126 330 C 120 370 100 400 80 420 M174 330 C 180 370 200 400 222 420"/><path d="M60 420 h40 M200 420 h44"/><circle cx="236" cy="380" r="10" fill="#e8b93a" stroke="none"/></g></svg>
    <div class="flap f1"></div><div class="flap f2"></div><div class="flap f3"></div>
   </div>
+  <div class="miro">Joan Miró · visual language and inspiration</div>
  </div>
 </section>
 
