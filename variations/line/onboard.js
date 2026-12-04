@@ -150,7 +150,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
   txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('Passing the line refills it a little.',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+440*s,20*s)}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
  if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
-  g.save();g.translate(x+sx,y);if(wr||rd){g.strokeStyle=col;g.globalAlpha=.25;g.lineWidth=14;outline(g,kind,RAD);g.stroke();g.globalAlpha=1}g.strokeStyle='rgba(247,241,228,.7)';g.lineWidth=8;outline(g,kind,RAD);g.stroke();g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,kind,RAD);g.stroke();g.restore()}}
+  g.save();g.translate(x+sx,y);g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,kind,RAD);g.stroke();g.restore()}}
  // rewards
  if(fx&&fx.k==='right'){const e=(now-fx.t)/1500;if(e<1){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,far=Math.hypot(W,H),go=1-Math.pow(1-e,2.2);
    for(let i=0;i<34;i++){const a=i/34*Math.PI*2+r()*.25,d=far*(.75+r()*.6)*go;gshape(g,fx.kind,fx.col||'red',fx.x+Math.cos(a)*d,fx.y+Math.sin(a)*d,5+r()*6,r()*6+e*(r()-.5)*6)}}
