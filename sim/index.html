@@ -104,11 +104,11 @@ function ghost(g,o,active){g.save();g.translate(o.x,o.y);g.setLineDash([7,6]);g.
 // ---------- from the welcome: phones arrive one by one, each goes through the cover and the four tutorial steps, then waits in the circle ----------
 // The sound follows: every phone that arrives adds its instrument to the waiting band; phone #1 ("you") plays the tutorial's step chords;
 // when everyone is in, the leader shakes (the count-off) and the game starts.
-const J={cover:3,step:3,steps:['Tilt to draw','Shake to stamp the shape','Wait for the correct shape','Roll the line off the edge'],subs:['Flat, upright, in one hand','','and stamp it','to pass it. Then join']};
+const J={cover:3,step:3,steps:['Tilt to draw','Shake to stamp the shape','Wait for the right shape','Pass the line off the edge','You share one ink'],subs:['Flat, upright, in one hand','','and stamp it','There will be other players next to you','with everyone in the circle']};
 const jArr=()=>N>6?2:3,jJoin=i=>i*jArr()+J.cover+4*J.step;
-function jPhase(i){const u=jt-i*jArr();if(u<0)return{k:'off'};if(u<J.cover)return{k:'cover'};const s=Math.floor((u-J.cover)/J.step)+1;return s<=4?{k:'step',s}:{k:'lobby'}}
+function jPhase(i){const u=jt-i*jArr();if(u<0)return{k:'off'};if(u<J.cover)return{k:'cover'};const s=Math.floor((u-J.cover)/J.step)+1;return s<=5?{k:'step',s}:{k:'lobby'}}
 function jArrived(){let n=0;for(let i=0;i<N;i++)if(jt>=i*jArr())n++;return n}
-function jStep(sdt){jt+=sdt;const p0=jPhase(0),s0=p0.k==='step'?p0.s:p0.k==='lobby'?5:0;
+function jStep(sdt){jt+=sdt;const p0=jPhase(0),s0=p0.k==='step'?p0.s:p0.k==='lobby'?6:0;
  if(s0!==jStep0){if(sound&&window.SND&&SND.step&&s0>=1)try{SND.step(s0,jStep0)}catch(e){}jStep0=s0;
   if(s0===1)caption('You are #1. Every tutorial step plays a jazz turnaround on piano and bass.','going on, the key rises: C, D, E, then F when you join');
   if(s0===5)caption('#1 joined the circle and waits. More phones arrive: each one adds its instrument to the band.','1 drums · 2 bass · 3 piano · 4 tenor sax · 5 guitar · 6 vibraphone · 7 marimba')}
