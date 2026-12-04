@@ -9,12 +9,13 @@ html,body{margin:0;height:100%;background:#e9e3d6;overflow:hidden;font-family:"F
 #go{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(233,227,214,.9);z-index:5;cursor:pointer}
 #go div{text-align:center}#go b{display:block;font-size:44px;font-weight:800}#go span{font-size:18px;opacity:.6}
 #go.off{display:none}
+#icl{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #hud{position:fixed;right:14px;bottom:10px;font-size:13px;opacity:.45;z-index:4}
 </style></head><body>
 <canvas id="cv" aria-label="Share the Line, live: every phone in the circle, its screen, the line passing, and the end"></canvas>
 <iframe id="paint" title="hidden big screen" allow="autoplay"></iframe>
 <div id="go" role="button" tabindex="0"><div><b>Share the Line · live</b><span>click to start (sound on)</span></div></div>
-<div id="hud"></div>
+<div id="icl"></div><div id="hud"></div>
 <script>if(!/[?&]nogate/.test(location.search))history.replaceState(null,"",location.pathname+(location.search?location.search+"&":"?")+"nogate") /* no permission card here: the laptop starts the sound with its own click */</script>
 <script src="../variations/line/sound.js"></script>
 <script>
@@ -37,6 +38,18 @@ paint.addEventListener('load',()=>{const w=paint.contentWindow;let tries=0;const
 // a thicker line: the picture drawn a few times, a hair apart, keeping the darker pixel
 function fat(img,sx,sy,sw,sh,x,y,w,h,px){g.drawImage(img,sx,sy,sw,sh,x,y,w,h);const o=g.globalCompositeOperation;g.globalCompositeOperation='darken';for(const [a,b] of [[px,0],[-px,0],[0,px],[0,-px],[px*.7,px*.7],[-px*.7,-px*.7]])g.drawImage(img,sx,sy,sw,sh,x+a,y+b,w,h);g.globalCompositeOperation=o}
 const flights=[];
+let GCSS=null;const gcss=()=>{if(GCSS)return GCSS;try{GCSS=[...paint.contentDocument.querySelectorAll('style')].map(x=>x.textContent).join('\n')}catch(_){}return GCSS||''};
+const HO={},LAY=$('icl');
+function hostOf(id){let H=HO[id];if(H)return H;const el=document.createElement('div');el.style.cssText='position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font-family:"Fira Sans Condensed",system-ui,sans-serif';LAY.appendChild(el);
+ const root=el.attachShadow({mode:'open'}),st=document.createElement('style');root.appendChild(st);H=HO[id]={el,root,st,items:{},html:{},css:{}};return H}
+function placeIcons(id,m,x0,y0,rot,w,h,hh,show){const H=hostOf(id);if(!show||!m||!m.ic||!m.vw){H.el.style.display='none';return}
+ if(!H.st.textContent&&gcss())H.st.textContent=gcss();H.el.style.display='block';H.el.style.width=m.vw+'px';H.el.style.height=m.vh+'px';
+ H.el.style.transform=`translate(${x0}px,${y0}px) rotate(${rot}rad) translate(${-w/2}px,${-h/2+(h-hh)/2}px) scale(${w/m.vw})`;
+ const keep=new Set();m.ic.forEach(it=>{if(it.html){H.html[it.k]=it.html;H.css[it.k]=it.st}const html=H.html[it.k];if(!html)return;keep.add(it.k);let d=H.items[it.k];
+  if(!d||d.src!==html){if(d)d.n.remove();const t=document.createElement('template');t.innerHTML=html;const n=t.content.firstElementChild;if(!n)return;H.root.appendChild(n);d=H.items[it.k]={n,src:html}}
+  d.n.style.cssText=(H.css[it.k]||'')+`;position:absolute;left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;margin:0;right:auto;bottom:auto;transform:none;opacity:${it.o??1};pointer-events:none;z-index:1`;
+  if(it.v!=null){const q=d.n.matches('input')?d.n:d.n.querySelector('input[type=range]');if(q)q.value=it.v}d.n.style.display=d.n.style.display==='none'?'flex':d.n.style.display});
+ for(const k in H.items)if(!keep.has(k)){H.items[k].n.remove();delete H.items[k]}}
 const GL=[[/settings/i,'⚙'],[/welcome|home/i,'⌂'],[/how to play/i,'?'],[/about/i,'i'],[/sound/i,'♪'],[/full screen/i,'⤢'],[/^close$/i,'✕'],[/download|save/i,'↓'],[/photo/i,'◉'],[/^back/i,'←'],[/watch it again|replay/i,'↻']];
 function icons(list,x0,y0,w,h,s){(list||[]).forEach(([x,y,iw,ih,lab,kind,v])=>{const X=x0+x*w,Y=y0+y*h,IW=iw*w,IH=ih*h;g.save();
  if(kind==='r'){g.strokeStyle='#141210';g.lineWidth=Math.max(1.5,IH*.12);g.lineCap='round';g.beginPath();g.moveTo(X+IH/2,Y+IH/2);g.lineTo(X+IW-IH/2,Y+IH/2);g.stroke();g.fillStyle='#141210';g.beginPath();g.arc(X+IH/2+(IW-IH)*v,Y+IH/2,Math.max(3,IH*.4),0,Math.PI*2);g.fill()}
@@ -61,7 +74,7 @@ function HWT(x,y,width){const S=HW_T,all=S.flat(),x0=Math.min(...all.map(q=>q[0]
 const SHOWIC=/[?&]icons/.test(location.search); // the phones' buttons are not drawn on the mirror (Kezia, 4 Dec); ?icons brings them back
 function frame(){requestAnimationFrame(frame);
  const d=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
- const L=get(),now=Date.now(),pn=performance.now();
+ const L=get(),now=Date.now(),pn=performance.now();for(const id in HO)HO[id].el.style.display='none';
  if(!L){T('connecting…',W/2,H/2,28,{a:.5});return}
  const fresh=id=>FR[id]&&now-FR[id].t<4000;
  const ring=(L.ring||[]).map(o=>({...o,name:o.name||(FR[o.id]&&FR[o.id].m.name)||''}));
@@ -80,13 +93,13 @@ function frame(){requestAnimationFrame(frame);
  const STEP=450,allT=(n-1)*STEP+800;if(revT&&!replayAsked&&now-revT>allT){replayAsked=true;try{if(!L.mirrorFinish||!L.mirrorFinish())tell({brush:'replay',speed:4})}catch(_){tell({brush:'replay',speed:4})}}
  const rk=revT?Math.min(1,Math.max(0,(now-revT-allT+700)/900)):0,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,k=ease(rk);
  const S=Math.min(W,H)/1000,cx=W/2,cy=H/2,pw=(n>6?110:n>=5?125:140)*S,phh=pw*(L.TH/L.TW),R=Math.max(pw*1.1,Math.min(W,H)/2-phh/2-56*S);
- const rw=Math.min((W*.92)/n,(H*.86)*L.TW/L.TH),rh=rw*L.TH/L.TW,rx0=W/2-rw*n/2;
+ const rw0=Math.min((W*.94)/n,(H*.8)*L.TW/L.TH),rw=rw0*.93,rh=rw*L.TH/L.TW,rx0=W/2-rw0*n/2;
  ring.forEach((o,i)=>{const a=Math.PI/2+i/n*Math.PI*2,px=n<=1?cx:cx+Math.cos(a)*R,py=n<=1?cy:cy+Math.sin(a)*R,rot=n<=1?0:a-Math.PI/2; /* each phone's top points to the middle of the circle, as on the floor */
-  const tx=rx0+rw*(i+.5),ty=H/2,x0=px+(tx-px)*k,y0=py+(ty-py)*k,w=pw+(rw-pw)*k,h=phh+(rh-phh)*k,bd=Math.max(1,(1-k)*8*S);
-  const hold=L.holder===o.id&&!L.ended,ik=L.inks&&L.inks[o.id]?L.inks[o.id].v:1,low=hold&&ik<.3,gift=hold&&lg&&now-lg<1300;
+  const tx=rx0+rw0*(i+.5),ty=H/2,x0=px+(tx-px)*k,y0=py+(ty-py)*k,w=pw+(rw-pw)*k,h=phh+(rh-phh)*k,bd=8*S*(w/pw),rad=w*.14;
+  const fm=fresh(o.id)?FR[o.id].m:null,hold=L.holder===o.id&&!L.ended,ik=fm&&fm.ph==='playing'?fm.ink:L.inks&&L.inks[o.id]?L.inks[o.id].v:1,low=hold&&ik<.3,gift=hold&&lg&&now-lg<1300;
   g.save();g.translate(x0,y0);g.rotate(rot*(1-k));
-  g.shadowColor='rgba(40,30,20,.22)';g.shadowBlur=18*S;rr(-w/2,-h/2,w,h,20*S*(1-k)+2);g.fillStyle='#f1eee6';g.fill();g.shadowBlur=0;
-  g.save();rr(-w/2,-h/2,w,h,20*S*(1-k)+2);g.clip();
+  g.shadowColor='rgba(40,30,20,.22)';g.shadowBlur=18*S;rr(-w/2,-h/2,w,h,rad);g.fillStyle='#f1eee6';g.fill();g.shadowBlur=0;
+  g.save();rr(-w/2,-h/2,w,h,rad);g.clip();
   const wiped=revT&&now-revT>i*STEP&&!replayAsked;
   if(!wiped){try{g.drawImage(L.ground,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h);
    if(L.fin&&L.ended){const F=L.fin,e=(pn-F.t)/1000,sc=w/L.TW,amp=(1.6*Math.min(1,e*2)+7*Math.exp(-e/3)*Math.min(1,e*3))*(w/390),dx=Math.sin(e*2.2)*amp,dy=Math.cos(e*1.7)*amp*.4;
@@ -97,8 +110,6 @@ function frame(){requestAnimationFrame(frame);
    else if(fresh(o.id)&&FR[o.id].img.complete&&FR[o.id].img.naturalWidth&&!(L.holder||FR[o.id].m.ph==='playing')){ /* during play the line comes from the big screen's own painting (every stroke as it arrives, smooth), not the phone's 3-a-second picture */const im=FR[o.id].img,ar=im.naturalHeight/im.naturalWidth,hh=w*ar;fat(im,0,0,im.naturalWidth,im.naturalHeight,-w/2,-h/2+(h-hh)/2,w,hh,Math.max(.3,w/420));SHOWIC&&icons(FR[o.id].m.ic,-w/2,-h/2+(h-hh)/2,w,hh,S)}
    else fat(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h,Math.max(.8,w/120))}catch(_){}}
   // the game: each phone's own bottle at the top; who needs ink glows red, a gift glows gold
-  if(!L.ended&&!fresh(o.id)&&!o.pre){bottle(0,-h/2+30*S*(w/pw),.9*S*(w/pw)*1.6,Math.max(0,Math.min(1,ik)),low,now);
-  }
   if(!L.ended){
    if(low){g.strokeStyle='#d0281c';g.globalAlpha=.35+.45*Math.abs(Math.sin(now/170));g.lineWidth=12*S;g.strokeRect(-w/2,-h/2,w,h);g.globalAlpha=1}
    if(gift){const e=(now-lg)/1300;g.strokeStyle='#f3c21f';g.globalAlpha=1-e;g.lineWidth=16*S;g.strokeRect(-w/2,-h/2,w,h);g.globalAlpha=1;drop(0,-h/2+30*S+(1-e)*-40*S,10*S,'#f3c21f')}}
@@ -106,8 +117,10 @@ function frame(){requestAnimationFrame(frame);
   if(L.ended&&!revT){const tapped=(L.taps||[]).includes(o.id);g.fillStyle='rgba(241,238,230,.9)';g.fillRect(-w/2,-h/2,w,h);
    T('We shared',0,-h*.16,w*.13,{w:800});T('the line.',0,-h*.16+w*.15,w*.13,{w:800});T(tapped?'✓ ready':'tap to reveal',0,h*.2,w*.09,{c:tapped?'#2a9d5c':'rgba(20,18,16,.55)'})}
   g.restore();
-  g.lineWidth=bd;g.strokeStyle=hold?'#2a9d5c':'#1c1a18';rr(-w/2,-h/2,w,h,20*S*(1-k)+2);if(k<1)g.stroke();
+  g.lineWidth=bd;g.strokeStyle=hold?'#2a9d5c':'#1c1a18';rr(-w/2,-h/2,w,h,rad);g.stroke();
   g.restore();
+  {const im=fm&&FR[o.id].img,ar=im&&im.naturalWidth?im.naturalHeight/im.naturalWidth:h/w,hh=Math.min(h,w*ar);placeIcons(o.id,fm,x0,y0,rot*(1-k),w,h,hh,!!fm&&!(revT&&now-revT>i*STEP&&!replayAsked))}
+  if(k===0&&!L.ended&&!o.pre&&L.holder){const bx=w/2+30*S,c=Math.cos(rot),s2=Math.sin(rot),X=x0+bx*c,Y=y0+bx*s2;bottle(X,Y,1.15*S*1.6,Math.max(0,Math.min(1,ik)),hold&&ik<.3,now)} /* each phone's ink, outside, beside it */
   if(k<.5){const lr=R+phh/2+26*S,lx=n<=1?cx:cx+Math.cos(a)*lr,ly=n<=1?cy+phh/2+26*S:cy+Math.sin(a)*lr;g.globalAlpha=1-k*2;const m=fresh(o.id)?FR[o.id].m:null,sub=!m?'':m.ph==='cover'?'welcome':m.ph==='tut'?'tutorial':m.pause?'paused':m.ph==='playing'?'':m.ph==='wait'?'in the circle':'';
    T((o.name||(o.n?'#'+o.n:'…')),lx,ly-(sub?9*S:0),22*S,{w:700,c:hold?'#2a9d5c':'#5d564b'});if(sub)T(sub,lx,ly+13*S,15*S,{w:600,a:.5});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
  const posOf=id=>{const i=ring.findIndex(o=>o.id===id);if(i<0)return null;const a=Math.PI/2+i/n*Math.PI*2;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}};
