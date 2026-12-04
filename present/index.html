@@ -446,7 +446,6 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
  <iframe id="simf" title="The phones in a circle" src="../sim/?embed&amp;n=5"></iframe>
  <video id="cam" autoplay playsinline muted></video>
  <div id="join"><canvas id="qr1"></canvas><div class="jt"><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div><button id="joinMin" aria-label="Fold the join code" title="Fold / unfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
- <button id="wake">Click once to wake the sound</button>
  <div id="endcard"><div class="col"><div class="kick">Share the Line</div><h2>It brings us closer.</h2><p>We drew this together a few minutes ago. Let's draw the next one with you: open the link, stand in a circle, and share the line.</p></div><div class="qr"><canvas id="qr2"></canvas><span class="mute" style="font-size:14px">scan to join</span></div></div>
  <div id="ctl" role="toolbar" aria-label="Demo controls">
   <button id="cNew">New painting</button><button id="cPlay">▶ Replay</button><select id="cSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
@@ -499,8 +498,8 @@ function lrUpdate(st){const n=st.phones||0,playing=!!st.holder||!!st.finished||s
  if(!LR.started){LR.started=true;b.classList.remove('on');f.style.visibility='';const k=Math.max(3,Math.min(6,n||5)),cur=new URL(f.src,location.href);
   if(cur.searchParams.get('n')!==String(k)){cur.searchParams.set('n',k);f.src=cur.pathname+cur.search}}} // the simulation keeps between 3 and 6 phones
 let lastState={},endT=0;addEventListener('message',e=>{const d=e.data||{};if(d.brushState){lastState=d.brushState;try{lrUpdate(d.brushState)}catch(_){}if(endT&&performance.now()-endT>2500&&!d.brushState.replaying)$('endcard').classList.add('on');$('phones').textContent=`room "${room}" · ${d.brushState.phones} phone${d.brushState.phones===1?'':'s'} here`}if(d.brushKey)key({key:d.brushKey,preventDefault(){}})});
-paint.addEventListener('load',()=>{try{paint.contentWindow.addEventListener('pointerdown',()=>$('wake').remove(),{once:true})}catch(e){}});
-$('wake').onclick=()=>{$('wake').remove();tell({brush:'unlock'})};
+// the sound wakes on the first key or click anywhere in the deck (browsers need one), no button
+{let woke=false;const wakeUp=()=>{if(woke)return;woke=true;tell({brush:'unlock'})};['keydown','pointerdown'].forEach(t=>addEventListener(t,wakeUp,{capture:true}))}
 // ---------- the live mirror: the real game, as the phones show it ----------
 // The big screen (the hidden iframe) hears every move; this draws what each phone shows right now, in the circle: its part of the line as it is drawn,
 // who holds the line, then "Out of ink!" and who has tapped to reveal, then the reveal itself (the phones wipe away #1 first, 0.45 s apart, line up in a row and replay together).
