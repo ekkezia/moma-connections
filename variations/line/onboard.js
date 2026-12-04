@@ -52,6 +52,12 @@ function inkLife(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=7.5,ph=(t%
  txt('Your ink does not',cx,pad+330*s,23*s);txt('last forever.',cx,pad+358*s,23*s);txt('No one’s does.',cx,pad+392*s,23*s,{col:RED});
  txt('It runs down while you draw,',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('so pass the line before it’s empty.',cx,pad+456*s,15*s,{weight:600,alpha:.75})}
 // own ink, lesson 8: the one waiting taps, a drop of ink flies to whoever is drawing: they get more than you lose
+// lesson 8: your own bottle at the bottom; shake and a drop of ink leaves it and flies off the screen (to whoever draws), and the bottle goes down a little
+let tLvl=.9,tDrops=[],tLast=0;
+function tryGive(){const now=performance.now();if(now-tLast<450)return;if(tLvl<.15){hap(30);return}tLast=now;tLvl-=.1;tDrops.push({t:now,d:Math.random()<.5?-1:1});hap([20,30,20]);snd('shape',30,'circle','yellow')}
+function tryBottle(cx,s){const now=performance.now(),by=H-Math.max(170*s,H*.2);if(now-tLast>2500&&tLvl<.9)tLvl=Math.min(.9,tLvl+.004); /* it fills back slowly, so you can try again */
+ bottle(cx,by,1.7*s,tLvl);txt('shake to try it',cx,by+56*s,14*s,{weight:700,col:GREEN,alpha:.75+.25*Math.sin(now/260)});
+ tDrops=tDrops.filter(d=>now-d.t<1100);tDrops.forEach(d=>{const e=(now-d.t)/1100,u=e*e,x=cx+d.d*u*W*.62,y=by-28*s-Math.sin(Math.PI*Math.min(1,e*1.3))*34*s+u*30*s,R=10*s;g.save();g.globalAlpha=1-e*.3;g.fillStyle=INK;g.beginPath();g.moveTo(x,y-R*1.5);g.quadraticCurveTo(x+R,y,x,y+R*.9);g.quadraticCurveTo(x-R,y,x,y-R*1.5);g.fill();g.restore()})}
 function inkGive(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=3.2,ph=(t%L)/L,py=pad+225*s,xa=cx-80*s,xb=cx+80*s,fly=ease((ph-.3)/.45),got=ph>.75;
  const sh=ph>.05&&ph<.32?Math.sin(ph*120)*(1-Math.abs(ph-.18)/.14):0;phoneUp(xa+sh*7*s,py,58*s,104*s,sh*.12);phoneUp(xb,py,58*s,104*s,0,'#fbf7ee');if(sh){g.save();g.strokeStyle=INK;g.lineWidth=2*s;g.globalAlpha=.5;[-1,1].forEach(d=>{g.beginPath();g.arc(xa+d*40*s,py,10*s,d<0?Math.PI*.7:-Math.PI*.3,d<0?Math.PI*1.3:Math.PI*.3);g.stroke()});g.restore()}
  const la=.7-(ph>.32?.06:0),lb=.32+(got?.3*ease((ph-.75)/.15):0);bottle(xa,py-90*s,.95*s,la);bottle(xb,py-90*s,.95*s,lb);
@@ -135,7 +141,7 @@ const CT=3200,KSEQ=['circle','triangle','eye','triangle','star','triangle'],CCOL
  cur=()=>{const k=curK();return step===5?{kind:KSEQ[k%6],col:CCOL[k%6],left:1-((performance.now()-stepT)%CT)/CT}:{kind:'circle',col:'red',left:1}};
 const want=()=>step===4?'circle':step===5?'triangle':null,near=()=>{const[x,y]=SPOT();return Math.hypot(brush.x-x,brush.y-y)<RAD+20};
 if(/[?&]debug/.test(location.search))window.__obPut=(x,y)=>{brush.x=x;brush.y=y;brush.vx=brush.vy=0},window.__obGo=n=>go(n),window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:want()?{x:SPOT()[0],y:SPOT()[1],kind:want()}:null,kind:cur().kind,done,near:near()});
-function shook(){if(step<3||done)return;const q=cur();
+function shook(){if(step<3||done)return;if(OWNI&&step===8){tryGive();return}const q=cur();
  if(step===4||step===5){if(ok[step])return;if(near()&&q.kind===want()){const[x,y]=SPOT();pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,x,y,RAD,(Math.random()-.5)*.5);pg.restore();
    fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};ok[step]=true;autoNext(step);hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
   fx={k:'wrong',t:performance.now()};hap(160);snd('wrong');return}
@@ -154,7 +160,7 @@ cv.addEventListener('click',e=>{if(step===0){wake(e);return}if(performance.now()
 try{if(sessionStorage.getItem('line-again')==='1'&&myName()){sessionStorage.removeItem('line-again');setTimeout(()=>{try{begin()}catch(e){}},0)}}catch(e){} // Draw again: straight into the waiting room, no tap
 skip.onclick=()=>{snd('unlock');if(tutFirst){tutFirst=false;playNow=true;fromTut=true;go(1);return}begin()}; // skipping the lessons still asks your name
 // ---------- the line of the lessons ----------
-function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
+function move(){if(step<3||step>=7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
  const SPD=Math.min(1.5,window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.26*SPD)*.9;brush.vy=(brush.vy+ty*.26*SPD)*.9;const sp=Math.hypot(brush.vx,brush.vy);
  const top=H*.47,bot=H-90,open=step===6; /* only the passing lesson lets the line leave, by the right edge */
  let nx=brush.x+brush.vx,ny=Math.max(top,Math.min(bot,brush.y+brush.vy));nx=open?Math.max(16,nx):Math.max(16,Math.min(W-16,nx))
@@ -181,7 +187,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt('and stamp it',cx,ty+20*s,25*s)}
  else if(step===6){passPic(cx,py,s,t);txt('Pass the line off the edge',cx,ty+10*s,26*s);txt('There will be other players next to you.',cx,ty+46*s,16*s,{weight:600,alpha:.8});txt('The line goes to the one on that side.',cx,ty+68*s,16*s,{weight:600,alpha:.8})}
  else if(OWNI&&step===7)inkLife(cx,pad,s,t);
- else if(OWNI&&step===8)inkGive(cx,pad,s,t);
+ else if(OWNI&&step===8){inkGive(cx,pad,s,t);tryBottle(cx,s)}
  else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});if(OWNI){txt('Your phone has its own ink.',cx,pad+300*s,26*s);txt('It runs out while you draw.',cx,pad+332*s,26*s);txt('Pass the line before it’s empty.',cx,pad+390*s,18*s,{weight:600,alpha:.75});txt('Waiting? Tap to give some of your ink.',cx,pad+414*s,18*s,{weight:600,alpha:.75});txt('When someone runs dry, the drawing is complete.',cx,pad+438*s,18*s,{weight:600,alpha:.75})}else{txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
   txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
