@@ -90,7 +90,8 @@ let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={};
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
 const SPOT=()=>[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
-function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin();return}if(OWNI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
+function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin();return}if(playNow&&step===1&&n<1&&fromTut){playNow=false;fromTut=false;tutFirst=true;n=LAST} /* back from the name to the last lesson */
+ if(tutFirst&&n>LAST){tutFirst=false;playNow=true;fromTut=true;n=1} /* the lessons are done: now your name */if(tutFirst&&n<LESSON)n=0;if(n===0){tutFirst=false;playNow=false;fromTut=false}if(OWNI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
@@ -103,8 +104,8 @@ async function wake(ev){if(step!==0)return;snd('unlock');const RC=document.docum
  try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen);if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>{})))}catch(e){}
  let ag=false;try{ag=sessionStorage.getItem('line-again')==='1';sessionStorage.removeItem('line-again')}catch(e){}if(ag&&myName()){begin();return} /* Play again: straight to the waiting room */
- if(now){if(myName()){begin();return}playNow=true}go(1)}
-let playNow=false; // 'play now' without a name yet: ask the name, then straight into the circle
+ if(now){playNow=true;go(1);return}tutFirst=true;go(LESSON)} /* play now: your name, then the circle. tutorial: the lessons first, your name at the end */
+let playNow=false,tutFirst=false,fromTut=false; // 'play now' without a name yet: ask the name, then straight into the circle
 function begin(){if(done)return;if(step===1)saveName();done=true;document.body.classList.remove('cover','tut');cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  hap([40,40,80]);ob.remove();startBtn.click()}
 function nav(d){if(d>0&&!ok[step])return false;if(d<0&&step<1)return false;if(step===1&&d>0)saveName();tapFx={side:d,t:performance.now()};go(step+d);return true}
@@ -129,7 +130,7 @@ addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',o
 let tapFx=null;
 cv.addEventListener('click',e=>{if(step===0){wake(e);return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
  if(lx<W*.3)nav(-1);else if(lx>W*.7){if(!nav(1))tapFx={side:1,t:performance.now(),no:1}}});
-skip.onclick=()=>{snd('unlock');begin()};
+skip.onclick=()=>{snd('unlock');if(tutFirst){tutFirst=false;playNow=true;fromTut=true;go(1);return}begin()}; // skipping the lessons still asks your name
 // ---------- the line of the lessons ----------
 function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
  const SPD=Math.min(1.5,window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.26*SPD)*.9;brush.vy=(brush.vy+ty*.26*SPD)*.9;const sp=Math.hypot(brush.vx,brush.vy);
