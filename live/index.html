@@ -42,10 +42,10 @@ let GCSS=null;const gcss=()=>{if(GCSS)return GCSS;try{GCSS=[...paint.contentDocu
 const HO={},LAY=$('icl');
 function hostOf(id){let H=HO[id];if(H)return H;const el=document.createElement('div');el.style.cssText='position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font-family:"Fira Sans Condensed",system-ui,sans-serif';LAY.appendChild(el);
  const root=el.attachShadow({mode:'open'}),st=document.createElement('style');root.appendChild(st);H=HO[id]={el,root,st,items:{},html:{},css:{}};return H}
-function placeIcons(id,m,x0,y0,rot,w,h,hh,show){const H=hostOf(id);if(!show||!m||!m.ic||!m.vw){H.el.style.display='none';return}
+function placeIcons(id,m,x0,y0,rot,w,h,hh,show,end){const H=hostOf(id);if(!show||!m||!m.ic||!m.vw){H.el.style.display='none';return}
  if(!H.st.textContent&&gcss())H.st.textContent=gcss();H.el.style.display='block';H.el.style.width=m.vw+'px';H.el.style.height=m.vh+'px';
  H.el.style.transform=`translate(${x0}px,${y0}px) rotate(${rot}rad) translate(${-w/2}px,${-h/2+(h-hh)/2}px) scale(${w/m.vw})`;
- const keep=new Set();m.ic.forEach(it=>{if(it.html){H.html[it.k]=it.html;H.css[it.k]=it.st}const html=H.html[it.k];if(!html)return;keep.add(it.k);let d=H.items[it.k];
+ const keep=new Set();m.ic.forEach(it=>{if(end&&it.y+it.h/2>m.vh*.72)return; /* at the end: not the bottom buttons (download, Draw again, home) */if(it.html){H.html[it.k]=it.html;H.css[it.k]=it.st}const html=H.html[it.k];if(!html)return;keep.add(it.k);let d=H.items[it.k];
   if(!d||d.src!==html){if(d)d.n.remove();const t=document.createElement('template');t.innerHTML=html;const n=t.content.firstElementChild;if(!n)return;H.root.appendChild(n);d=H.items[it.k]={n,src:html}}
   d.n.style.cssText=(H.css[it.k]||'')+`;position:absolute;left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;margin:0;right:auto;bottom:auto;transform:none;opacity:${it.o??1};pointer-events:none;z-index:1`;
   if(it.v!=null){const q=d.n.matches('input')?d.n:d.n.querySelector('input[type=range]');if(q)q.value=it.v}d.n.style.display=d.n.style.display==='none'?'flex':d.n.style.display});
@@ -120,7 +120,7 @@ function frame(){requestAnimationFrame(frame);
   g.restore();
   g.lineWidth=bd;g.strokeStyle=hold?'#2a9d5c':'#1c1a18';rr(-w/2,-h/2,w,h,rad);g.stroke();
   g.restore();
-  {const im=fm&&FR[o.id].img,ar=im&&im.naturalWidth?im.naturalHeight/im.naturalWidth:h/w,hh=Math.min(h,w*ar);placeIcons(o.id,fm,x0,y0,rot*(1-k),w,h,hh,SHOWIC&&!!fm&&!(revT&&now-revT>i*STEP&&!replayAsked))}
+  {const im=fm&&FR[o.id].img,ar=im&&im.naturalWidth?im.naturalHeight/im.naturalWidth:h/w,hh=Math.min(h,w*ar);placeIcons(o.id,fm,x0,y0,rot*(1-k),w,h,hh,SHOWIC&&!!fm&&!(revT&&now-revT>i*STEP&&!replayAsked),!!L.ended)}
   if(k===0&&!L.ended&&!o.pre&&L.holder){const bx=w/2+22*S,c=Math.cos(rot),s2=Math.sin(rot),X=x0+bx*c,Y=y0+bx*s2;bottle(X,Y,.75*S*1.6,Math.max(0,Math.min(1,ik)),hold&&ik<.3,now)} /* each phone's ink, outside, beside it */
   if(k<.5){const lr=R+phh/2+26*S,lx=n<=1?cx:cx+Math.cos(a)*lr,ly=n<=1?cy+phh/2+26*S:cy+Math.sin(a)*lr;g.globalAlpha=1-k*2;const m=fresh(o.id)?FR[o.id].m:null,sub=!m?'':m.ph==='cover'?'welcome':m.ph==='tut'?'tutorial':m.pause?'paused':m.ph==='playing'?'':m.ph==='wait'?'in the circle':'';
    T((o.name||(o.n?'#'+o.n:'…')),lx,ly-(sub?9*S:0),22*S,{w:700,c:hold?'#2a9d5c':'#5d564b'});if(sub)T(sub,lx,ly+13*S,15*S,{w:600,a:.5});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
