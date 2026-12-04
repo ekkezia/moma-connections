@@ -499,6 +499,16 @@ function makeDots(n,seed){const R=dotRng(seed),W=n*TW,kinds=ARTISTS[artistOf(see
  out.forEach((d,i)=>d.n=i+1);out.spots=spots.filter(sp=>out.every(d=>Math.hypot(d.x-sp.x,d.y-sp.y)>sp.r*.55||['suneye','loop','circle','spiral','moon','blob','almond'].includes(sp.kind)));return out}
 function dotsSeed(){const s=(window.__sess&&window.__sess())||'x';let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
 function ensureDots(){if(!DOTS_ON)return;let rn=0;try{rn=ring.length}catch(e){rn=0}const n=Math.max(1,rn||NPANELS||1),key=n+':'+dotsSeed();if(key!==dotKey){dotKey=key;DOTS=makeDots(n,dotsSeed());SPOTS=DOTS.spots||[];dotNext=Math.min(dotNext,DOTS.length)}}
+// ---- Finish: anyone can end the drawing, whenever the group is happy with it. Tap once (it asks "Finish for everyone?"), tap again within 3 s.
+(()=>{const st=document.createElement('style');st.textContent=`#finB{position:fixed;z-index:55;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);display:none;font:700 19px 'Fira Sans Condensed',system-ui,sans-serif;color:#141210;background:#fff8ec;border:1.5px solid #141210;border-radius:999px;padding:11px 26px;box-shadow:0 6px 18px rgba(0,0,0,.12);cursor:pointer;white-space:nowrap}
+body.playing:not(.ended) #finB,body.fin-on:not(.ended) #finB{display:block}#finB.ask{background:#141210;color:#fff8ec}#finB.all{background:#f3c21f;animation:finP 1.6s ease-in-out infinite}@keyframes finP{50%{transform:translateX(-50%) scale(1.06)}}
+body.scr-fin #finB{left:auto;right:2vw;bottom:2.5vh;transform:none}body.scr-fin #finB.all{animation:none}`;document.head.appendChild(st);
+ const b=document.createElement('button');b.id='finB';b.type='button';document.body.appendChild(b);let ask=0;
+ const label=()=>{const all=DOTS.length&&dotNext>=DOTS.length;b.classList.toggle('all',!!all&&!ask);b.classList.toggle('ask',!!ask);b.textContent=ask?'Finish for everyone?':all?'All joined · Finish':'Finish'};
+ b.addEventListener('click',e=>{e.stopPropagation();if(!ask){ask=Date.now();label();setTimeout(()=>{if(ask&&Date.now()-ask>=2900){ask=0;label()}},3000);return}
+  ask=0;label();let mine=false;try{mine=holding&&roundOn&&!finished}catch(_){}try{if(mine)finishGame();else send('fin',{})}catch(_){}});
+ ['touchstart','pointerdown'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));
+ setInterval(()=>{let scr=false;try{scr=!!isScreen}catch(_){}document.body.classList.toggle('scr-fin',scr);let on=false;if(scr)try{on=!!(window.__scrOn&&window.__scrOn())&&!isOver()}catch(_){}document.body.classList.toggle('fin-on',on);label()},400)})();
 let endAt=0;function isOver(){let e=false;try{e=!!ENDED}catch(_){}return e||document.body.classList.contains('ended')}
 const SHARP=new Set(['ladder','star','triangle','angle','zigzag']);let revPts=null,revKey='';
 // the line through the dots as a smooth curve (Catmull-Rom), with a real corner only at the corners of a ladder, star, triangle or zigzag
@@ -526,7 +536,7 @@ function drawDots(g,panel){try{DOTCOL=[...new Set(ARTISTS[artistOf(dotsSeed())].
  g.restore()}
 function dotCheck(){try{if(!DOTS_ON||!holding||!roundOn||finished)return}catch(e){return}ensureDots();const d=DOTS[dotNext];if(!d||d.p!==myN-1)return;
  if(Math.hypot(cursor.x-d.x,cursor.y-d.y)<46){dotNext++;dotPop={x:d.x,y:d.y,p:d.p,t:performance.now()};haptic(dotNext>=DOTS.length?[40,60,40,60,80]:18);send('dot',{i:dotNext});try{SND.dot&&SND.dot(dotNext-1)}catch(e){}
-  if(dotNext>=DOTS.length)setTimeout(()=>{if(holding&&roundOn&&!finished)finishGame()},900)}}
+  }}
 setInterval(()=>{try{if(DOTS_ON&&holding&&roundOn&&!finished)send('dot',{i:dotNext})}catch(e){}},2000); // keep everyone on the same number
 const onDot=p=>{if(p&&p.i>dotNext)dotNext=p.i};const onSpot=p=>{if(p&&p.k!=null)spotDone.add(p.k)};
 function spotStamp(SX,SY){if(!DOTS_ON)return false;ensureDots();let best=-1,bd=1e9;SPOTS.forEach((sp,k)=>{if(spotDone.has(k)||sp.p!==myN-1)return;const d=Math.hypot(SX-sp.x,SY-sp.y);if(d<sp.r*1.6&&d<bd){bd=d;best=k}});if(best<0)return false;
@@ -537,7 +547,7 @@ function spotStamp(SX,SY){if(!DOTS_ON)return false;ensureDots();let best=-1,bd=1
 #insp .k{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:0}#insp h3{margin:2px 0 6px;font-size:30px;font-weight:800;letter-spacing:-.01em}#insp .w{margin:0;font-size:18px}#insp .w i{font-weight:600}
 #insp p{margin:6px 0 0;font-size:15px;line-height:1.35;opacity:.8}#insp .c{font-size:11px;opacity:.5;margin-top:8px}
 #insp.scr{right:1.5vw;top:10vh;width:min(25vw,380px);max-height:86vh;overflow:hidden;padding:18px 20px 16px;display:flex;flex-direction:column;gap:10px}
-#insp.ph{left:16px;right:16px;top:calc(env(safe-area-inset-top) + 64px);padding:12px;display:flex;gap:12px;align-items:center}#insp.ph img.th{width:84px;height:104px;object-fit:cover;border-radius:10px;flex:none;background:#e9e3d6}#insp.ph .tx{min-width:0}#insp.scr img.big{max-height:52vh}#big{transition:transform .8s cubic-bezier(.2,.7,.2,1);transform-origin:left center}body.insp-on #big{transform:scale(.72)}#insp.ph h3{font-size:22px}#insp.ph .w{font-size:16px}`;document.head.appendChild(st)})();
+#insp.ph{left:16px;right:16px;top:calc(env(safe-area-inset-top) + 64px);padding:12px;display:flex;gap:12px;align-items:center}#insp.ph img.th{width:84px;height:104px;object-fit:contain;border-radius:10px;flex:none;background:#e9e3d6}#insp.ph .tx{min-width:0}#insp.scr img.big{max-height:52vh}#big{transition:transform .8s cubic-bezier(.2,.7,.2,1);transform-origin:left center}body.insp-on #big{transform:scale(.72)}#insp.ph h3{font-size:22px}#insp.ph .w{font-size:16px}`;document.head.appendChild(st)})();
 let inspShown=false;
 function showInspiration(){if(inspShown||!DOTS_ON)return;ensureDots();if(!DOTS.length)return;inspShown=true;const A=ARTISTS[artistOf(dotsSeed())],scr=(()=>{try{return isScreen}catch(_){return false}})();
  const key=artistOf(dotsSeed()),el=document.createElement('div');el.id='insp';el.className=scr?'scr':'ph';const img='';
@@ -569,7 +579,7 @@ function cleanRule(r){if(!r)return null;return{shape:SHAPES.includes(r.shape)?r.
 
 // =================== SCREEN VIEW ===================
 if(isScreen){document.body.classList.add('screen');
- const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=true;
+ const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=true;window.__scrOn=()=>!!holder; /* for the Finish button */
  // during the round the big screen shows only empty panels and who holds the brush: nobody sees the painting until the phones come together
  function hidden(x,cw,chh){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const n=Math.max(1,ring.length),g=12,s=Math.min((cw-12-g*(n-1))/(TW*n),(chh-12)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
   ring.forEach((o,i)=>{const px=ox+i*(TW*s+g),on=o.id===holder;x.fillStyle=on?'#efe6d2':'#ddd1b8';x.fillRect(px,oy,TW*s,TH*s);
@@ -713,7 +723,7 @@ function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000
   else stamp(g,{lw:LW*VS,shape:q.s,color:q.c,r:q.r,x:q.x,y:q.y,rot:rot*.4})});g.restore();
  if(cheer.msg)pill(g,cheer.msg,W/2,H*.42,'center')}
 const freeDur=()=>(+qs.get('dur')||300+30*(ring.length||1))*1000; /* dot to dot: the painting ends when the last dot is reached (or after five minutes and a half per phone) */ /* a free painting lasts 2 minutes plus 15 s for every phone */
-if(FREE)setInterval(()=>{const bar=document.getElementById('freeBar'),g0=window.__g0||0,on=roundOn&&!finished&&g0>0,k=on?Math.max(0,1-(performance.now()-g0)/freeDur()):0;if(bar){bar.style.display=on?'block':'none';bar.firstChild.style.width=(k*100).toFixed(1)+'%'}
+if(FREE)setInterval(()=>{const bar=document.getElementById('freeBar'),g0=window.__g0||0,on=roundOn&&!finished&&g0>0&&!(DOTS_ON&&!qs.has('dur')),k=on?Math.max(0,1-(performance.now()-g0)/freeDur()):0;if(bar){bar.style.display=on?'block':'none';bar.firstChild.style.width=(k*100).toFixed(1)+'%'}
  if(on&&holding&&k<=0)finishGame()},500);
 const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
