@@ -923,9 +923,9 @@ function onEnd(p,local){if(outside||(GAME()&&!roundOn&&!local)){locked=null;onRi
  onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  if(GAME()){// the end: Finished!, and a little animation of the phones coming together side by side, in order
   var n0=Math.max(1,(locked||ring.map(o=>o.id)||[]).length);{const ids=(locked||ring.map(o=>o.id)||[]),n=Math.max(1,ids.length),R=Math.min(70,22+n*8);let ph='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2,dx=Math.round(Math.cos(a)*R-(i-(n-1)/2)*34),dy=Math.round(Math.sin(a)*R*.7),r=Math.round(a*57+90);ph+=`<i class="${i===myN-1?'me':''}" style="--sx:${Math.round((i-(n-1)/2)*34)}px;--dx:${dx}px;--dy:${dy}px;--r:${r}deg">${i+1}</i>`}
-   if(INKMODE())$('fin').innerHTML=`<div class="finOne"><b>Out of ink!</b><em>Let\u2019s see what we have created</em><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n}.<br>When everyone is in line,</span><b class="tapRev">tap to reveal your creation</b></div>`;
+   if(INKMODE())$('fin').innerHTML=`<div class="finOne"><b>Out of ink!</b><em>Let\u2019s see what we have created</em><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n}.<i class="wl" style="font-style:normal"><br>When everyone is in line,</i></span><b class="tapRev">tap to reveal your creation</b></div>`;
    else $('fin').innerHTML=`<div class="finRest"><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n},<br>to see the artwork you made together</span></div>`}
-  say('');ENDED=true;carry=null;document.body.classList.add('ended');document.body.classList.remove('playing');document.body.classList.remove('finshow');void document.body.offsetWidth;document.body.classList.add('finshow');haptic([80,60,80,60,300]);$('fin').classList.toggle('inkfirst',INKMODE());endN=n0;if(INKMODE()){setTimeout(()=>{if(!document.body.classList.contains('finout'))leaveSession()},120000);return} /* ink games wait for someone to tap: every phone reveals together */setTimeout(leaveSession,2500);setTimeout(startFinish,8200);setTimeout(()=>{if(ENDED){document.body.classList.add('sheet');updateButtons()}},20000);return} // ink games: "Out of ink!" first (3.4 s), then the phones line up, then the replay // ~14 s Finished + phones gathering, ~10 s the painting alone, then the options
+  say('');ENDED=true;carry=null;document.body.classList.add('ended');document.body.classList.remove('playing');document.body.classList.remove('finshow');void document.body.offsetWidth;document.body.classList.add('finshow');haptic([80,60,80,60,300]);$('fin').classList.toggle('inkfirst',INKMODE());endN=n0;if(INKMODE()){revCheck();return} /* ink games wait for someone to tap: every phone reveals together */setTimeout(leaveSession,2500);setTimeout(startFinish,8200);setTimeout(()=>{if(ENDED){document.body.classList.add('sheet');updateButtons()}},20000);return} // ink games: "Out of ink!" first (3.4 s), then the phones line up, then the replay // ~14 s Finished + phones gathering, ~10 s the painting alone, then the options
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
 // save: my panel, or every panel side by side; on phones that can, the share sheet offers "Save Image" (to Photos)
 async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*TW,w=all?n*TW:TW,c=document.createElement('canvas');c.width=w;c.height=TH;const g=c.getContext('2d');
@@ -951,7 +951,7 @@ function celebrateEnd(){if(!ENDED||!FIN)return;const mine=myN-1,stamps=[];recEv.
  fireworks()}
 function fireworks(){const L=FIN&&FIN.live;if(!ENDED||!L)return;const stamps=L.stamps;L.t=performance.now();bursts=[];
  const SH=SHAPES.filter(k=>k!=='mix'),CO=['red','blue','yellow'];FIN.live.rain=qs.has('confetti')&&[...Array(110)].map(()=>({x:Math.random()*TW,y:-40-Math.random()*TH*2.4,v:.9+Math.random()*1.4,k:SH[Math.random()*3|0],c:CO[Math.random()*3|0],r:6+Math.random()*10,rot:Math.random()*6,sp:(Math.random()-.5)*4,ph:Math.random()*6}));
- const boom=(o,big)=>{if(ENDED&&FIN&&FIN.live){burstAt(o.x,o.y,o.shape,o.color,big);try{SND.shape(o.r,o.shape,o.color)}catch(_){}}};
+ const boom=(o,big)=>{if(ENDED&&FIN&&FIN.live){if(qs.has('confetti'))burstAt(o.x,o.y,o.shape,o.color,big);try{SND.shape(o.r,o.shape,o.color)}catch(_){}}};
  stamps.forEach((o,i)=>setTimeout(()=>boom(o,true),250+i*140)); /* first wave: every stamp explodes big */
  haptic([40,60,40,60,40,60,240])} // one long celebration; shake the phone to set it off again // the end: the drawing comes alive and stays alive
 function drawFinish(g,f){const L=FIN&&FIN.live;if(!L||!f)return;const now=performance.now(),e=(now-L.t)/1000,a=myN-1,amp=1.6*Math.min(1,e*2)+7*Math.exp(-e/3)*Math.min(1,e*3),N=48,sh=TH/N;
@@ -990,9 +990,17 @@ addEventListener('touchmove',e=>{if(document.body.classList.contains('playing')&
 const playAgain=tell=>{if(tell)try{send('again',{})}catch(_){}try{sessionStorage.setItem('line-again','1')}catch(_){}setTimeout(()=>location.reload(),tell?250:0)};$('again').onclick=()=>playAgain(true); // everyone goes back to the waiting room, past the tutorial
 function replayAll(){if(!ENDED||REPLAY)return;FIN=null;bursts=[];startFinish()}
 $('replayB').onclick=()=>{if(!ENDED||REPLAY)return;send('replayAll',{});setTimeout(replayAll,120)}; // watch the replay again, on every phone at once
+// reveal: it waits until every phone in the game has tapped; the ones that did see who is still missing
+let revOk=new Set(),revMe=false;
+function revTap(){if(revMe)return;revMe=true;revOk.add(me.id);send('revOk',{id:me.id});haptic(20);revCheck()}
+function revCheck(){const B=document.body.classList;if(!ENDED||!INKMODE()||!B.contains('finshow')||B.contains('finout'))return;
+ const need=ring.filter(o=>!o.away),miss=need.filter(o=>!revOk.has(o.id));if(!miss.length){reveal(false);return}
+ const el=document.querySelector('#fin .tapRev');if(!el)return;const wl=document.querySelector('#fin .wl');if(wl)wl.style.display=revMe?'none':'';if(!revMe){el.textContent='tap to reveal your creation';return}
+ const nm=o=>nameOf(o.id)||'#'+o.n,list=miss.map(nm);el.textContent=miss.length<=3?'waiting for '+(list.length>1?list.slice(0,-1).join(', ')+' and '+list[list.length-1]:list[0]):'waiting for '+miss.length+' players to tap'}
+setInterval(()=>{if(ENDED&&revMe&&!document.body.classList.contains('finout'))send('revOk',{id:me.id});revCheck()},1500); // in case a message was missed, or someone left
 function reveal(fromHere){const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout'))return;try{clearPaint()}catch(_){}B.add('finout');if(fromHere)send('reveal',{});haptic([30,40,60]);
  setTimeout(()=>{const T=startFinish()||0;setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},T+2500);setTimeout(leaveSession,T+600000)},800)} /* stay in the room 10 min, so Replay plays on every phone at once */ // the line-up stays until someone taps; then every phone replays its part
-addEventListener('pointerdown',e=>{const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout')||B.contains('sheet'))return;if(e.target&&e.target.closest&&e.target.closest('#plus,#plusMenu,#saveRow'))return;if(INKMODE()){if(performance.now()-(onEnd.t||0)>1600)reveal(true);return}B.add('finout');setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},4000)}); // tap the end screen: text away, then the options
+addEventListener('pointerdown',e=>{const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout')||B.contains('sheet'))return;if(e.target&&e.target.closest&&e.target.closest('#plus,#plusMenu,#saveRow'))return;if(INKMODE()){if(performance.now()-(onEnd.t||0)>1600)revTap();return}B.add('finout');setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},4000)}); // tap the end screen: text away, then the options
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked,picks:TURNS?Object.fromEntries(ring.map((o,i)=>[o.id,pickOf(i)])):undefined,pal:window.palName(),pen:window.penName(),lw:window.thickVal(),cfg:window.__cfg&&window.__cfg()};send('turn',p);onTurn(p)};
 let myGround=null;
 function sendGround(){if(myN&&myGround){setGround(myN-1,myGround);send('ground',{t:myN-1,g:myGround})}}
@@ -1029,6 +1037,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   count:p=>{if(!roundOn&&!countT){countT=performance.now();setTimeout(()=>{countT=0},2600)}},
   ink:p=>{if(!holding&&p&&p.v!=null)ink=p.v},
   reveal:p=>{try{reveal(false)}catch(_){}},
+  revOk:p=>{if(p&&p.id){revOk.add(p.id);revCheck()}},
   replayAll:p=>{try{replayAll()}catch(_){}},
   again:p=>{if(ENDED)playAgain(false)},
   inkUp:p=>{if(!holding&&p){ink=p.v;inkUpA=p.a||0;inkUpT=performance.now()}},
