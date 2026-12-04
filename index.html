@@ -5,13 +5,14 @@
     /                → the phones (same room as /l, the room the presentation's QR code joins)
     /?screen         → the big screen (same as /ls)
   Which version is "stable" is set in one place, STABLE below:
-    'line' → /l and /ls (Share the Line, the main game)
+    'own'  → /o and /os (Share the Line with your own ink: the latest, Sofi keeps updating it)
+    'line' → /l and /ls (Share the Line, shared ink)
     'dots' → /d and /ds (the dot-to-dot version)
   The old list of prototypes is at /prototypes/.
 -->
 <script>
-const STABLE='line';
-const PATHS={line:['l/','ls/'],dots:['d/','ds/']};
+const STABLE='own';
+const PATHS={own:['o/','os/'],line:['l/','ls/'],dots:['d/','ds/']};
 const q=new URLSearchParams(location.search),scr=q.has('screen');q.delete('screen');
 const p=PATHS[STABLE]||PATHS.line,rest=q.toString();
 location.replace((scr?p[1]:p[0])+(rest?'?'+rest:'')+location.hash);

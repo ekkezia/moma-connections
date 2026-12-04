@@ -474,7 +474,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 (()=>{
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const room=(qs.get('room')||'miro').replace(/[^\w-]/g,'')||'miro' /* the same room a phone joins when it opens plain /l */;
-const etch=qs.has('etch')?'&etch':'';const joinURL=new URL('../l/?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
+const etch=(qs.has('etch')?'&etch':'')+(qs.has('sharedink')?'':'&own'); /* the phones and the hidden big screen play the latest game, own ink (/o); ?sharedink for the old shared ink */const joinURL=new URL((qs.has('sharedink')?'../l/':'../o/')+'?room='+room+(qs.has('catch')?'&catch':'')+etch,location.href).href,shortJoin=joinURL.replace(/^https?:\/\//,'').replace(/\/\?/,'?');
 const slides=[...document.querySelectorAll('.slide')];let cur=0,showSkipped=qs.has('all');
 // ---------- QR ----------
 function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),s=4,m=2;cv.width=cv.height=(n+m*2)*s;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
