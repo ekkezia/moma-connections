@@ -11,7 +11,7 @@ Two people work here at the same time, each with their own Claude: **Sofi** (the
 | **All sound** | `variations/line/sound.js` | Kezia |
 | The presentation | `present/` (short link `/talk`) | Kezia |
 
-Short links: `/l` phones, `/ls` big screen, `/d` and `/ds` the dot-to-dot version (Kezia's copy of the game, `variations/dot/`), `/dui` the full interface for the dots (a copy of `/ui`; `?artist=miro|kandinsky|picasso`), `/q` the latest game straight into the waiting circle (no welcome screen, no tutorial: `?quick` in `onboard.js`), `/sim` automatic simulation, `/ui` full interface, `/talk` presentation.
+Short links: `/l` phones, `/ls` big screen, `/d` and `/ds` the dot-to-dot version (Kezia's copy of the game, `variations/dot/`), `/dui` the full interface for the dots (a copy of `/ui`; `?artist=miro|kandinsky|picasso`), `/q` the latest game without the tutorial (the welcome screen, then straight into the waiting circle: `?quick` in `onboard.js`), `/sim` automatic simulation, `/ui` full interface, `/talk` presentation.
 
 ## Sound lives in `variations/line/sound.js` (since 3 Dec)
 

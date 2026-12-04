@@ -3,7 +3,7 @@
 // Self-contained: it needs the page's Start button (#start); for sound, window.SND; for the game's own shapes, window.stamp.
 (()=>{
 const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('classic')||qs.has('retired'))return;
-if(qs.has('quick'))setTimeout(()=>{try{begin()}catch(e){}},300); // ?quick (short link /q): no welcome screen, no tutorial, straight into the waiting circle (the sound's permission card still takes the first tap)
+const QUICK=qs.has('quick'); // ?quick (short link /q): the welcome screen, then straight into the waiting circle (no tutorial)
 const sheet=document.getElementById('sheet'),startBtn=document.getElementById('start');if(!sheet||!startBtn)return;
 const css=document.createElement('style');css.textContent=`
 #ob{position:fixed;inset:0;z-index:12;background:#f1eee6;touch-action:none}
@@ -89,7 +89,7 @@ let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={};
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
 const SPOT=()=>[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
-function go(n){if(done)return;n=Math.max(0,n);try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
+function go(n){if(done)return;n=Math.max(0,n);if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
