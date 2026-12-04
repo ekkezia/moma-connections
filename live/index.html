@@ -121,7 +121,7 @@ function frame(){requestAnimationFrame(frame);
   g.lineWidth=bd;g.strokeStyle=hold?'#2a9d5c':'#1c1a18';rr(-w/2,-h/2,w,h,rad);g.stroke();
   g.restore();
   {const im=fm&&FR[o.id].img,ar=im&&im.naturalWidth?im.naturalHeight/im.naturalWidth:h/w,hh=Math.min(h,w*ar);placeIcons(o.id,fm,x0,y0,rot*(1-k),w,h,hh,SHOWIC&&!!fm&&!(revT&&now-revT>i*STEP&&!replayAsked),!!L.ended)}
-  if(k===0&&!L.ended&&!o.pre&&L.holder){const bx=w/2+22*S,c=Math.cos(rot),s2=Math.sin(rot),X=x0+bx*c,Y=y0+bx*s2;bottle(X,Y,.75*S*1.6,Math.max(0,Math.min(1,ik)),hold&&ik<.3,now)} /* each phone's ink, outside, beside it */
+  if(k===0&&!L.ended&&!o.pre&&L.holder){const bx=w/2+48*S,c=Math.cos(rot),s2=Math.sin(rot),X=x0+bx*c,Y=y0+bx*s2;bottle(X,Y,.75*S*1.6,Math.max(0,Math.min(1,ik)),hold&&ik<.3,now)} /* each phone's ink, outside, beside it */
   if(k<.5){const lr=R+phh/2+26*S,lx=n<=1?cx:cx+Math.cos(a)*lr,ly=n<=1?cy+phh/2+26*S:cy+Math.sin(a)*lr;g.globalAlpha=1-k*2;const m=fresh(o.id)?FR[o.id].m:null,sub=!m?'':m.ph==='cover'?'welcome':m.ph==='tut'?'tutorial':m.pause?'paused':m.ph==='playing'?'':m.ph==='wait'?'in the circle':'';
    T((o.name||(o.n?'#'+o.n:'…')),lx,ly-(sub?9*S:0),22*S,{w:700,c:hold?'#2a9d5c':'#5d564b'});if(sub)T(sub,lx,ly+13*S,15*S,{w:600,a:.5});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
  const posOf=id=>{const i=ring.findIndex(o=>o.id===id);if(i<0)return null;const a=Math.PI/2+i/n*Math.PI*2;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}};
