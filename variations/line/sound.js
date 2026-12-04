@@ -7,7 +7,8 @@ const qs=new URLSearchParams(location.search);
 const SAMPLES=new URL('../brush/samples/',(document.currentScript&&document.currentScript.src)||location.href).href; // the recorded instruments, found from where this file lives (so other pages, like the simulation, can use it)
 // the two volume sliders in Settings: music (the band) and effects (stamps, passes, the line…), 0 to 1, remembered on this phone
 const VOL=(()=>{const rd=(k,d)=>{try{const v=parseFloat(localStorage.getItem(k));return v>=0&&v<=1?v:d}catch(_){return d}};const v={music:rd('line-vol-music',1),fx:rd('line-vol-fx',1)},subs=[];
- return{get music(){return v.music},get fx(){return v.fx},set(k,x){v[k]=Math.max(0,Math.min(1,+x||0));try{localStorage.setItem('line-vol-'+k,String(v[k]))}catch(_){}subs.forEach(f=>{try{f()}catch(_){}})},on(f){subs.push(f)}}})();
+ let mf=1,mT=0;const mWant=()=>{const b=document.body;if(!b||qs.has('gamemusic'))return 1;return b.classList.contains('playing')||b.classList.contains('tut')?0:1};
+ return{get music(){const now=performance.now(),dt=mT?(now-mT)/1000:0;mT=now;mf+=(mWant()-mf)*Math.min(1,dt/1.6);return v.music*mf}, /* (Sofi, 4 Dec) the music fades out in the tutorial and in the game itself (the effects stay), and fades back in in the waiting room and after the end; ?gamemusic keeps it */get fx(){return v.fx},set(k,x){v[k]=Math.max(0,Math.min(1,+x||0));try{localStorage.setItem('line-vol-'+k,String(v[k]))}catch(_){}subs.forEach(f=>{try{f()}catch(_){}})},on(f){subs.push(f)}}})();
 window.__vol=VOL;
 const TH=1300; // the panel height, in the same units as the game's (index.html: TH)
 // ---------- sound: a quiet jazz combo made of real recorded notes (MusyngKite samples, CC BY-SA 3.0), worn in like old tape ----------
