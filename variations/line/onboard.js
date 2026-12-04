@@ -53,15 +53,15 @@ function inkLife(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=7.5,ph=(t%
  txt('It runs down while you draw,',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('so pass the line before it’s empty.',cx,pad+456*s,15*s,{weight:600,alpha:.75})}
 // own ink, lesson 8: the one waiting taps, a drop of ink flies to whoever is drawing: they get more than you lose
 function inkGive(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=3.2,ph=(t%L)/L,py=pad+225*s,xa=cx-80*s,xb=cx+80*s,fly=ease((ph-.3)/.45),got=ph>.75;
- phoneUp(xa,py,58*s,104*s,0);phoneUp(xb,py,58*s,104*s,0,'#fbf7ee');
- const la=.7-(ph>.32?.08:0),lb=.32+(got?.2*ease((ph-.75)/.15):0);bottle(xa,py-90*s,.95*s,la);bottle(xb,py-90*s,.95*s,lb);
- if(ph>.08&&ph<.4){const k=(ph-.08)/.32;g.save();g.globalAlpha=1-k;g.strokeStyle='#2a9d5c';g.lineWidth=3*s;g.beginPath();g.arc(xa,py+6*s,(8+26*k)*s,0,7);g.stroke();g.restore();g.fillStyle='#2a9d5c';g.globalAlpha=ph<.25?1:.4;g.beginPath();g.arc(xa,py+6*s,7*s,0,7);g.fill();g.globalAlpha=1}
+ const sh=ph>.05&&ph<.32?Math.sin(ph*120)*(1-Math.abs(ph-.18)/.14):0;phoneUp(xa+sh*7*s,py,58*s,104*s,sh*.12);phoneUp(xb,py,58*s,104*s,0,'#fbf7ee');if(sh){g.save();g.strokeStyle=INK;g.lineWidth=2*s;g.globalAlpha=.5;[-1,1].forEach(d=>{g.beginPath();g.arc(xa+d*40*s,py,10*s,d<0?Math.PI*.7:-Math.PI*.3,d<0?Math.PI*1.3:Math.PI*.3);g.stroke()});g.restore()}
+ const la=.7-(ph>.32?.06:0),lb=.32+(got?.3*ease((ph-.75)/.15):0);bottle(xa,py-90*s,.95*s,la);bottle(xb,py-90*s,.95*s,lb);
+ /* the waiting phone shakes */
  if(ph>.3&&ph<.78){const x=xa+(xb-xa)*fly,y=py-96*s-Math.sin(fly*Math.PI)*26*s;g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9*s);g.quadraticCurveTo(x+7*s,y+2*s,x,y+6*s);g.quadraticCurveTo(x-7*s,y+2*s,x,y-9*s);g.fill()}
- if(got){g.save();g.globalAlpha=1-ease((ph-.75)/.25);txt('+10%',xb+34*s,py-104*s,15*s,{col:'#c99a00'});txt('−5%',xa-34*s,py-104*s,15*s,{col:'#d0281c'});g.restore()}
+ if(got){g.save();g.globalAlpha=1-ease((ph-.75)/.25);txt('+20%',xb+34*s,py-104*s,15*s,{col:'#c99a00'});txt('−5%',xa-34*s,py-104*s,15*s,{col:'#d0281c'});g.restore()}
  g.save();g.strokeStyle=INK;g.lineWidth=2*s;g.beginPath();for(let k=0;k<=40;k++){const u=k/40,x=xb-20*s+40*s*u,y=py+Math.sin(u*9+t*3)*12*s;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.restore();
  txt('you, waiting',xa,py+72*s,12*s,{weight:700,alpha:.65});txt('drawing',xb,py+72*s,12*s,{weight:700,alpha:.65});
- txt('Waiting? Tap your screen',cx,pad+336*s,23*s);txt('to give ink to',cx,pad+364*s,23*s);txt('whoever is drawing.',cx,pad+392*s,23*s);
- txt('They get 10%, you lose only 5%.',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('When anyone runs dry,',cx,pad+456*s,15*s,{weight:600,alpha:.75});txt('the drawing is complete.',cx,pad+476*s,15*s,{weight:600,alpha:.75})}
+ txt('Waiting? Shake your phone',cx,pad+336*s,23*s);txt('to give ink to',cx,pad+364*s,23*s);txt('whoever is drawing.',cx,pad+392*s,23*s);
+ txt('They get 20%, you lose only 5%.',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('When anyone runs dry,',cx,pad+456*s,15*s,{weight:600,alpha:.75});txt('the drawing is complete.',cx,pad+476*s,15*s,{weight:600,alpha:.75})}
 function bottle(cx,cy,s,level,o={}){g.save();g.translate(cx,cy);g.scale(s,s);const body=()=>{g.beginPath();g.roundRect(-15,-12,30,36,8)};g.save();body();g.clip();const top=24-36*level;g.fillStyle=INK;g.fillRect(-20,top,40,40);g.restore();
  g.lineWidth=2;g.strokeStyle=INK;body();g.stroke();if(o.drop!=null){const d=o.drop;g.globalAlpha=1-d;g.fillStyle=INK;g.beginPath();const y=31+d*26;g.moveTo(0,y);g.quadraticCurveTo(5,y+8,0,y+11);g.quadraticCurveTo(-5,y+8,0,y);g.fill()}g.restore()}
 // ---------- the cover ----------
@@ -103,7 +103,7 @@ addEventListener('pagehide',()=>{try{lch&&lch.untrack()}catch(e){}});
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- the steps ----------
 // 0 cover · 1 your name · 2 hello · 3 tilt · 4 shake · 5 the right shape · 6 passing · 7 the shared ink
-const OWNI=qs.has('own'),LESSON=3,LAST=OWNI?8:7,SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw','Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge',OWNI?'Your ink does not last forever. No one’s does':'You share one ink with everyone in the circle','Waiting? Tap your screen to give ink to whoever is drawing'];
+const OWNI=qs.has('own'),LESSON=3,LAST=OWNI?8:7,SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw','Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge',OWNI?'Your ink does not last forever. No one’s does':'You share one ink with everyone in the circle','Waiting? Shake your phone to give ink to whoever is drawing'];
 let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={};
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
