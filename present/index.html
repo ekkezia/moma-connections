@@ -193,18 +193,20 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
    <clipPath id="pnClip"><rect x="1015" y="135" width="290" height="530" rx="22"/></clipPath></defs>
   <g filter="url(#inkF)" fill="#f7f1e4" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
    <!-- legs and trousers -->
-   <path d="M348 402 L353 772 L393 772 L398 478 L402 478 L407 772 L447 772 L452 402 Z"/>
-   <path d="M353 772 L340 784 L393 784 L393 772 M407 772 L407 784 L460 784 L447 772" fill="none"/>
+   <path d="M375 560 L377 772 L392 772 L394 560 Z"/><path d="M406 560 L408 772 L423 772 L425 560 Z"/>
+   <path d="M377 772 L366 784 L393 784 L392 772 M408 772 L407 784 L434 784 L423 772"/>
+   <path d="M350 402 L322 566 C370 576 430 576 478 566 L450 402 Z"/>
   </g>
   <g id="pnUpper">
   <g filter="url(#inkF)" style="will-change:transform" fill="#f7f1e4" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
    <!-- torso -->
-   <path d="M388 190 C370 196 346 196 338 207 L343 300 L348 404 L452 404 L457 300 L462 207 C454 196 430 196 412 190 Z"/>
+   <path d="M389 190 C374 196 352 197 343 208 L347 300 L350 404 L450 404 L453 300 L457 208 C448 197 426 196 411 190 Z"/>
    <path d="M386 192 L400 214 L414 192" fill="none"/>
    <!-- neck and head -->
-   <path d="M389 166 L388 192 M411 166 L412 192" fill="none"/>
-   <ellipse cx="400" cy="134" rx="30" ry="38"/>
-   <path d="M371 124 C374 96 398 88 418 98 C430 104 432 118 430 128 C420 112 396 108 371 124 Z" fill="#141210"/>
+   <path d="M400 90 C372 90 360 110 362 138 C363 162 360 186 354 206 C364 212 372 210 376 202 C380 186 384 172 390 166 L410 166 C416 172 420 186 424 202 C428 210 436 212 446 206 C440 186 437 162 438 138 C440 110 428 90 400 90 Z" fill="#141210"/>
+   <path d="M391 166 L390 192 M409 166 L410 192" fill="none"/>
+   <ellipse cx="400" cy="136" rx="28" ry="36"/>
+   <path d="M372 132 C372 104 392 96 410 99 C424 102 431 114 429 132 C418 116 404 112 392 118 C384 122 378 128 372 132 Z" fill="#141210"/>
    <!-- arms, bent to hold the phone at the chest -->
    <path d="M339 208 C327 244 320 272 318 302 C330 318 360 324 386 320 L388 302 C366 302 349 297 341 289 C343 262 347 238 350 222 Z"/>
    <path d="M461 208 C473 244 480 272 482 302 C470 318 440 324 414 320 L412 302 C434 302 451 297 459 289 C457 262 453 238 450 222 Z"/>
@@ -213,6 +215,9 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   <g id="pnSmall"><rect x="380" y="262" width="40" height="70" rx="8" fill="#f1eee6" stroke="#1c1a18" stroke-width="5"/></g>
   <g filter="url(#inkF)" fill="#f7f1e4" stroke="#141210" stroke-width="3.2"><ellipse cx="383" cy="314" rx="11" ry="9"/><ellipse cx="417" cy="314" rx="11" ry="9"/></g>
   </g>
+  <g aria-hidden="true"><path d="M372 292 L318 252 L40 252" fill="none" stroke="#141210" stroke-width="2"/><circle cx="374" cy="293" r="5" fill="#d6332a"/>
+   <text x="300" y="238" text-anchor="end" font-size="27" font-weight="700" fill="#141210">motion detection sensor</text>
+   <text x="300" y="280" text-anchor="end" font-size="22" font-weight="500" fill="#6f675b">in most consumer phones</text></g>
   <!-- the zoom: from the phone in their hands to its screen, enlarged -->
   <path d="M424 268 L1000 128 M424 330 L1000 672" stroke="#9b9385" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
   <g id="pnBig"><rect x="1005" y="125" width="310" height="550" rx="34" fill="#f1eee6" stroke="#1c1a18" stroke-width="14"/>
@@ -1048,7 +1053,7 @@ requestAnimationFrame(frame);
    const tp=(t-5.2)/.5;tap.setAttribute('opacity',tp>0&&tp<1?1-tp:0);tap.setAttribute('cx',P[3].x);tap.setAttribute('cy',P[3].y);tap.setAttribute('r',10+tp*60);
    const dp=(t-5.6)/.8;if(dp>0&&dp<1){const e=ease(dp),mx=(P[3].x+P[1].x)/2,my=(P[3].y+P[1].y)/2-40,x=(1-e)*(1-e)*P[3].x+2*(1-e)*e*mx+e*e*P[1].x,y=(1-e)*(1-e)*P[3].y+2*(1-e)*e*my+e*e*P[1].y;drop.setAttribute('cx',x);drop.setAttribute('cy',y);drop.setAttribute('opacity',1)}else drop.setAttribute('opacity',0);
    cap.textContent=CAP})};
- scene($('shSvg1'),0,8.3,'draw, then pass the line');scene($('shSvg2'),3.4,7.6,'running low? someone can share their ink');scene($('shSvg3'),10.4,15,'one runs dry: the drawing is complete');
+ scene($('shSvg1'),0,8.3,'tilt to draw, then pass the line on');scene($('shSvg2'),3.4,7.6,'when one phone runs low, others can give it some of their ink');scene($('shSvg3'),10.4,15,'when one phone runs out, the drawing is complete');
 
 })();
 </script>
