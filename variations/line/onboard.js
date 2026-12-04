@@ -47,18 +47,20 @@ function bottle(cx,cy,s,level,o={}){g.save();g.translate(cx,cy);g.scale(s,s);con
  g.lineWidth=2;g.strokeStyle=INK;body();g.stroke();if(o.drop!=null){const d=o.drop;g.globalAlpha=1-d;g.fillStyle=INK;g.beginPath();const y=31+d*26;g.moveTo(0,y);g.quadraticCurveTo(5,y+8,0,y+11);g.quadraticCurveTo(-5,y+8,0,y);g.fill()}g.restore()}
 // ---------- the cover ----------
 const TITLE=new Image();TITLE.src='title.png';const tcan=document.createElement('canvas'),tg=tcan.getContext('2d');
-let COVER=null; // a new, slightly messy drawing every time the page opens
-function makeCover(){const R=Math.random,lines=[],shapes=[],K=[['circle','red'],['triangle','blue'],['eye','yellow'],['star','black'],['circle','blue'],['triangle','red'],['circle','yellow']];const nL=3+(R()*2|0);
- for(let l=0;l<nL;l++){const pts=[],n=6+(R()*4|0),y0=580+R()*140;for(let k=0;k<n;k++){const u=k/(n-1);pts.push([-20+u*430+(R()-.5)*50,Math.max(470,Math.min(770,y0+(R()-.5)*(l===0?240:150)))])}if(R()<.5)pts.reverse();lines.push({pts,w:1.8+R()*1.4,al:.3+R()*.2,at:l*1.1+R()*.8,dur:4.5+R()*2.5})}
- const nS=6+(R()*3|0);for(let k=0;k<nS;k++){const L=lines[R()*lines.length|0],q=.08+R()*.84,idx=Math.min(L.pts.length-1,Math.floor(q*L.pts.length)),pt=L.pts[idx],kk=K[R()*K.length|0];shapes.push({x:Math.max(34,Math.min(356,pt[0]+(R()-.5)*30)),y:Math.max(500,Math.min(760,pt[1]+(R()-.5)*30)),k:kk[0],c:kk[1],r:9+R()*9,rot:(R()-.5)*1.4,at:L.at+L.dur*q+.2})}
- return{lines,shapes}}
-function coverDrawing(s){if(!COVER)COVER=makeCover();const y=H*.9;s*=.8;const now=performance.now(),t0=cover.t0||now,e=(now-t0)/1000,T=now/1000;
+let COVER=null; // the cover never stops drawing: a new messy line every few seconds, with shapes popping on it; when it gets full, the oldest line fades away
+const CK=[['circle','red'],['triangle','blue'],['eye','yellow'],['star','black'],['circle','blue'],['triangle','red'],['circle','yellow']];
+function newLine(at){const R=Math.random,pts=[],n=6+(R()*4|0),y0=580+R()*140;for(let k=0;k<n;k++){const u=k/(n-1);pts.push([-20+u*430+(R()-.5)*50,Math.max(470,Math.min(770,y0+(R()-.5)*(R()<.4?240:150)))])}if(R()<.5)pts.reverse();
+ const L={pts,at,dur:4.5+R()*2.5,shapes:[],out:null};const ns=1+(R()*3|0);for(let k=0;k<ns;k++){const q=.08+R()*.84,idx=Math.min(n-1,Math.floor(q*n)),pt=pts[idx],kk=CK[R()*CK.length|0];L.shapes.push({x:Math.max(34,Math.min(356,pt[0]+(R()-.5)*30)),y:Math.max(500,Math.min(760,pt[1]+(R()-.5)*30)),k:kk[0],c:kk[1],r:9+R()*9,rot:(R()-.5)*1.4,at:at+L.dur*q+.2})}return L}
+function coverDrawing(s){const now=performance.now(),t0=cover.t0||now,e=(now-t0)/1000,T=now/1000,y=H*.9;s*=.8;
+ if(!COVER)COVER={lines:[newLine(0),newLine(1.2),newLine(2.6)],next:5};
+ if(e>COVER.next){COVER.lines.push(newLine(e));COVER.next=e+2.6+Math.random()*2.2;const live=COVER.lines.filter(L=>!L.out);if(live.length>5)live[0].out=e} // too full: the oldest starts to fade
+ COVER.lines=COVER.lines.filter(L=>!L.out||e-L.out<2.5);
  const sm=p=>{const o=[];for(let i=0;i<p.length-1;i++){for(let t=0;t<1;t+=.08){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)],t2=t*t,t3=t2*t;o.push([.5*(2*b[0]+(-a[0]+c[0])*t+(2*a[0]-5*b[0]+4*c[0]-d[0])*t2+(-a[0]+3*b[0]-3*c[0]+d[0])*t3),.5*(2*b[1]+(-a[1]+c[1])*t+(2*a[1]-5*b[1]+4*c[1]-d[1])*t2+(-a[1]+3*b[1]-3*c[1]+d[1])*t3)])}}return o};
  const TH=window.thickVal?window.thickVal():2.8;
- COVER.lines.forEach((L,li)=>{if(!L.sm)L.sm=sm(L.pts);const u=(e-L.at)/L.dur,n=Math.floor(L.sm.length*Math.min(1,Math.max(0,u)));if(n<2)return;g.save();g.strokeStyle='rgba(20,18,16,.92)';g.lineCap=g.lineJoin='round'; // the game's own pen: black ink, thin when it runs fast, fuller when it slows
+ COVER.lines.forEach((L,li)=>{if(!L.sm)L.sm=sm(L.pts);const fade=L.out?Math.max(0,1-(e-L.out)/2.5):1,u=(e-L.at)/L.dur,n=Math.floor(L.sm.length*Math.min(1,Math.max(0,u)));if(n<2||fade<=0)return;g.save();g.globalAlpha=fade;g.strokeStyle='rgba(20,18,16,.92)';g.lineCap=g.lineJoin='round'; // the game's own pen
   const P=k=>{const[x,yy]=L.sm[k];return[x*W/390+Math.sin(T*.9+k*.21+li)*1.2,y+(yy-700)*s+Math.sin(T*1.1+k*.17+li*2)*1.4]};let w=TH*.6,p0=P(0);
-  for(let k=1;k<n;k++){const p1=P(k),sp=.5+.5*Math.sin(k*.11+li*1.7)+.35*Math.sin(k*.37+li),kk=Math.max(0,Math.min(1,1-sp*.75)),tw=(.2+1.4*kk*kk)*TH;w+=(tw-w)*.2;g.lineWidth=w;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();p0=p1}g.restore()});
- COVER.shapes.forEach((S,i)=>{const u=(e-S.at)/.7;if(u<=0)return;const sc=u>=1?1:Math.max(0,(1-Math.pow(1-u,3))*(1+.3*Math.sin(u*Math.PI))),bob=Math.sin(T*1.2+i*1.3)*1.8;gshape(g,S.k,S.c,S.x*W/390,y+(S.y-700)*s+bob,S.r*s*sc,S.rot+Math.sin(T*.7+i)*.15)})}
+  for(let k=1;k<n;k++){const p1=P(k),sp=.5+.5*Math.sin(k*.11+L.at*1.7)+.35*Math.sin(k*.37+L.at),kk=Math.max(0,Math.min(1,1-sp*.75)),tw=(.2+1.4*kk*kk)*TH;w+=(tw-w)*.2;g.lineWidth=w;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();p0=p1}g.restore()});
+ COVER.lines.forEach(L=>{const fade=L.out?Math.max(0,1-(e-L.out)/2.5):1;if(fade<=0)return;L.shapes.forEach((S,i)=>{const u=(e-S.at)/.7;if(u<=0)return;const sc=u>=1?1:Math.max(0,(1-Math.pow(1-u,3))*(1+.3*Math.sin(u*Math.PI))),bob=Math.sin(T*1.2+i*1.3+S.at)*1.8;g.save();g.globalAlpha=fade;gshape(g,S.k,S.c,S.x*W/390,y+(S.y-700)*s+bob,S.r*s*sc,S.rot+Math.sin(T*.7+i)*.15);g.restore()})})}
 function cover(s,t){coverDrawing(s);const cx=W/2,cy=H*.42,tw=Math.min(W-70*s,270*s),p=(performance.now()-(cover.t0||(cover.t0=performance.now())))/3800; // the title writes itself, with one ink line, like "well done" and "nice"
  word('title',cx,cy,tw,p);txt('tap to play',cx,cy+96*s,17*s,{weight:600,alpha:p<1?0:.45+.25*Math.sin(t*3)})}
 // ---------- the practice paper ----------
