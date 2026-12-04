@@ -466,8 +466,15 @@ function motif(kind,cx,cy,S,R){const P=[],V=1.35,put=(x,y)=>P.push([cx+(x-cx),cy
 // SHOW_ART_IMAGES: set to false (or open with ?noart) to hide the paintings and keep only the names, if MoMA says no.
 const SHOW_ART_IMAGES=!qs.has('noart');
 const WIKI=f=>'https://en.wikipedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=900';
+// where each painting comes from, tried in order: a copy in this folder (art/miro.jpg, art/kandinsky.jpg, art/picasso.jpg, if you add one), then Wikimedia's file, then Wikipedia's link to it
+const ART_SRC={miro:['art/miro.jpg','https://upload.wikimedia.org/wikipedia/en/f/fa/Catalan_peasant_with_a_guitar.jpg',WIKI('Catalan_peasant_with_a_guitar.jpg')],
+ kandinsky:['art/kandinsky.jpg','https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Vassily_Kandinsky%2C_1926_-_Several_Circles%2C_Gugg_0910_25.jpg/900px-Vassily_Kandinsky%2C_1926_-_Several_Circles%2C_Gugg_0910_25.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg?width=900'],
+ picasso:['art/picasso.jpg',"https://upload.wikimedia.org/wikipedia/en/4/4c/Les_Demoiselles_d%27Avignon.jpg",WIKI("Les_Demoiselles_d'Avignon.jpg")]};
+function artImg(key,A,cls){if(!SHOW_ART_IMAGES)return null;const L=ART_SRC[key]||[A.img];const im=new Image();im.alt=A.work+', '+A.name+', '+A.year;im.className=cls||'';im.referrerPolicy='no-referrer';let i=0;im.onerror=()=>{i++;if(i<L.length)im.src=L[i];else im.remove()};im.src=L[0];return im}
+// load the painting early, so it is ready at the end
+setTimeout(()=>{try{const k=artistOf(dotsSeed());artImg(k,ARTISTS[k])}catch(e){}},3000);
 const ARTISTS={
- miro:{name:'Joan Miró',spots:[['star','black'],['circle','red'],['eye','yellow'],['circle','blue'],['star','black'],['circle','black']],motifs:['suneye','ladder','moon','star','constellation','spiral'],work:'Catalan Peasant with a Guitar',year:'1924',where:'Museo Nacional Thyssen-Bornemisza, Madrid',img:WIKI('Catalan_peasant_with_a_guitar.jpg'),credit:'© Successió Miró / ADAGP, Paris',
+ miro:{name:'Joan Miró',spots:[['star','black'],['circle','red'],['eye','yellow'],['circle','blue'],['star','black'],['circle','black']],motifs:['suneye','loop','moon','spiral','constellation','ladder'],work:'Catalan Peasant with a Guitar',year:'1924',where:'Museo Nacional Thyssen-Bornemisza, Madrid',img:WIKI('Catalan_peasant_with_a_guitar.jpg'),credit:'© Successió Miró / ADAGP, Paris',
   why:'Miró drew with a few lines and signs: stars, ladders, eyes and moons floating in open space.',more:'See Miró at MoMA: The Birth of the World (1925), floor 5'},
  kandinsky:{name:'Wassily Kandinsky',spots:[['circle','blue'],['circle','red'],['triangle','yellow'],['circle','black'],['triangle','red'],['circle','yellow']],motifs:['circle','arc','angle','circle','ladder','spiral'],work:'Several Circles',year:'1926',where:'Solomon R. Guggenheim Museum, New York',img:WIKI('Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg'),credit:'Public domain',
   why:'Kandinsky thought of circles, arcs and lines as music: each shape had its own sound.',more:''},
@@ -493,9 +500,16 @@ function makeDots(n,seed){const R=dotRng(seed),W=n*TW,kinds=ARTISTS[artistOf(see
 function dotsSeed(){const s=(window.__sess&&window.__sess())||'x';let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
 function ensureDots(){if(!DOTS_ON)return;let rn=0;try{rn=ring.length}catch(e){rn=0}const n=Math.max(1,rn||NPANELS||1),key=n+':'+dotsSeed();if(key!==dotKey){dotKey=key;DOTS=makeDots(n,dotsSeed());SPOTS=DOTS.spots||[];dotNext=Math.min(dotNext,DOTS.length)}}
 let endAt=0;function isOver(){let e=false;try{e=!!ENDED}catch(_){}return e||document.body.classList.contains('ended')}
-function drawReveal(g,panel){if(!endAt)return;const k=Math.min(1,(performance.now()-endAt)/3200),N=DOTS.length,upto=k*(N-1);if(N<2)return;
+const SHARP=new Set(['ladder','star','triangle','angle','zigzag']);let revPts=null,revKey='';
+// the line through the dots as a smooth curve (Catmull-Rom), with a real corner only at the corners of a ladder, star, triangle or zigzag
+function revPath(){const key=DOTS.length+':'+(DOTS[0]&&DOTS[0].x);if(revKey===key&&revPts)return revPts;revKey=key;const P=DOTS,N=P.length,out=[];
+ const tan=i=>{if(i<=0||i>=N-1||SHARP.has(P[i].kind))return[0,0];return[(P[i+1].x-P[i-1].x)/6,(P[i+1].y-P[i-1].y)/6]};
+ for(let i=0;i<N-1;i++){const a=P[i],b=P[i+1],ta=tan(i),tb=tan(i+1),c1=[a.x+ta[0],a.y+ta[1]],c2=[b.x-tb[0],b.y-tb[1]];
+  for(let s=0;s<14;s++){const t=s/14,u=1-t;out.push([u*u*u*a.x+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*b.x,u*u*u*a.y+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*b.y])}}
+ out.push([P[N-1].x,P[N-1].y]);return revPts=out}
+function drawReveal(g,panel){if(!endAt)return;const k=Math.min(1,(performance.now()-endAt)/3200),N=DOTS.length;if(N<2)return;const Q=revPath(),upto=k*(Q.length-1);
  g.save();g.beginPath();g.rect(panel*TW,0,TW,TH);g.clip();g.strokeStyle='#141210';g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.globalAlpha=.9;g.beginPath();g.moveTo(DOTS[0].x,DOTS[0].y);
- for(let i=1;i<=Math.floor(upto);i++)g.lineTo(DOTS[i].x,DOTS[i].y);const f=upto-Math.floor(upto),a=DOTS[Math.floor(upto)],b=DOTS[Math.min(N-1,Math.floor(upto)+1)];if(f>0)g.lineTo(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f);g.stroke();g.restore()}
+ for(let i=1;i<=Math.floor(upto);i++)g.lineTo(Q[i][0],Q[i][1]);g.stroke();g.restore()}
 let DOTCOL=['red','blue','yellow'];
 function drawDots(g,panel){try{DOTCOL=[...new Set(ARTISTS[artistOf(dotsSeed())].spots.map(x=>x[1]).filter(c=>c!=='black'))];if(!DOTCOL.length)DOTCOL=['red']}catch(e){}if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();if(isOver()&&!endAt)endAt=t;if(!isOver())endAt=0;drawReveal(g,panel);g.save();g.textAlign='center';g.textBaseline='middle';
  SPOTS.forEach((sp,k)=>{if(sp.p!==panel||spotDone.has(k)||endAt)return;let near=false;try{near=holding&&Math.hypot(cursor.x-sp.x,cursor.y-sp.y)<sp.r*1.6}catch(_){}
@@ -522,16 +536,16 @@ function spotStamp(SX,SY){if(!DOTS_ON)return false;ensureDots();let best=-1,bd=1
 #insp.on{opacity:1;transform:none;pointer-events:auto}#insp img{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:#e9e3d6}
 #insp .k{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:0}#insp h3{margin:2px 0 6px;font-size:30px;font-weight:800;letter-spacing:-.01em}#insp .w{margin:0;font-size:18px}#insp .w i{font-weight:600}
 #insp p{margin:6px 0 0;font-size:15px;line-height:1.35;opacity:.8}#insp .c{font-size:11px;opacity:.5;margin-top:8px}
-#insp.scr{right:2.5vw;top:12vh;width:min(30vw,440px);padding:18px 20px 16px;display:flex;flex-direction:column;gap:10px}
-#insp.ph{left:16px;right:16px;top:calc(env(safe-area-inset-top) + 64px);padding:14px 16px}#insp.ph h3{font-size:22px}#insp.ph .w{font-size:16px}`;document.head.appendChild(st)})();
+#insp.scr{right:1.5vw;top:10vh;width:min(25vw,380px);max-height:86vh;overflow:hidden;padding:18px 20px 16px;display:flex;flex-direction:column;gap:10px}
+#insp.ph{left:16px;right:16px;top:calc(env(safe-area-inset-top) + 64px);padding:12px;display:flex;gap:12px;align-items:center}#insp.ph img.th{width:84px;height:104px;object-fit:cover;border-radius:10px;flex:none;background:#e9e3d6}#insp.ph .tx{min-width:0}#insp.scr img.big{max-height:52vh}#big{transition:transform .8s cubic-bezier(.2,.7,.2,1);transform-origin:left center}body.insp-on #big{transform:scale(.72)}#insp.ph h3{font-size:22px}#insp.ph .w{font-size:16px}`;document.head.appendChild(st)})();
 let inspShown=false;
 function showInspiration(){if(inspShown||!DOTS_ON)return;ensureDots();if(!DOTS.length)return;inspShown=true;const A=ARTISTS[artistOf(dotsSeed())],scr=(()=>{try{return isScreen}catch(_){return false}})();
- const el=document.createElement('div');el.id='insp';el.className=scr?'scr':'ph';const img=SHOW_ART_IMAGES&&A.img?`<img src="${A.img}" alt="${A.work}, ${A.name}, ${A.year}" onerror="this.remove()">`:'';
- if(scr)el.innerHTML=`${img}<div><p class="k">Our line was drawn after</p><h3>${A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p><p>${A.why}</p>${A.more?`<p>${A.more}</p>`:''}<p class="c">${A.where}${SHOW_ART_IMAGES&&A.img?' · '+A.credit:''}</p></div>`;
+ const key=artistOf(dotsSeed()),el=document.createElement('div');el.id='insp';el.className=scr?'scr':'ph';const img='';
+ if(scr){el.innerHTML=`<div><p class="k">Our line was drawn after</p><h3>${A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p><p>${A.why}</p>${A.more?`<p>${A.more}</p>`:''}<p class="c">${A.where}${SHOW_ART_IMAGES?' · '+A.credit:''}</p></div>`;const im=artImg(key,A,'big');if(im)el.prepend(im)}
  else{let mine=-1;try{mine=myN-1}catch(_){}const kinds=[...new Set(DOTS.filter(d=>d.p===mine&&d.kind).map(d=>d.kind))].map(k=>MOTIF_NAME[k]||k);
-  el.innerHTML=`<p class="k">After ${A.name}</p><h3>${kinds.length?'Your part: '+kinds.slice(0,2).join(' and '):'Our line, after '+A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p>`;el.onclick=()=>el.classList.remove('on')}
- document.body.appendChild(el);setTimeout(()=>el.classList.add('on'),scr?7000:4200)} // after the line has drawn itself (and, on the big screen, the panels have lined up)
-setInterval(()=>{try{if(isOver())showInspiration();else if(inspShown){inspShown=false;const e=document.getElementById('insp');if(e)e.remove()}}catch(e){}},500);
+  el.innerHTML=`<div class="tx"><p class="k">After ${A.name}</p><h3>${kinds.length?'Your part: '+kinds.slice(0,2).join(' and '):'Our line, after '+A.name}</h3><p class="w"><i>${A.work}</i>, ${A.year}</p></div>`;const im=artImg(key,A,'th');if(im)el.prepend(im);el.onclick=()=>el.classList.remove('on')}
+ document.body.appendChild(el);setTimeout(()=>{el.classList.add('on');if(scr)document.body.classList.add('insp-on')},scr?7000:4200)} // after the line has drawn itself (and, on the big screen, the panels have lined up)
+setInterval(()=>{try{if(isOver())showInspiration();else if(inspShown){inspShown=false;document.body.classList.remove('insp-on');const e=document.getElementById('insp');if(e)e.remove()}}catch(e){}},500);
 if(qs.has('debug'))window.__dot={spots:()=>SPOTS.map((sp,k)=>[k,sp.shape,sp.color,sp.p,Math.round(sp.x),Math.round(sp.y),spotDone.has(k)]),goSpot:k=>{const sp=SPOTS[k];if(sp){cursor.x=sp.x;cursor.y=sp.y}},st:()=>({n:DOTS.length,next:dotNext,dots:DOTS.map(d=>[d.n,d.p,Math.round(d.x),Math.round(d.y)])}),go:i=>{const d=DOTS[i];if(d){cursor.x=d.x;cursor.y=d.y}}};
 function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
  goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
