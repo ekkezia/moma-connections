@@ -1155,9 +1155,11 @@ requestAnimationFrame(frame);
    const pth=el('path',{d:`M${A.x} ${A.y} Q ${ox} ${oy} ${B.x} ${B.y}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1,'stroke-dashoffset':Math.max(0,1-u/.9).toFixed(3),opacity:u>1.2?Math.max(0,(1.6-u)/.4):1});arcG.append(pth)};
   let was=false,t0=0;function f(now){requestAnimationFrame(f);const on=shown(sv);if(on&&!was)t0=now;was=on;if(!on)return;under();const t=(now-t0)/1000,i=Math.floor(t*FPS);
    if(opt.pass){ // the line goes round the circle: each phone draws for a while, then the line travels to the next one
-    const T=2.6,turn=Math.floor(t/T),u=t%T,h=turn%N,prev=(turn+N-1)%N;
+    const T=2.6,turn=Math.floor(t/T),u=t%T,cyc=turn%(N+1),h=cyc%N; // the line goes all the way round and back to #1, leaving its trail, then starts again
     vbs.forEach((o,k)=>{const me=k===h;o.a.style.display=me?'':'none';o.b.style.display=me?'none':'';cell(o.a,i%o.n);cell(o.b,i%o.nb);place(o,me&&u>.5?'tilt':'',t)});
-    if(turn>0)arc(P[prev],P[h],u);else arcG.innerHTML='';return}
+    arcG.innerHTML='';for(let m=1;m<=cyc;m++){const A=P[(m-1)%N],B=P[m%N],mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=mx-cx,dy=my-cy,L=Math.hypot(dx,dy)||1,ox=mx+dx/L*90,oy=my+dy/L*90,last=m===cyc;
+     arcG.append(el('path',{d:`M${A.x} ${A.y} Q ${ox} ${oy} ${B.x} ${B.y}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1,'stroke-dashoffset':last?Math.max(0,1-u/.9).toFixed(3):0}))}
+    return}
    if(opt.complete){ // #1 draws its last drops of ink, runs dry, and the end screen spreads round the circle from #1, phone by phone
     const T=8.5,u=t%T,dry=3.4;
     vbs.forEach((o,k)=>{const at=dry+.35+k*.3,v=Math.min(1,Math.max(0,(u-at)/.35));cell(o.a,Math.floor(u*FPS)%o.n);cell(o.b,o.nb-1);o.b.setAttribute('opacity',v.toFixed(3));o.b.style.display=v>0?'':'none';
