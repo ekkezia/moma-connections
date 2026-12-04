@@ -497,14 +497,14 @@ function toRow(){if(rowSent)return;rowSent=true;$('join').classList.add('hide');
 addEventListener('message',e=>{const d=e.data||{};
  if(d.brushPanels){clearTimeout(panelWait);toSim({sim:'finish',panels:d.brushPanels})}
  if(d.brushState){const done=!!(d.brushState.done||d.brushState.finished);if(done&&!wasDone)toRow();if(!done&&wasDone){rowSent=false;toSim({sim:'reset'})}wasDone=done}});
-$('cRow').onclick=()=>{rowSent=false;toRow()};$('cRing').onclick=()=>{rowSent=false;$('join').classList.remove('hide');toSim({sim:'reset'})};
+$('cRow').onclick=()=>{rowSent=false;toRow()};$('cRing').onclick=()=>{rowSent=false;toSim({sim:'reset'})};
 $('cView').onclick=()=>{const on=$('stage').classList.toggle('live');$('cView').textContent=on?'Simulation':'Live painting'};
 $('cSide').onclick=()=>cam.classList.toggle('left');$('cOff').onclick=()=>cam.classList.toggle('off');$('cSwap').onclick=()=>$('stage').classList.toggle('swap');
-$('cJoin').onclick=()=>$('join').classList.toggle('hide');$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
+$('cJoin').onclick=()=>{window.__joinOn=!window.__joinOn;$('join').classList.toggle('hide',!window.__joinOn)};$('cNew').onclick=()=>tell({brush:'new'});$('cPlay').onclick=()=>tell({brush:'replay',speed:+$('cSpd').value});$('cSave').onclick=()=>tell({brush:'save'});$('cEnd').onclick=()=>{endT=0;$('endcard').classList.toggle('on')};
 // ---------- slides ----------
 const visible=()=>slides.map((s,i)=>i).filter(i=>showSkipped||!slides[i].hasAttribute('data-skip'));
 function go(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].classList.remove('on');cur=i;const s=slides[cur];s.classList.add('on');s.querySelectorAll('.frag').forEach(f=>f.classList.remove('in'));
- const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending');cam.style.visibility=st==='ending'?'hidden':'';
+ const st=s.dataset.stage;$('stage').classList.toggle('on',!!st);$('stage').classList.toggle('demo',st==='demo');$('endcard').classList.remove('on');endT=st==='ending'?performance.now():0;if($('wake'))$('wake').style.display=st==='ending'?'none':'';$('join').classList.toggle('hide',st==='ending'||!window.__joinOn); /* the join card is off unless J (or Join code) turns it on */cam.style.visibility=st==='ending'?'hidden':'';
  if(st==='ending'){if(!lastState.hasRec&&backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value});else tell({brush:'replay',speed:+$('cSpd').value})}
  $('bar').style.width=(100*(visible().indexOf(cur)+1)/visible().length)+'%';$('skipTag').style.display=s.hasAttribute('data-skip')?'block':'none';
  $('notes').textContent=s.dataset.notes||'';history.replaceState(null,'','#'+(cur+1));simActive(s.hasAttribute('data-sim'))}
@@ -516,7 +516,7 @@ function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.tes
  else if(e.key==='o'||e.key==='O'||e.key==='Escape'){toggleOver(e.key!=='Escape'||$('over').classList.contains('on')?undefined:false)}
  else if(e.key==='b'||e.key==='B'){if(backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value})}else if(e.key==='t'||e.key==='T')timer()
  else if(e.key==='l'||e.key==='L'){li++;applyLay()}else if(e.key==='c'||e.key==='C'){shi++;applyLay()}
- else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J')$('join').classList.toggle('hide');
+ else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J'){window.__joinOn=!window.__joinOn;$('join').classList.toggle('hide',!window.__joinOn)}
  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1)}
 addEventListener('keydown',key);
