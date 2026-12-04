@@ -1179,6 +1179,6 @@ body.photo.clean #saveRow{display:none!important}</style>
  b.addEventListener('click',e=>{e.stopPropagation();set(!B.contains('photo'))});
  document.addEventListener('pointerdown',e=>{if(B.contains('photo')&&!b.contains(e.target))set(false)},true); // Sofi: in photo mode, a tap anywhere brings the buttons back
  // only at the end, when the end buttons are there; a new game brings everything back
- setInterval(()=>{const end=!!row&&getComputedStyle(row).display!=='none'||B.contains('photo');b.classList.toggle('on',end&&!B.contains('playing'));if(B.contains('playing')&&B.contains('photo'))set(false)},400)})();</script>
+ setInterval(()=>{const end=!!row&&getComputedStyle(row).display!=='none'||B.contains('photo')||B.contains('finout')||B.contains('afterEnd'); /* Sofi: from the moment the replay starts */b.classList.toggle('on',end&&!B.contains('playing'));if(B.contains('playing')&&B.contains('photo'))set(false)},400)})();</script>
 </body>
 </html>
