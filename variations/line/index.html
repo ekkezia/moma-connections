@@ -926,9 +926,8 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 // FINISH: after the phones line up, each phone replays its part fast, then the line is retraced in colour and wiggles, and the shapes throw out little pieces
 let FIN=null;const FGRAD=['#e8463a','#f39a2b','#f3c21f','#4fb36b','#3a7fd0','#8a5cc8'];
-function startFinish(){if(!ENDED||!GAME()||FIN||REPLAY||isScreen)return;const mine=myN-1,segs={},order=[],stamps=[];recEv.forEach(([t,o])=>{if(o.t!==mine)return;if(o.k==='pts'){if(!segs[o.sid]){segs[o.sid]=[];order.push(o.sid)}segs[o.sid].push(...o.pts)}else if(o.k==='stamp')stamps.push(o)});
- const S=order.map(k=>segs[k]).filter(a=>a.length>1);let L=0;S.forEach(a=>{for(let i=1;i<a.length;i++)L+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1])});
- FIN={t:0,S,L,stamps};replayGame(null,4200).then(()=>{if(!ENDED)return;FIN.t=performance.now();stamps.forEach((o,i)=>setTimeout(()=>{if(ENDED&&FIN){FIN.pop=o;FIN.popT=performance.now();burstAt(o.x,o.y,o.shape,o.color)}},2600+i*320))})}
+function startFinish(){if(!ENDED||!GAME()||FIN||REPLAY||isScreen||!recEv.length)return;FIN={t:0}; /* the whole game again, plainly, at twice the speed: no colour, no bursts */
+ const T=Math.max(1,recEv[recEv.length-1][0]-recEv[0][0]);bursts=[];replayGame(null,T/2)}
 function drawFinish(g,f){if(!FIN||!FIN.t||!f)return;const now=performance.now(),e=(now-FIN.t)/2600,want=FIN.L*Math.min(1,e),a=myN-1,T=now/1000;let done=0;g.save();g.lineCap=g.lineJoin='round';
  for(const P of FIN.S){if(done>=want)break;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(done>=want)break;done+=l;const u=(done/Math.max(1,FIN.L))*(FGRAD.length-1),c0=FGRAD[Math.floor(u)%FGRAD.length],c1=FGRAD[Math.min(FGRAD.length-1,Math.floor(u)+1)];
    const w=(q,k)=>[f.ox+(q[0]-a*TW)*f.s+Math.sin(T*2.2+k*.09)*1.6,f.oy+q[1]*f.s+Math.cos(T*1.9+k*.11)*1.6]; /* a small wiggle: the line is alive */
