@@ -86,6 +86,7 @@ function go(n){if(done)return;n=Math.max(0,n);try{window.SND&&window.SND.step&&w
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
+ if(n>=3&&n<=5){ok[n]=false;if(n===4&&from>4)clearPaper()} /* coming back to a lesson: do it again (the outline is back, and you can stamp) */
  if(n===7)clearPaper();if(n===6)ok[6]=true;if(n===7)ok[7]=true;if(n===1||n===2)ok[n]=true;
  nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
@@ -147,7 +148,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt('and stamp it',cx,ty+20*s,25*s)}
  else if(step===6){passPic(cx,py,s,t);txt('Pass the line off the edge',cx,ty+10*s,26*s);txt('There will be other players next to you.',cx,ty+46*s,16*s,{weight:600,alpha:.8});txt('The line goes to the one on that side.',cx,ty+68*s,16*s,{weight:600,alpha:.8})}
  else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
-  txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('Passing the line refills it a little.',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+440*s,20*s)}
+  txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
  if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
   g.save();g.translate(x+sx,y);g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,kind,RAD);g.stroke();g.restore()}}
