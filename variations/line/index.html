@@ -1103,6 +1103,22 @@ $('saveVid').onclick=()=>recordVideo();
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
 if(qs.has('debug'))window.__dbg={fin:()=>!!(FIN&&FIN.live),rep:()=>REPLAY,ask:()=>ask,ink:()=>ink,more:n=>{goal.total=40;for(let i=0;i<n;i++)addOutline(0);return goal.list},rec:()=>recEv.map(e=>e[1].k).join(''),carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+
+// ---- the live mirror (/live): while a laptop shows it (it says 'watch' every 2 s), each phone sends a small picture of its screen and its state, 3 a second.
+// The picture is the game's own canvas, so the mirror shows exactly what the phone shows: the waiting circle, the line, the shape it carries, low ink, gifts. 4 Dec, Sofi.
+if(!isScreen&&!qs.has('embed'))(()=>{let lc=null,watchT=0,err='';const cn=document.createElement('canvas');window.__lm=()=>({lc:!!lc,watchT,err});
+ let tries=0;const open=()=>{if(!window.supabase){if(tries++<60)setTimeout(open,500);return}try{const cl=window.supabase.createClient(SB_URL,SB_KEY);const c=cl.channel('live-mirror-'+BASE,{config:{broadcast:{self:false},presence:{key:me.id+'-m'}}});c.on('broadcast',{event:'watch'},()=>{watchT=Date.now()});c.subscribe(()=>{});lc=c}catch(e){err=String(e)}};setTimeout(open,1200);
+ setInterval(()=>{if(!lc||Date.now()-watchT>6000||document.hidden)return;try{const B=document.body.classList,ob=document.getElementById('ob'),obOn=ob&&getComputedStyle(ob).display!=='none'&&(B.contains('cover')||B.contains('tut'));
+  let src=$('tela');if(obOn){let best=null;ob.querySelectorAll('canvas').forEach(c=>{if(c.offsetWidth&&(!best||c.width*c.height>best.width*best.height))best=c});if(best)src=best}
+  const w=180,h=Math.round(w*(innerHeight/innerWidth));cn.width=w;cn.height=h;const g=cn.getContext('2d');g.fillStyle='#f1eee6';g.fillRect(0,0,w,h);
+  if(src&&src.width){const r=src.getBoundingClientRect(),k=w/innerWidth;g.drawImage(src,r.left*k,r.top*k,r.width*k,r.height*k)}
+  // the buttons and sliders on screen, so the mirror can draw them where they are: [x,y,w,h,label,kind,value]
+  const ic=[];document.querySelectorAll('button,[role=button],input[type=range]').forEach(e=>{if(ic.length>=16)return;const r=e.getBoundingClientRect();if(r.width<8||r.height<8||r.right<0||r.bottom<0||r.left>innerWidth||r.top>innerHeight||r.width>innerWidth*.9)return;
+   const cs=getComputedStyle(e);if(cs.visibility==='hidden'||+cs.opacity<.15)return;const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!top||!(e===top||e.contains(top)||top.contains(e)))return;
+   const rg=e.type==='range';ic.push([+(r.left/innerWidth).toFixed(3),+(r.top/innerHeight).toFixed(3),+(r.width/innerWidth).toFixed(3),+(r.height/innerHeight).toFixed(3),(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,24),rg?'r':'b',rg?+((e.value-e.min)/((e.max-e.min)||1)).toFixed(2):0])});
+  const tx=obOn?((ob.querySelector('h1,h2,b,.t')||{}).textContent||'').trim().slice(0,60):'';
+  const ph=B.contains('ended')?'ended':B.contains('playing')?'playing':B.contains('cover')?'cover':B.contains('tut')?'tut':'wait';
+  lc.send({type:'broadcast',event:'f',payload:{id:me.id,name:me.name||'',n:myN||0,lead:(()=>{try{return isLead()}catch(_){return false}})(),ph,tx,ic,ink:+(+ink||0).toFixed(3),hold:!!holding,spd:MYSPD(),pause:!!PAUSED,img:cn.toDataURL('image/jpeg',.6)}})}catch(e){err=String(e)}},330)})();
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],ask:TURNS?ask:undefined,shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{players:locked,holder:me.id,goal,ask:TURNS?ask:undefined,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
