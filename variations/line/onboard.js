@@ -104,7 +104,7 @@ const want=()=>step===4?'circle':step===5?'triangle':null,near=()=>{const[x,y]=S
 if(/[?&]debug/.test(location.search))window.__obPut=(x,y)=>{brush.x=x;brush.y=y;brush.vx=brush.vy=0},window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:want()?{x:SPOT()[0],y:SPOT()[1],kind:want()}:null,kind:cur().kind,done,near:near()});
 function shook(){if(step<3||done)return;const q=cur();
  if(step===4||step===5){if(ok[step])return;if(near()&&q.kind===want()){const[x,y]=SPOT();pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,x,y,RAD,(Math.random()-.5)*.5);pg.restore();
-   fx={k:'right',t:performance.now(),x,y,kind:q.kind};ok[step]=true;hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
+   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};ok[step]=true;hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
   fx={k:'wrong',t:performance.now()};hap(160);snd('wrong');return}
  if(step===3||step===6||step===7){const r=14+Math.random()*10;pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,brush.x,brush.y,r,(Math.random()-.5)*.9);pg.restore();hap(40);snd('shape',r*2,q.kind,q.col)}}
 // ---------- sensors (and keys, for a laptop: arrows tilt, space shakes) ----------
@@ -152,8 +152,8 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
  if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
   g.save();g.translate(x+sx,y);if(wr||rd){g.strokeStyle=col;g.globalAlpha=.25;g.lineWidth=14;outline(g,kind,RAD);g.stroke();g.globalAlpha=1}g.strokeStyle='rgba(247,241,228,.7)';g.lineWidth=8;outline(g,kind,RAD);g.stroke();g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,kind,RAD);g.stroke();g.restore()}}
  // rewards
- if(fx&&fx.k==='right'){const e=(now-fx.t)/900;if(e<1.6){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,PIECES=[['circle','red'],['triangle','blue'],['eye','yellow'],['circle','yellow'],['triangle','red']];
-   for(let i=0;i<22;i++){const a=i/22*Math.PI*2+r()*.3,d=(38+r()*90)*ease(Math.min(1,e*1.4)),pk=PIECES[i%5],px=fx.x+Math.cos(a)*d,py2=fx.y+Math.sin(a)*d;g.save();g.globalAlpha=Math.max(0,Math.min(1,(1.6-e)*1.5));g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=1.5;g.beginPath();g.moveTo(fx.x+Math.cos(a)*d*.45,fx.y+Math.sin(a)*d*.45);g.lineTo(px-Math.cos(a)*9,py2-Math.sin(a)*9);g.stroke();gshape(g,pk[0],pk[1],px,py2,5+r()*5,r()*3);g.restore()}}
+ if(fx&&fx.k==='right'){const e=(now-fx.t)/1500;if(e<1){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,far=Math.hypot(W,H),go=1-Math.pow(1-e,2.2);
+   for(let i=0;i<34;i++){const a=i/34*Math.PI*2+r()*.25,d=far*(.75+r()*.6)*go;gshape(g,fx.kind,fx.col||'red',fx.x+Math.cos(a)*d,fx.y+Math.sin(a)*d,5+r()*6,r()*6+e*(r()-.5)*6)}}
   word('nice',cx,SPOT()[1]+RAD+70*s,110*s,(now-fx.t)/700)}
  if(fx&&fx.k==='well')word('welldone',cx,H*.72,190*s,(now-fx.t)/1000);
  // the line's tip, wearing its shape (shaking when it is ready to stamp)
