@@ -521,7 +521,7 @@ const LIVE=(()=>{const cv=$('liveRing'),g=cv.getContext('2d');let mode='',rowK=0
   const ring=L.ring.length?L.ring:[],n=Math.max(1,ring.length),now=Date.now();
   // the reveal: every phone wipes, then they line up in a row and the big screen replays the game (its panels feed this mirror)
   if(L.revealed&&!revT){revT=now;replayAsked=false}if(!L.ended){revT=0;replayAsked=false}
-  const STEP=450,allT=(n-1)*STEP+800;if(revT&&!replayAsked&&now-revT>allT){replayAsked=true;tell({brush:'replay',speed:4})}
+  const STEP=450,allT=(n-1)*STEP+800;if(revT&&!replayAsked&&now-revT>allT){replayAsked=true;try{if(!L.mirrorFinish||!L.mirrorFinish())tell({brush:'replay',speed:4})}catch(_){tell({brush:'replay',speed:4})}} // the phones' own finish: fast replay on one clock, then the drawing comes alive
   const rk=revT?Math.min(1,Math.max(0,(now-revT-allT+700)/900)):0,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,k=ease(rk);
   const S=Math.min(W,H)/1000,cx=W/2,cy=H/2,R=300*S,ph=n>6?110:n>=5?125:150,pw=ph*S,phh=pw*(L.TH/L.TW);
   // the row: the panels side by side across the width
@@ -532,7 +532,14 @@ const LIVE=(()=>{const cv=$('liveRing'),g=cv.getContext('2d');let mode='',rowK=0
    const hold=L.holder===o.id&&!L.ended;g.shadowColor='rgba(40,30,20,.18)';g.shadowBlur=14*S;rr(-w/2,-h/2,w,h,22*S*(1-k)+2);g.fillStyle='#f1eee6';g.fill();g.shadowBlur=0;
    g.save();rr(-w/2,-h/2,w,h,22*S*(1-k)+2);g.clip();
    const wiped=revT&&now-revT>i*STEP&&!replayAsked; // wiped clean, like the phone, until the replay starts
-   if(!wiped){try{g.drawImage(L.ground,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h);g.drawImage(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h)}catch(_){}}
+   if(!wiped){try{g.drawImage(L.ground,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h);
+     if(L.fin&&L.ended){ // alive, as on the phones (drawFinish): a flash, the line gently waving in slices, the stamps spinning in and popping
+      const F=L.fin,e=(performance.now()-F.t)/1000,sc=w/L.TW,px=w/390,amp=(1.6*Math.min(1,e*2)+7*Math.exp(-e/3)*Math.min(1,e*3))*px,N=48,sh=L.TH/N;
+      for(let j=0;j<N;j++){const dx=Math.sin(e*2.2+j*.35)*amp,dy=Math.cos(e*1.7+j*.5)*amp*.4;g.drawImage(F.lines,i*L.TW,j*sh,L.TW,sh+.6,-w/2+dx,-h/2+j*sh*sc+dy,w,(sh+.6)*sc)}
+      F.stamps.filter(o=>(o.t!=null?o.t:Math.floor(o.x/L.TW))===i).forEach((o,q)=>{const d=Math.max(0,e-.25-q*.14),spin=(1-Math.pow(1-Math.min(1,d/1.1),3))*Math.PI*2,pop=d>0&&d<.5?1+.25*Math.sin(d/.5*Math.PI):1;
+       g.save();g.translate(-w/2+(o.x-i*L.TW)*sc,-h/2+o.y*sc);g.rotate((o.rot||0)+spin);try{L.stamp(g,{...o,x:0,y:0,rot:0,r:o.r*sc*pop*(1+.08*Math.sin(e*3+q)),lw:L.LW*sc})}catch(_){}g.restore()});
+      if(e<.7){g.save();g.globalAlpha=.55*(1-e/.7);g.fillStyle='#fff';g.fillRect(-w/2,-h/2,w,h);g.restore()}}
+     else g.drawImage(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h)}catch(_){}}
    // out of ink, before the reveal: what the phone says
    if(L.ended&&!revT){const tapped=L.taps.includes(o.id);g.fillStyle='rgba(241,238,230,.86)';g.fillRect(-w/2,-h/2,w,h);g.fillStyle='#141210';g.textAlign='center';g.textBaseline='middle';
     g.font=`700 ${Math.round(w*.15)}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillText('Out of ink!',0,-h*.12);

@@ -480,8 +480,19 @@ if(isScreen){document.body.classList.add('screen');
  const cv=$('big'),x=cv.getContext('2d');let ring=[],holder=null,state='',busy=false,turns=0,shown=true;
  // for the presentation's demo slide (same site): what every phone shows right now, so the slide can mirror the game live: each phone's panel, who holds the line, out of ink, who has tapped to reveal, and the reveal itself
  const revS=new Set();let revealed=false,revealAt=0;const revChk=()=>{if(!ENDED||revealed)return;const need=ring.filter(o=>!o.away);if(need.length&&need.every(o=>revS.has(o.id))){revealed=true;revealAt=Date.now()}};
- window.__live=()=>{if(!ENDED){revS.clear();revealed=false;revealAt=0}let nm=()=>'';try{nm=id=>nameOf(id)||''}catch(_){}
-  return{paint,ground,TW,TH,holder,ended:!!ENDED,revealed,revealAt,taps:[...revS],ring:ring.map(o=>{let name='';try{name=nm(o.id)}catch(_){}return{n:o.n,id:o.id,away:!!o.away,name}})}};
+ // the phones' finish, for the mirror: every phone replays its part fast on one shared clock (gaps over 0.4 s shortened, then 4x), then the drawing comes alive
+ // (the lines wave, the stamps spin and pop). Same rules as startFinish() and celebrateEnd() on the phones, for all panels at once.
+ let mfin=null,mrun=0;function mirrorFinish(){if(!rec||!rec.ev.length||mrun)return false;const run=++mrun;mfin=null;
+  const ev=rec.ev.filter(e=>e.ev==='pts'||e.ev==='stamp'),out=[];let clock=0,prev=ev.length?ev[0].t:0;
+  ev.forEach(e=>{const gap=Math.min(Math.max(0,e.t-prev),400);prev=e.t;const o=e.p;if(e.ev==='pts'&&o.pts&&o.pts.length>1){const n=o.pts.length;o.pts.forEach((q,i)=>out.push([clock+gap*(i+1)/n,{...o,pts:[q]}]))}else out.push([clock+gap,o]);clock+=gap});
+  clearPaint();for(const k in lastPt)delete lastPt[k];for(const k in prevPt)delete prevPt[k];for(const k in inkW)delete inkW[k];let i=0;const st=performance.now(),SP=4;
+  const tick=()=>{if(run!==mrun||!ENDED){mrun=0;return}const el=(performance.now()-st)*SP;while(i<out.length&&out[i][0]<=el){try{onOp(out[i][1])}catch(_){}i++}if(i<out.length){requestAnimationFrame(tick);return}
+   setTimeout(()=>{if(run!==mrun||!ENDED){mrun=0;return}const full=document.createElement('canvas');full.width=paint.width;full.height=paint.height;full.getContext('2d').drawImage(paint,0,0);
+    clearPaint();for(const k in lastPt)delete lastPt[k];for(const k in prevPt)delete prevPt[k];for(const k in inkW)delete inkW[k];try{ev.forEach(e=>{if(e.ev==='pts')onOp(e.p)})}catch(_){}
+    const lines=document.createElement('canvas');lines.width=paint.width;lines.height=paint.height;lines.getContext('2d').drawImage(paint,0,0);pg.clearRect(0,0,paint.width,paint.height);pg.drawImage(full,0,0);
+    mfin={t:performance.now(),lines,stamps:ev.filter(e=>e.ev==='stamp').map(e=>e.p)};mrun=0},300)};tick();return true}
+ window.__live=()=>{if(!ENDED){mfin=null;if(mrun)mrun=0;revS.clear();revealed=false;revealAt=0}let nm=()=>'';try{nm=id=>nameOf(id)||''}catch(_){}
+  return{paint,ground,TW,TH,holder,ended:!!ENDED,revealed,revealAt,taps:[...revS],fin:mfin,mirrorFinish,stamp,LW,ring:ring.map(o=>{let name='';try{name=nm(o.id)}catch(_){}return{n:o.n,id:o.id,away:!!o.away,name}})}};
  // during the round the big screen shows only empty panels and who holds the brush: nobody sees the painting until the phones come together
  function hidden(x,cw,chh){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const n=Math.max(1,ring.length),g=12,s=Math.min((cw-12-g*(n-1))/(TW*n),(chh-12)/TH),ox=(cw-(TW*n*s+g*(n-1)))/2,oy=(chh-TH*s)/2;
   ring.forEach((o,i)=>{const px=ox+i*(TW*s+g),on=o.id===holder;x.fillStyle=on?'#efe6d2':'#ddd1b8';x.fillRect(px,oy,TW*s,TH*s);
