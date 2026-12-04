@@ -138,6 +138,12 @@ body.embed #fsX{display:none!important}
 @media (prefers-reduced-motion:reduce){#edgeFx.in,#edgeFx.outR,#edgeFx.outL{animation-duration:.01s}}
 body.screen #edgeFx{display:none}
 body.finshow #plus,body.afterEnd #plus,body.finshow #plusMenu,body.afterEnd #plusMenu{display:none!important} /* no settings on the end screens */
+#pauseB{position:fixed;right:calc(env(safe-area-inset-right) + 94px);top:calc(env(safe-area-inset-top) + 6px);z-index:70;width:44px;height:44px;border:0;background:transparent;color:#141210;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;opacity:.6}body.playing:not(.ended):not(.finshow):not(.paused) #pauseB{display:flex}
+#pauseO{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(241,238,230,.94);font-family:"Fira Sans Condensed",system-ui,sans-serif;color:#141210;text-align:center;padding:24px}#pauseO.on{display:flex}
+#pauseO .pBody{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:300px}#pauseO .pTitle{font-size:34px;font-weight:800}#pauseO .pBy{font-size:18px;font-weight:600;opacity:.7}
+#pauseO .pSpd{display:flex;flex-direction:column;gap:6px;width:260px;font-size:17px;font-weight:700;margin-top:10px}#pauseO .pSpd em{font-style:normal;font-weight:500;opacity:.7}#pauseO input{width:100%}#pauseO small{font-size:14px;opacity:.6;font-weight:500}
+#pauseO .pPlay{margin-top:10px;min-height:52px;padding:0 30px;border-radius:999px;border:0;background:#141210;color:#f7f1e4;font:800 19px "Fira Sans Condensed",system-ui,sans-serif;cursor:pointer}#pauseO .pWait{font-size:16px;font-weight:700;color:#2a9d5c;margin-top:8px}
+#pauseO .pCount{font-size:120px;font-weight:800;line-height:1}
 #dlWrap{position:relative;display:inline-flex}#dlMenu{display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#f7f1e4;border:1.5px solid #141210;border-radius:16px;padding:8px;gap:6px;flex-direction:column;box-shadow:0 8px 24px rgba(20,18,16,.18);z-index:60;min-width:190px}#dlMenu.on{display:flex}
 #dlMenu .btn{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;font-weight:700;font-size:16px;padding:6px 12px;min-height:46px}#dlMenu .btn svg{flex:none}
 </style>
@@ -694,7 +700,7 @@ setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink}
 const GIFT=.1;let giftT=0;
 // own ink: a phone without the line says who has it, and that a shake gives them ink
 let lineAt=null,lineInk=1,lowBuzz=0;const LOWW=.3;
-addEventListener('pointerdown',e=>{if(!(OWN&&GAME()&&roundOn&&!finished&&!holding&&!ENDED))return;const t=e.target;if(t&&t.closest&&t.closest('button,input,label,a,#plusMenu,#help'))return;giveInk()},true); // own ink: tap while waiting to give some of your ink to whoever is drawing
+addEventListener('pointerdown',e=>{if(PAUSED||!(OWN&&GAME()&&roundOn&&!finished&&!holding&&!ENDED))return;const t=e.target;if(t&&t.closest&&t.closest('button,input,label,a,#plusMenu,#help'))return;giveInk()},true); // own ink: tap while waiting to give some of your ink to whoever is drawing
 function drawWaiting(g,W,H){const now=performance.now(),who=(lineAt&&lineAt!==me.id&&nameOf(lineAt))||'',y=H-Math.max(78,(parseFloat(getComputedStyle(document.body).paddingBottom)||0)+70),F='"Fira Sans Condensed",system-ui,sans-serif';
  g.save();g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(241,238,230,.85)';g.beginPath();g.roundRect?g.roundRect(W/2-150,y-34,300,70,22):g.rect(W/2-150,y-34,300,70);g.fill();
  const lowO=lineInk<LOWW,pu=.5+.5*Math.sin(now/150);if(lowO){g.strokeStyle='#d0281c';g.lineWidth=2.5;g.globalAlpha=.5+.5*pu;g.beginPath();g.roundRect?g.roundRect(W/2-150,y-34,300,70,22):g.rect(W/2-150,y-34,300,70);g.stroke();g.globalAlpha=.10+.12*pu;g.fillStyle='#d0281c';g.fillRect(0,0,W,H)}
@@ -705,6 +711,21 @@ function drawLow(g,W,H){const now=performance.now(),k=1-ink/LOWW,pu=.5+.5*Math.s
  g.save();g.strokeStyle='#d0281c';g.globalAlpha=.25+.55*pu*(.4+.6*k);g.lineWidth=10+14*k;g.strokeRect(0,0,W,H);g.globalAlpha=1;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(241,238,230,.88)';g.beginPath();g.roundRect?g.roundRect(W/2-150,y-30,300,60,20):g.rect(W/2-150,y-30,300,60);g.fill();
  g.fillStyle='#d0281c';g.font='800 21px '+F;g.globalAlpha=.7+.3*pu;g.fillText(ink<.12?'Almost empty: pass it now!':'Running out of ink: pass the line!',W/2,y);g.restore();
  if(now-lowBuzz>(ink<.12?700:1400)){lowBuzz=now;haptic(ink<.12?[60,40,60]:[40])}}
+// ---------- pause (everyone) and my own speed ----------
+// anyone can pause the game for everyone; only the one who paused can play again, after a 3-2-1. While paused, each phone can set its own speed (only how fast the line moves when that phone holds it)
+let PAUSED=false,pauseBy=null,pauseT=0,resumeT=0;
+const MYSPD=()=>{try{return +localStorage.getItem('myspd')||1}catch(_){return 1}};
+function pauseNow(by){if(PAUSED||!roundOn||finished||ENDED)return;PAUSED=true;pauseBy=by;pauseT=performance.now();document.body.classList.add('paused');showPause()}
+function resumeNow(){if(!PAUSED)return;const d=performance.now()-pauseT;PAUSED=false;pauseBy=null;document.body.classList.remove('paused');
+ if(window.__g0)window.__g0+=d;lineT+=d;try{if(carry)carry.until+=d}catch(_){}inkLast=performance.now();$('pauseO').classList.remove('on')}
+function showPause(){const o=$('pauseO'),mine=pauseBy===me.id,who=nameOf(pauseBy)||'someone';o.classList.add('on');o.querySelector('.pBy').textContent=mine?'You paused the game':'Paused by '+who;
+ const pb=o.querySelector('.pPlay');pb.style.display=mine?'':'none';o.querySelector('.pWait').style.display=mine?'none':'';o.querySelector('.pWait').textContent='waiting for '+who+' to play again';o.querySelector('.pCount').textContent='';o.querySelector('.pBody').style.display=''}
+function countdownThen(){const o=$('pauseO'),c=o.querySelector('.pCount');o.querySelector('.pBody').style.display='none';let n=3;const tick=()=>{if(n>0){c.textContent=n;try{SND.count&&SND.count(n)}catch(_){}haptic(30);n--;setTimeout(tick,800)}else{c.textContent='';resumeNow()}};tick()}
+{const o=document.createElement('div');o.id='pauseO';o.innerHTML='<div class="pBody"><b class="pTitle">Paused</b><span class="pBy"></span><label class="pSpd">Your speed <em></em><input type="range" min="0.5" max="1.6" step="0.05"></label><small>Only changes your phone: how fast the line moves when you have it.</small><button type="button" class="pPlay">▶ Play</button><span class="pWait"></span></div><b class="pCount"></b>';document.body.appendChild(o);
+ const sl=o.querySelector('input'),em=o.querySelector('.pSpd em'),show=()=>{em.textContent=Math.round(MYSPD()*100)+'%'};sl.value=MYSPD();show();sl.addEventListener('input',()=>{try{localStorage.setItem('myspd',sl.value)}catch(_){}show()});
+ o.querySelector('.pPlay').addEventListener('click',()=>{if(pauseBy!==me.id)return;send('resume',{by:me.id});countdownThen()});
+ const b=document.createElement('button');b.id='pauseB';b.type='button';b.setAttribute('aria-label','Pause the game for everyone');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';document.body.appendChild(b);
+ b.addEventListener('click',e=>{e.stopPropagation();if(!GAME()||!roundOn||finished||ENDED||PAUSED)return;send('pause',{by:me.id});pauseNow(me.id)})}
 function giveInk(){const now=performance.now();if(now-giftT<700)return;const c=Math.min(GIFT/2,ink-.05);if(c<=.005){haptic(25);inkDropA=0;inkDropT=now;return}const a=c*2;giftT=now; /* giving is generous: you lose half of what they get */
  ink-=c;inkDropA=c;inkDropT=now;send('gift',{a,from:me.id});haptic([20,30,20]);try{SND.inkDrop?SND.inkDrop():FX.right&&FX.right()}catch(_){}}
 function takeGift(p){if(!OWN||!holding||!roundOn||finished||!p||!(p.a>0))return;const nv=Math.min(1,ink+p.a);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;haptic([15,25,15]);try{SND.refill&&SND.refill()}catch(_){}}
@@ -749,7 +770,7 @@ setInterval(refreshNeed,1000);
 function sendCarry(){if(TURNS)return;if(!GAME()||!holding||!lineShape)return;if(!lineNext||lineNext===lineShape)lineNext=pickNext(lineShape);if(!lineCol)lineCol=nextCol();const left=Math.max(0,LIFE-(performance.now()-lineT));carry={shape:lineShape,next:lineNext,col:lineCol,until:performance.now()+left,life:LIFE};send('carry',{shape:lineShape,next:lineNext,col:lineCol,left,life:LIFE})}
 setInterval(()=>{if(holding&&roundOn&&!finished)sendCarry()},1500);
 function lineTick(){if(!GAME()||!holding)return;if(TURNS){lineShape=ask&&ask.got?ask.got.shape:null;lineCol=ask&&ask.got?ask.got.col:null;lineT=performance.now();return}const now=performance.now();if(!lineShape||now-lineT>LIFE){const was=lineShape;let nx=lineNext&&SHAPES.includes(lineNext)?lineNext:pickNext(was);lineShape=nx;lineNext=pickNext(nx);lineT=now;sendCarry();if(was&&was!==lineShape){haptic([15,30,15])}showRule()}}
-function shake(pos){if(ENDED&&FIN&&FIN.live&&!REPLAY){fireworks();return}if(OWN&&GAME()&&roundOn&&!finished&&!holding)return; /* own ink: a shake only stamps, and only with the line; giving ink is a tap */const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
+function shake(pos){if(PAUSED)return;if(ENDED&&FIN&&FIN.live&&!REPLAY){fireworks();return}if(OWN&&GAME()&&roundOn&&!finished&&!holding)return; /* own ink: a shake only stamps, and only with the line; giving ink is a tap */const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
  if(GAME()&&!roundOn){try{SND.lobbyShake&&SND.lobbyShake(!finished&&!outside&&isLead()&&(ring.length>=2||qs.has('alone')))}catch(_){} /* a shake in the circle: sound.js */if(!finished&&!outside&&isLead()){if(ring.length>=2||qs.has('alone')){window.__startNow()}else{haptic(30)}}return} // before the game: only the leader's shake does something (it closes the circle and starts)
  if(GAME()&&TURNS){turnShake(SX,SY);return}
  if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
@@ -800,13 +821,13 @@ function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=tru
 function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();haptic([20,30,20])}
 function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y,ink:INKMODE()?Math.round(ink*1000)/1000:undefined};if(!REPLAY)recEv.push([now,o]);send('pts',o)} // my own line goes into the recording too
 function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;{const o={k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4};if(!REPLAY)recEv.push([performance.now(),o]);send('pts',o)}}
-function move(){lineTick();inkTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
+function move(){if(PAUSED){inkLast=performance.now();vel.x=vel.y=0;return}lineTick();inkTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
  if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
   if(lean>.25){send('catch',{to:incoming.from});incoming=null}else if(performance.now()-incoming.t>6000)incoming=null}
  if(!waiting()&&wsid){wflush(true);wsid=null;wv.x=wv.y=0}
  if(waiting()){let ax=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ay=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(ax)<.08)ax=0;if(Math.abs(ay)<.08)ay=0;if(performance.now()<muteTilt){ax=0;ay=0}
   // while the brush is elsewhere you still own a line: it lives in your own panel, and your shape marks where it is
-  const WS=lineSpeed()*ramp()*DIFS();wv.x=(wv.x+ax*.55*WS)*.9;wv.y=(wv.y+ay*.55*WS)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5*WS){wv.x*=5*WS/wsp;wv.y*=5*WS/wsp;wsp=5*WS}
+  const WS=lineSpeed()*ramp()*DIFS()*MYSPD();wv.x=(wv.x+ax*.55*WS)*.9;wv.y=(wv.y+ay*.55*WS)*.9;let wsp=Math.hypot(wv.x,wv.y);if(wsp>5*WS){wv.x*=5*WS/wsp;wv.y*=5*WS/wsp;wsp=5*WS}
   aim.x=Math.max(12,Math.min(TW-12,aim.x+wv.x));aim.y=Math.max(12,Math.min(TH-12,aim.y+wv.y));
   const gx=Math.round((myN-1)*TW+aim.x),gy=Math.round(aim.y);
   if(wsp>.35&&inkNow()){if(!wsid){wsid=me.id+'~'+(sidN++);lastPt[wsid]=[gx,gy];wbuf.push([gx,gy])}drawPts(wsid,[[gx,gy]],4);wbuf.push([gx,gy]);wstill=0}
@@ -817,7 +838,7 @@ function move(){lineTick();inkTick();{const t=performance.now();hist.push([t,cur
  let tx=tilt.x,ty=tilt.y;if(keys.ArrowLeft)tx=-.6;if(keys.ArrowRight)tx=.6;if(keys.ArrowUp)ty=-.6;if(keys.ArrowDown)ty=.6;
  if(now<muteTilt){tx=0;ty=0}
  const dz=v=>Math.abs(v)<.08?0:v;tx=dz(tx);ty=dz(ty);
- const SPD=lineSpeed()*ramp()*DIFS();vel.x=(vel.x+tx*.55*SPD)*.9;vel.y=(vel.y+ty*.55*SPD)*.9;const sp=Math.hypot(vel.x,vel.y),max=5*SPD;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
+ const SPD=lineSpeed()*ramp()*DIFS()*MYSPD();vel.x=(vel.x+tx*.55*SPD)*.9;vel.y=(vel.y+ty*.55*SPD)*.9;const sp=Math.hypot(vel.x,vel.y),max=5*SPD;if(sp>max){vel.x*=max/sp;vel.y*=max/sp}
  const x0=(myN-1)*TW,V=vis&&clean()?vis:{x0,x1:x0+TW,y0:0,y1:TH};let nx=cursor.x+vel.x;const ny=Math.max(V.y0+12,Math.min(V.y1-12,cursor.y+vel.y));
  if(nx>=V.x1){cursor.x=V.x1;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
  if(nx<=V.x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=V.x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=V.x0+8;vel.x*=-.3}
@@ -1098,6 +1119,8 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   revOk:p=>{if(p&&p.id){revOk.add(p.id);revCheck()}},
   replayAll:p=>{try{replayAll()}catch(_){}},
   again:p=>{if(ENDED)playAgain(false)},
+  pause:p=>{if(p&&p.by)pauseNow(p.by)},
+  resume:p=>{if(PAUSED&&p&&p.by===pauseBy)countdownThen()},
   gift:p=>{try{takeGift(p)}catch(_){}},
   inkUp:p=>{if(!holding&&!OWN&&p){ink=p.v;inkUpA=p.a||0;inkUpT=performance.now()}},
   inkDrop:p=>{if(!holding&&!OWN&&p){ink=p.v;inkDropA=p.a||0;inkDropT=performance.now()}},
