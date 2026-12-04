@@ -463,7 +463,10 @@ paint.addEventListener('load',()=>{try{paint.contentWindow.addEventListener('poi
 $('wake').onclick=()=>{$('wake').remove();tell({brush:'unlock'})};
 // ---------- camera: asked for as soon as the page opens ----------
 const cam=$('cam');let stream=null;
-async function startCam(id){try{if(stream)stream.getTracks().forEach(t=>t.stop());const W=window.__camWant||[1920,1080],sz={width:{ideal:W[0]},height:{ideal:W[1]}};stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},...sz}:sz,audio:false});cam.srcObject=stream;
+async function startCam(id){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const W=window.__camWant||[1920,1080],sz={width:{ideal:W[0]},height:{ideal:W[1]}},dv=id?{deviceId:{exact:id}}:{};
+  // the Insta360 X5 sends its stitched 360 panorama only when asked for exactly 2880x1440 at 30 fps: ask for exactly that first, then settle for the nearest
+  if(window.__camWant){try{stream=await navigator.mediaDevices.getUserMedia({video:{...dv,width:{exact:W[0]},height:{exact:W[1]},frameRate:{ideal:30}},audio:false})}catch(e){stream=null}}
+  if(!stream||!stream.active)stream=await navigator.mediaDevices.getUserMedia({video:{...dv,...sz},audio:false});cam.srcObject=stream;
   const t=stream.getVideoTracks()[0];try{localStorage.setItem('present-cam',t.getSettings().deviceId||'')}catch(e){}listCams()}catch(e){cam.classList.add('off');console.warn('camera',e)}}
 async function listCams(){const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const sel=$('cDev'),curId=stream&&stream.getVideoTracks()[0].getSettings().deviceId;
  sel.innerHTML=ds.map((d,i)=>`<option value="${d.deviceId}"${d.deviceId===curId?' selected':''}>${(d.label||'Camera '+(i+1)).replace(/</g,'')}</option>`).join('')}
