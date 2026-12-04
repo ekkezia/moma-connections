@@ -7,7 +7,7 @@ const qs=new URLSearchParams(location.search);
 const SAMPLES=new URL('../brush/samples/',(document.currentScript&&document.currentScript.src)||location.href).href; // the recorded instruments, found from where this file lives (so other pages, like the simulation, can use it)
 // the two volume sliders in Settings: music (the band) and effects (stamps, passes, the line…), 0 to 1, remembered on this phone
 const VOL=(()=>{const rd=(k,d)=>{try{const v=parseFloat(localStorage.getItem(k));return v>=0&&v<=1?v:d}catch(_){return d}};const v={music:rd('line-vol-music',1),fx:rd('line-vol-fx',1)},subs=[];
- let mf=1,mT=0;const mWant=()=>{const b=document.body;if(!b||qs.has('gamemusic')||(window.__prelisten&&performance.now()<window.__prelisten))return 1; /* a style picked in Settings plays for a few seconds, on any screen */return b.classList.contains('playing')||b.classList.contains('tut')?0:1};
+ let mf=1,mT=0;const mWant=()=>{const b=document.body;if(!b||qs.has('gamemusic')||window.__gamemusic||(window.__prelisten&&performance.now()<window.__prelisten))return 1; /* a style picked in Settings plays for a few seconds, on any screen */return b.classList.contains('playing')||b.classList.contains('tut')?0:1};
  return{get music(){const now=performance.now(),dt=mT?(now-mT)/1000:0;mT=now;mf+=(mWant()-mf)*Math.min(1,dt/1.6);return v.music*mf}, /* (Sofi, 4 Dec) the music fades out in the tutorial and in the game itself (the effects stay), and fades back in in the waiting room and after the end; ?gamemusic keeps it */get fx(){return v.fx},set(k,x){v[k]=Math.max(0,Math.min(1,+x||0));try{localStorage.setItem('line-vol-'+k,String(v[k]))}catch(_){}subs.forEach(f=>{try{f()}catch(_){}})},on(f){subs.push(f)}}})();
 window.__vol=VOL;
 const TH=1300; // the panel height, in the same units as the game's (index.html: TH)
@@ -337,7 +337,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
  // MUSIC STYLES (Settings, set by the leader, the same on every phone; ?style=house to force one). Since 4 Dec 01:00.
  const STYLES={raw:{bpm:152,sw:.66,pure:0},modal:{bpm:112,sw:.64,pure:0},free:{bpm:168,sw:.6,pure:0},ballad:{bpm:72,sw:.62,pure:1},kezia:{bpm:112,sw:.64,pure:1},house:{bpm:122,sw:.5,pure:0,el:1},electro:{bpm:96,sw:.5,pure:0,el:1}};
- const STYLE=()=>{let k=window.__style||qs.get('style')||(qs.has('formal')?'kezia':'modal');return STYLES[k]?k:'modal'};
+ const STYLE=()=>{let k=qs.get('style')||window.__style||(qs.has('formal')?'kezia':'modal');return STYLES[k]?k:'modal'};
  let styleNow=null;function styleTick(){const k=STYLE();if(k===styleNow)return;styleNow=k;BPM=STYLES[k].bpm;SW=STYLES[k].sw;BEAT=60/BPM;clock0=null;next=-1;gameT=0}
  const PUREF=()=>!!STYLES[STYLE()].pure;
  const PURE=false; /* since 4 Dec 00:45 the loose band improvises by default (Sofi: the quartet felt too formal); ?formal brings back the arranged quartet */ // the band's arrangement: a fixed quartet (drums, bass, piano, vibraphone) at a steady tempo (?fullband: the earlier random seven-piece band, tempo building)

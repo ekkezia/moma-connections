@@ -36,6 +36,8 @@ body.embed header,body.embed #cap{display:none}body.embed #stage{min-height:0}
   <button id="hide">Only one screen</button>
   <button id="snd">Sound off</button>
   <label>Pass <select id="passm" title="What a pass sounds like (sound.js)"><option value="change" selected>Changes the chord (stamps decorate)</option><option value="chords">Two chords</option><option value="unison">Unison + echo</option><option value="duet">Question &amp; answer</option></select></label>
+  <label>Music <select id="musm" title="The band's style, as the leader picks it in the game's Settings (sound.js STYLES)"><option value="modal" selected>Modal jazz (default)</option><option value="kezia">Kezia (arranged quartet, standards)</option><option value="raw">Raw jazz</option><option value="free">Free jazz</option><option value="ballad">Ballad</option><option value="house">House</option><option value="electro">Electronic</option></select></label>
+  <label title="In the game the music fades out during the tutorial and the game; tick to hear the band through the game"><input type="checkbox" id="musg"> music in the game</label>
   <button id="journey" title="Start from the welcome screen: phones arrive one by one, do the tutorial, wait in the circle, then play">From the welcome</button>
   <button id="again">↺ Restart</button>
   <label>Colors <select id="pal"><option value="mix">Mix</option><option value="primary" selected>Primary</option><option value="poster">Poster</option><option value="moma">Rainbow</option><option value="pastel">Pastel</option><option value="grey">Grey scale</option></select></label>
@@ -124,6 +126,9 @@ function jScreen(g,i){const ph=jPhase(i);g.textAlign='center';
   g.fillStyle=PAL.red||'#d0281c';g.beginPath();g.arc(PW/2+Math.sin(jt*1.7+i)*60,PH*.62+Math.cos(jt*1.3+i)*40,9,0,7);g.fill();return true}
  return false}
 // ---------- a game ----------
+// music: the band's style (sound.js), the same picker as the game's Settings; a new style starts a new song (Kezia)
+{const q=new URLSearchParams(location.search),m=document.getElementById('musm'),g=document.getElementById('musg');let v='modal';try{v=q.get('style')||localStorage.getItem('sim-mus')||'modal'}catch(_){}if(m){m.value=v;window.__style=v;m.onchange=()=>{window.__style=m.value;try{localStorage.setItem('sim-mus',m.value)}catch(_){}try{SND.band.resetHarmony()}catch(_){}window.__prelisten=performance.now()+6000}}
+ if(g){try{g.checked=localStorage.getItem('sim-musg')==='1'}catch(_){}window.__gamemusic=g.checked;g.onchange=()=>{window.__gamemusic=g.checked;try{localStorage.setItem('sim-musg',g.checked?'1':'0')}catch(_){}}}}
 function newGame(){window.__bandSeed=Math.random();try{SND.band.resetHarmony()}catch(e){} /* a new band each game: the leader keeps the drums, the others get instruments at random (sound.js) */N=+$('n').value;ended=0;started=false;lobbyT=2.6;jt=0;jStep0=0;jShook=false;T=0;holder=0;conf=[];state=manual?'manual':'play';
  phones=Array.from({length:N},()=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const g=c.getContext('2d');g.scale(2,2);
   return{c,g,buzz:0,msg:null,msgT:0,hold:0}});
