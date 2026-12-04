@@ -69,7 +69,7 @@ canvas.fill{width:100%;height:100%;display:block}
 #joinMin svg{transition:transform .3s}
 #join{transition:padding .3s;padding-right:44px}#join.min{padding:0;width:0;height:52px;border:0;box-shadow:none;background:transparent}
 #join.min canvas,#join.min .jt{display:none}#join.min #joinMin{right:0}#join.min #joinMin svg{transform:rotate(180deg)}
-#ctl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;align-items:center;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:999px;padding:6px 8px;opacity:.08;transition:opacity .25s}
+#ctl{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;max-width:96vw;gap:6px;align-items:center;background:rgba(247,241,228,.9);border:1px solid var(--line);border-radius:24px;padding:6px 8px;opacity:.08;transition:opacity .25s}
 #ctl:hover,#ctl:focus-within{opacity:1}
 #ctl button,#ctl select{min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0 12px;font-size:14px;cursor:pointer}
 #wake{position:absolute;left:50%;top:2vw;transform:translateX(-50%);z-index:6;background:rgba(20,18,16,.82);color:#f7f1e4;border-radius:999px;padding:14px 22px;font-size:20px;cursor:pointer;border:0}
@@ -749,6 +749,7 @@ requestAnimationFrame(frame);
  const K='present-stitch',st=(()=>{try{return Object.assign({on:false,fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false},JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return{on:false,fov:200,yaw:0,tilt:0,rot:0,lay:'lr',swap:false}}})();
  const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
  const cv=document.createElement('canvas');cv.id='camStitch';cv.width=1920;cv.height=960;cv.style.cssText='position:fixed;display:none;pointer-events:none;border-radius:12px;z-index:3;background:#222';document.body.appendChild(cv);
+ const tag=document.createElement('div');tag.style.cssText='position:fixed;display:none;z-index:4;pointer-events:none;font:600 14px/1.3 sans-serif;color:#fff;background:rgba(20,18,16,.78);padding:6px 10px;border-radius:8px;max-width:40vw';document.body.appendChild(tag);
  const gl=cv.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl){$('cSt').disabled=true;$('cSt').textContent='Stitch 360: no WebGL';return}
  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(o));return o};
  const pr=gl.createProgram();
@@ -788,7 +789,9 @@ requestAnimationFrame(frame);
  function frame(){requestAnimationFrame(frame);if(!st.on)return;
   const src=window.__stitchSrc||cam,ready=src===cam?cam.readyState>=2&&cam.videoWidth>0:src.complete;
   const r=cam.getBoundingClientRect(),stageOn=document.getElementById('stage').classList.contains('on')&&cam.style.visibility!=='hidden'&&!cam.classList.contains('off');
-  if(!stageOn||!ready||r.width<2){cv.style.display='none';return}
+  if(!stageOn||!ready||r.width<2){cv.style.display='none';tag.style.display='none';return}
+  {const w=src.videoWidth||src.naturalWidth,h=src.videoHeight||src.naturalHeight,a=w/h,want=st.lay==='tb'?.5:2,sel=document.getElementById('cDev'),name=sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'';
+   const bad=Math.abs(a-want)>.2;tag.style.display=bad?'block':'none';if(bad){tag.textContent=`This camera (${name||'?'}, ${w}×${h}) doesn't send a 360 camera's two round lens images, so it can't be stitched. Pick the Insta360 in the camera list, in webcam mode, or press S to turn stitching off.`;Object.assign(tag.style,{left:(r.left+12)+'px',top:(r.top+12)+'px'})}}
   Object.assign(cv.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(cam).borderRadius});
   try{gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src)}catch(e){return}
   gl.viewport(0,0,cv.width,cv.height);
