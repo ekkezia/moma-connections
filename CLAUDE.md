@@ -11,7 +11,7 @@ Two people work here at the same time, each with their own Claude: **Sofi** (the
 | **All sound** | `variations/line/sound.js` | Kezia |
 | The presentation | `present/` (short link `/talk`) | Kezia |
 
-Short links: `/l` phones, `/ls` big screen, `/d` and `/ds` the dot-to-dot version (Kezia's copy of the game, `variations/dot/`), `/dui` the full interface for the dots (a copy of `/ui`; `?artist=miro|kandinsky|picasso`), `/sim` automatic simulation, `/ui` full interface, `/talk` presentation.
+Short links: `/l` phones, `/ls` big screen, `/d` and `/ds` the dot-to-dot version (Kezia's copy of the game, `variations/dot/`), `/dui` the full interface for the dots (a copy of `/ui`; `?artist=miro|kandinsky|picasso`), `/q` the latest game straight into the waiting circle (no welcome screen, no tutorial: `?quick` in `onboard.js`), `/sim` automatic simulation, `/ui` full interface, `/talk` presentation.
 
 ## Sound lives in `variations/line/sound.js` (since 3 Dec)
 
@@ -69,3 +69,4 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
 - It reads the hidden big screen through **`window.__live()`**, defined at the top of the big screen's code in `variations/line/index.html`, plus two screen handlers, `revOk` and `reveal`. Please keep them.
 - **Fixed in the big screen (Sofi's file, small changes):** the big screen stopped drawing at the first stroke of a game, because its drawing code touched phone-only variables that don't exist on the screen (`LINE_INK`, `inkF`, `wrongB`, `holding`, `FIN`). `LINE_INK` and `inkF` are now declared before the screen's code, the other two checks skip the screen (`!isScreen`), and `draw()` catches an error so one bad frame can't freeze the screen. If you add phone variables to shared drawing code (`drawPts`, `drawGhost`, `onOp`), declare them before `if(isScreen){` or guard them.
 - **Photo mode** (4 Dec, 09:20, Kezia): at the end of a game, a small round button in the phone's bottom-right corner (`#photoB`, block at the bottom of `variations/line/index.html`, also in `variations/dot/`) hides every button and label (`body.photo`), so the phones side by side show only the drawing for a group photo. It fades to a faint dot in the corner; tap it again to bring the buttons back. A new game turns it off. If you add buttons to the end screen, add them to the `body.photo` list.
+- **How to play button** (4 Dec, 09:35, Kezia): `#helpB` shows on the welcome screen and in the waiting circle only (`body.cover`, `body.naming` not playing or ended). It and its dialog `#help` are moved to `<body>` at load so they sit above the welcome overlay.

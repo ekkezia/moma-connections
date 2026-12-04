@@ -3,6 +3,7 @@
 // Self-contained: it needs the page's Start button (#start); for sound, window.SND; for the game's own shapes, window.stamp.
 (()=>{
 const qs=new URLSearchParams(location.search);if(qs.has('screen')||qs.has('classic')||qs.has('retired'))return;
+if(qs.has('quick'))setTimeout(()=>{try{begin()}catch(e){}},300); // ?quick (short link /q): no welcome screen, no tutorial, straight into the waiting circle (the sound's permission card still takes the first tap)
 const sheet=document.getElementById('sheet'),startBtn=document.getElementById('start');if(!sheet||!startBtn)return;
 const css=document.createElement('style');css.textContent=`
 #ob{position:fixed;inset:0;z-index:12;background:#f1eee6;touch-action:none}
