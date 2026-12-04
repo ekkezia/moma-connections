@@ -1129,28 +1129,40 @@ requestAnimationFrame(frame);
  function real(sv,pre,cap,opt={}){sv.setAttribute('viewBox','0 0 1600 900');sv.innerHTML='';
   const N=5,R=300,cx=800,cy=425,W=118,H=256,P=[...Array(N)].map((_,i)=>{const a=(-90+i*72)*Math.PI/180;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}});
   const ring=el('circle',{cx,cy,r:R,fill:'none',stroke:'#9b9385','stroke-width':2,'stroke-dasharray':'6 9'});sv.append(ring);
-  const vbs=P.map((p,k)=>{const n=META[pre+k],g=el('g',{transform:`translate(${p.x-W/2} ${p.y-H/2})`}),cid='rc'+pre+k;
-   const cp=el('clipPath',{id:cid});cp.append(el('rect',{width:W,height:H,rx:16}));const vb=el('svg',{width:W,height:H,viewBox:`0 0 ${CW} ${CH}`,preserveAspectRatio:'xMidYMid slice'});
-   vb.append(el('image',{href:`media/rec/${pre}${k}.jpg`,width:COLS*CW,height:Math.ceil(n/COLS)*CH}));
-   g.append(vb,el('rect',{x:-4,y:-4,width:W+8,height:H+8,rx:18,fill:'none',stroke:'#1c1a18','stroke-width':10}));
-   sv.append(g);return{vb,n,g,x:p.x,y:p.y}}); // no label under the phones
+  const arcG=el('g',{});sv.append(arcG);
+  // each phone shows a real recording; on the passing slide every phone has two: the drawing screen (phone 1's) and the waiting screen (phone 2's), and shows whichever is its turn
+  const layer=(src,n)=>{const vb=el('svg',{width:W,height:H,viewBox:`0 0 ${CW} ${CH}`,preserveAspectRatio:'xMidYMid slice'});vb.append(el('image',{href:`media/rec/${src}.jpg`,width:COLS*CW,height:Math.ceil(n/COLS)*CH}));return vb};
+  const vbs=P.map((p,k)=>{const g=el('g',{});let a,b=null,n;
+   if(opt.pass){n=META[pre+'0'];a=layer(pre+'0',n);b=layer(pre+'1',META[pre+'1']);g.append(b,a)}else{n=META[pre+k];a=layer(pre+k,n);g.append(a)}
+   g.append(el('rect',{x:-4,y:-4,width:W+8,height:H+8,rx:18,fill:'none',stroke:'#1c1a18','stroke-width':10}));sv.append(g);return{a,b,n,nb:opt.pass?META[pre+'1']:0,g,x:p.x,y:p.y}});
   // the caption: 'ink' written by hand, 'one phone' and 'everyone' underlined
   const c=el('text',{class:'shCap',x:800,y:872,'text-anchor':'middle','font-size':38,'font-weight':700,fill:'#141210'});sv.append(c);
   cap.split(/(ink|one phone|everyone)/).forEach(w=>{if(w==='ink'){const t=el('tspan',{class:'hwInk'});t.textContent=w;c.append(t)}else if(w==='one phone'||w==='everyone'){const t=el('tspan',{class:'ulw'});t.textContent=w;c.append(t)}else if(w)c.append(w)});
   let ul=false;const under=()=>{if(ul||!(c.getComputedTextLength()>0))return;ul=true;let n=0;const y=884;[...c.childNodes].forEach(ch=>{const L=ch.textContent.length;if(ch.classList&&ch.classList.contains('ulw')){try{const a=c.getStartPositionOfChar(n).x,b=c.getEndPositionOfChar(n+L-1).x,m=(a+b)/2;sv.append(el('path',{class:'shUl',d:`M${a-4} ${y+2} C ${m-40} ${y-4}, ${m+40} ${y+6}, ${b+4} ${y}`,pathLength:1}))}catch(e){}}n+=L})};
-  // giving: a drop of ink from #3 to #1, −5% on the giver, +10% on the one running low
-  let fx=null;if(opt.give){const from=P[2],to=P[0],drop=el('circle',{r:14,fill:'#141210',opacity:0}),lb=(x,y,t,col)=>{const e=el('text',{x,y,'text-anchor':'middle','font-size':46,'font-weight':800,fill:col,opacity:0});e.textContent=t;sv.append(e);return e};
-   sv.append(drop);fx={from,to,drop,minus:lb(from.x+W/2+60,from.y,'−5%','#141210'),plus:lb(to.x+W/2+70,to.y,'+10%','#2f8a4e')}}
+  // a phone lying flat, tilted to draw: it leans forward/back and side to side (foreshortened), not spun in the plane
+  const place=(o,mode,t)=>{let tr=`translate(${o.x} ${o.y})`;
+   if(mode==='tilt'){const a=Math.sin(t*1.6),b=Math.sin(t*1.15+1.3);tr+=` skewX(${(7*b).toFixed(2)}) skewY(${(5*a).toFixed(2)}) scale(${(1-.07*Math.abs(a)).toFixed(3)} ${(1-.09*Math.abs(b)).toFixed(3)})`}
+   else if(mode==='shake'){const k=Math.sin(t*55),d=Math.sin(t*41);tr+=` translate(${(9*k).toFixed(1)} ${(4*d).toFixed(1)}) rotate(${(4*d).toFixed(2)})`}
+   o.g.setAttribute('transform',tr+` translate(${-W/2} ${-H/2})`)};
+  // giving: the four others, one by one, shake and send a drop of ink to #1 (−5% for them, +10% for #1)
+  let fx=null;if(opt.give){const drop=el('circle',{r:14,fill:'#141210',opacity:0}),lb=(t,col)=>{const e=el('text',{'text-anchor':'middle','font-size':42,'font-weight':800,fill:col,opacity:0});e.textContent=t;sv.append(e);return e};sv.append(drop);fx={drop,minus:lb('−5%','#141210'),plus:lb('+10%','#2f8a4e')}}
+  const arc=(A,B,u)=>{arcG.innerHTML='';if(u<=0||u>=1.6)return;const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=mx-cx,dy=my-cy,L=Math.hypot(dx,dy)||1,ox=mx+dx/L*90,oy=my+dy/L*90;
+   const pth=el('path',{d:`M${A.x} ${A.y} Q ${ox} ${oy} ${B.x} ${B.y}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1,'stroke-dashoffset':Math.max(0,1-u/.9).toFixed(3),opacity:u>1.2?Math.max(0,(1.6-u)/.4):1});arcG.append(pth)};
   let was=false,t0=0;function f(now){requestAnimationFrame(f);const on=shown(sv);if(on&&!was)t0=now;was=on;if(!on)return;under();const t=(now-t0)/1000,i=Math.floor(t*FPS);
-   vbs.forEach(o=>cell(o.vb,opt.hold&&i>=o.n?o.n-1:i%o.n));
-   // #1 is the one drawing in these recordings: it tilts the way a hand moves to draw (it stops once the round is over)
-   {const o=vbs[0],live=!(opt.hold&&i>=o.n-1),ang=live?(10*Math.sin(t*1.7)+5*Math.sin(t*.63+1)):0;o.g.setAttribute('transform',`translate(${o.x} ${o.y}) rotate(${ang.toFixed(2)}) translate(${-W/2} ${-H/2})`)}
-   if(fx){const T=3.2,u=t%T,e=Math.min(1,Math.max(0,(u-.6)/.9)),ee=e*e*(3-2*e),mx=(fx.from.x+fx.to.x)/2,my=(fx.from.y+fx.to.y)/2;
-    const x=(1-ee)*(1-ee)*fx.from.x+2*(1-ee)*ee*mx+ee*ee*fx.to.x,y=(1-ee)*(1-ee)*fx.from.y+2*(1-ee)*ee*my+ee*ee*fx.to.y;
-    fx.drop.setAttribute('cx',x);fx.drop.setAttribute('cy',y);fx.drop.setAttribute('opacity',u>.5&&u<1.6?1:0);
-    fx.minus.setAttribute('opacity',u>.5&&u<2.9?1:0);fx.plus.setAttribute('opacity',u>1.5&&u<2.9?1:0)}}
+   if(opt.pass){ // the line goes round the circle: each phone draws for a while, then the line travels to the next one
+    const T=2.6,turn=Math.floor(t/T),u=t%T,h=turn%N,prev=(turn+N-1)%N;
+    vbs.forEach((o,k)=>{const me=k===h;o.a.style.display=me?'':'none';o.b.style.display=me?'none':'';cell(o.a,i%o.n);cell(o.b,i%o.nb);place(o,me&&u>.5?'tilt':'',t)});
+    if(turn>0)arc(P[prev],P[h],u);else arcG.innerHTML='';return}
+   vbs.forEach(o=>cell(o.a,opt.hold&&i>=o.n?o.n-1:i%o.n));
+   const over=opt.hold&&i>=vbs[0].n-1;place(vbs[0],over?'':'tilt',t);
+   if(fx){const T=1.9,turn=Math.floor(t/T),u=t%T,gk=1+turn%4,from=P[gk],to=P[0];
+    vbs.forEach((o,k)=>{if(k)place(o,k===gk&&u<.65?'shake':'',t)});
+    const e=Math.min(1,Math.max(0,(u-.55)/.75)),ee=e*e*(3-2*e),mx=(from.x+to.x)/2,my=(from.y+to.y)/2;
+    fx.drop.setAttribute('cx',(1-ee)*(1-ee)*from.x+2*(1-ee)*ee*mx+ee*ee*to.x);fx.drop.setAttribute('cy',(1-ee)*(1-ee)*from.y+2*(1-ee)*ee*my+ee*ee*to.y);fx.drop.setAttribute('opacity',u>.5&&u<1.35?1:0);
+    fx.minus.setAttribute('x',from.x+(from.x<cx?-1:1)*(W/2+58));fx.minus.setAttribute('y',from.y);fx.minus.setAttribute('opacity',u>.45&&u<1.8?1:0);
+    fx.plus.setAttribute('x',to.x+W/2+70);fx.plus.setAttribute('y',to.y);fx.plus.setAttribute('opacity',u>1.25&&u<1.85?1:0)}}
   requestAnimationFrame(f);sv.closest('.slide').addEventListener('replay',()=>{was=false})}
- real($('shSvg1'),'d','tilt to draw, then pass the line on');
+ real($('shSvg1'),'d','tilt to draw, then pass the line on',{pass:1});
  real($('shSvg2'),'l','when one phone runs low, others can give it some of their ink',{give:1});
  real($('shSvg3'),'c','when one phone runs out of ink, the drawing will be completed for everyone',{hold:1});
  // the phone slide: phone 1's footage in the enlarged screen
