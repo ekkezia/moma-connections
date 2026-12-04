@@ -669,7 +669,12 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
  const feel=(t,p)=>{if(!window.__haptic||window.__sim)return;setTimeout(()=>{try{window.__haptic(p)}catch(e){}},Math.max(0,(t-A.currentTime)*1000))};
  // the end's celebration: each stamped shape that pops plays the next note of one chord, climbing (1, 3, 5, 7, 9, then the same an octave up), no chord changes under it
- function endArp(i){if(!ctx())return;if(A.state==='suspended')A.resume();const c=sym(song().ch[0]),v=c.v.map(m=>m),r0=v[0];let b=r0;while(b<58)b+=12;while(b>69)b-=12;const L=[0,v[1]-r0,v[2]-r0,v[3]-r0,14],oc=Math.floor(i/5)%3,m=b+L[i%5]+12*oc,t=A.currentTime+.02;
+ // the chord the band is playing right now (the ending chorus, the game, or the waiting band), so the end's sounds fit the music
+ function curChord(){try{const b=document.body.classList,len=song().ch.length;
+  if(b.contains('ended')&&endStart!=null){const k=Math.floor((nowS()-endStart)/(60/ENDBPM));return hchord(k<0?0:Math.min(Math.floor(k/4),len)%len)}
+  if(b.contains('playing')&&clock0!=null)return hchord(Math.floor(beatAt(nowS()).b/4));
+  return hchord(Math.floor(Math.floor(nowS()/(60/BPM))/4))}catch(e){return sym(song().ch[0])}}
+ function endArp(i){if(!ctx())return;if(A.state==='suspended')A.resume();const c=curChord(),v=c.v.map(m=>m),r0=v[0];let b=r0;while(b<58)b+=12;while(b>69)b-=12;const L=[0,v[1]-r0,v[2]-r0,v[3]-r0,14],oc=Math.floor(i/5)%3,m=b+L[i%5]+12*oc,t=A.currentTime+.02;
   bus=FX;try{note('vibraphone',m,t,.2,{lp:4200,dur:1.6,rel:1.2,exact:1});chime(m+12,t,.05,{short:1})}finally{bus=null}}
  function duet(kind,si,ci){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
  // Three ways to sound a pass (window.__passMode or ?pass=…, while we choose):
