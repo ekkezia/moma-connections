@@ -433,7 +433,7 @@ function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){i
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
 function onOp(o){if(!REPLAY&&!isScreen&&(o.k==='pts'||o.k==='stamp'))recEv.push([performance.now(),o]);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
- if(o.k==='pts'){LINE_INK=o.ink!=null?o.ink:1;drawPts(o.sid,o.pts,o.w);if(REPLAY&&FIN&&FIN.snd&&o.pts.length){const q=o.pts[o.pts.length-1],q0=o.pts[0];try{SND.line(q[0],q[1]);SND.brush(Math.min(5,Math.hypot(q[0]-q0[0],q[1]-q0[1])/Math.max(1,o.pts.length)*2))}catch(_){}}}else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);if(REPLAY&&FIN&&FIN.snd){try{SND.shape(o.r,o.shape,o.color)}catch(_){}}intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
+ if(o.k==='pts'){LINE_INK=o.ink!=null?o.ink:1;drawPts(o.sid,o.pts,o.w);if(REPLAY&&FIN&&FIN.snd&&o.pts.length){const q=o.pts[o.pts.length-1],q0=o.pts[0];try{SND.line(q[0],q[1]);SND.brush(2.5)}catch(_){}}}else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);if(REPLAY&&FIN&&FIN.snd){try{SND.shape(o.r,o.shape,o.color)}catch(_){}}intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
 let cursor={x:TW/2,y:TH/2};
 // draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
 // ---------- modes: 'multi' = everyone draws their own line; 'game' = one ink for everyone, and a ghost shape to find together ----------
@@ -926,8 +926,12 @@ async function savePhone(all){const n=Math.max(1,ring.length),x0=all?0:(myN-1)*T
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 // FINISH: after the phones line up, each phone replays its part fast, then the line is retraced in colour and wiggles, and the shapes throw out little pieces
 let FIN=null;const FGRAD=['#e8463a','#f39a2b','#f3c21f','#4fb36b','#3a7fd0','#8a5cc8'];
-function startFinish(){if(!ENDED||!GAME()||FIN||REPLAY||isScreen||!recEv.length)return;FIN={t:0}; /* the whole game again, plainly, at twice the speed: no colour, no bursts */
- const T=Math.max(1,recEv[recEv.length-1][0]-recEv[0][0]);bursts=[];FIN.snd=true;try{SND.setActive(true)}catch(_){}replayGame(null,T/2).then(()=>{FIN.snd=false;try{SND.brush(0);SND.lift();SND.setActive(false)}catch(_){}})}
+function startFinish(){if(!ENDED||!GAME()||FIN||REPLAY||isScreen||!recEv.length)return;FIN={t:0,snd:true};bursts=[];
+ // the whole game again, fast and smooth: every point gets its own moment (no jumps of a batch at a time), long pauses are shortened, then it all plays 4x
+ const mine=myN-1,ev=recEv.filter(([t,o])=>o.t===mine&&(o.k==='pts'||o.k==='stamp')),out=[];let clock=0,prev=ev.length?ev[0][0]:0;
+ ev.forEach(([t,o])=>{const gap=Math.min(Math.max(0,t-prev),400);prev=t;if(o.k==='pts'&&o.pts.length>1){const n=o.pts.length;o.pts.forEach((q,i)=>out.push([clock+gap*(i+1)/n,{...o,pts:[q]}]))}else out.push([clock+gap,o]);clock+=gap});
+ const SPEED=+qs.get('replay')||4,T=clock/SPEED;try{SND.setActive(true)}catch(_){}REPLAY=true;clearPaint();for(const k in lastPt)delete lastPt[k];let i=0;const st=performance.now();
+ const tick=()=>{if(!ENDED){REPLAY=false;return}const el=(performance.now()-st)*SPEED;while(i<out.length&&out[i][0]<=el){try{onOp(out[i][1])}catch(_){}i++}if(i<out.length)requestAnimationFrame(tick);else{REPLAY=false;FIN.snd=false;try{SND.brush(0);SND.lift();SND.setActive(false)}catch(_){}}};tick();return T}
 function drawFinish(g,f){if(!FIN||!FIN.t||!f)return;const now=performance.now(),e=(now-FIN.t)/2600,want=FIN.L*Math.min(1,e),a=myN-1,T=now/1000;let done=0;g.save();g.lineCap=g.lineJoin='round';
  for(const P of FIN.S){if(done>=want)break;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(done>=want)break;done+=l;const u=(done/Math.max(1,FIN.L))*(FGRAD.length-1),c0=FGRAD[Math.floor(u)%FGRAD.length],c1=FGRAD[Math.min(FGRAD.length-1,Math.floor(u)+1)];
    const w=(q,k)=>[f.ox+(q[0]-a*TW)*f.s+Math.sin(T*2.2+k*.09)*1.6,f.oy+q[1]*f.s+Math.cos(T*1.9+k*.11)*1.6]; /* a small wiggle: the line is alive */
@@ -963,7 +967,7 @@ const isLead=()=>!!me.id&&leaderId()===me.id;
 addEventListener('touchmove',e=>{if(document.body.classList.contains('playing')&&!(e.target&&e.target.closest&&e.target.closest('#plusMenu')))e.preventDefault()},{passive:false}); // no touching during the game: tilt and shake only
 $('again').onclick=()=>location.reload();
 function reveal(fromHere){const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout'))return;try{clearPaint()}catch(_){}B.add('finout');if(fromHere)send('reveal',{});haptic([30,40,60]);
- const T=recEv.length?Math.max(1,recEv[recEv.length-1][0]-recEv[0][0]):0;setTimeout(startFinish,800);setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},800+T/2+2500);setTimeout(leaveSession,800+T/2+4000)} // the line-up stays until someone taps; then every phone replays its part
+ setTimeout(()=>{const T=startFinish()||0;setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},T+2500);setTimeout(leaveSession,T+4000)},800)} // the line-up stays until someone taps; then every phone replays its part
 addEventListener('pointerdown',e=>{const B=document.body.classList;if(!ENDED||!B.contains('finshow')||B.contains('finout')||B.contains('sheet'))return;if(e.target&&e.target.closest&&e.target.closest('#plus,#plusMenu,#saveRow'))return;if(INKMODE()){if(performance.now()-(onEnd.t||0)>3600)reveal(true);return}B.add('finout');setTimeout(()=>{if(ENDED){B.add('sheet');updateButtons()}},4000)}); // tap the end screen: text away, then the options
 $('take').onclick=()=>{useCamera();clearPaint();send('clear',{});locked=null;{const ids=ringOrder(lastSt).map(o=>o.id);lockRing(ids.length?ids:[me.id])}const p={from:null,to:me.id,n:0,cursor:[(myN-1)*TW+TW/2,TH/2],mode:MODE,players:locked,picks:TURNS?Object.fromEntries(ring.map((o,i)=>[o.id,pickOf(i)])):undefined,pal:window.palName(),pen:window.penName(),lw:window.thickVal(),cfg:window.__cfg&&window.__cfg()};send('turn',p);onTurn(p)};
 let myGround=null;
