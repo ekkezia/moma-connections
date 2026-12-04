@@ -1166,6 +1166,7 @@ body.photo.clean #saveRow{display:none!important}</style>
  const set=on=>{B.toggle('photo',on);b.setAttribute('aria-label',on?'Show the buttons':'Hide the buttons for a photo');b.title=b.getAttribute('aria-label')};
  ['pointerdown','touchstart'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
  b.addEventListener('click',e=>{e.stopPropagation();set(!B.contains('photo'))});
+ document.addEventListener('pointerdown',e=>{if(B.contains('photo')&&!b.contains(e.target))set(false)},true); // Sofi: in photo mode, a tap anywhere brings the buttons back
  // only at the end, when the end buttons are there; a new game brings everything back
  setInterval(()=>{const end=!!row&&getComputedStyle(row).display!=='none'||B.contains('photo');b.classList.toggle('on',end&&!B.contains('playing'));if(B.contains('playing')&&B.contains('photo'))set(false)},400)})();</script>
 </body>
