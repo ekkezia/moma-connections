@@ -588,8 +588,8 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
  </div>
 </div>
 
-<div id="clock" style="display:none;position:fixed;left:14px;top:10px;z-index:9;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(247,241,228,.8);padding:2px 8px;border-radius:8px"></div><div id="bar"></div><div class="skipTag" id="skipTag">skippable</div>
-<div id="hint">← → slides · K show skipped · O overview · N notes · T timer · B backup · S 360 view · F full screen</div>
+<div id="clock" title="click: pause or resume · double-click: back to 3:00 · T: hide" style="display:none;position:fixed;left:12px;top:10px;z-index:9;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(247,241,228,.85);padding:1px 7px;border-radius:7px;cursor:pointer;user-select:none"></div><button id="clockB" title="T: show the 3-minute timer" aria-label="Show the timer" style="position:fixed;left:10px;top:8px;z-index:9;width:26px;height:26px;border-radius:50%;border:1px solid rgba(111,103,91,.5);background:rgba(247,241,228,.7);color:#6f675b;font-size:13px;line-height:1;padding:0;cursor:pointer;opacity:.55">⏱</button><style>body.idle #clockB{opacity:0!important;pointer-events:none}</style><div id="bar"></div><div class="skipTag" id="skipTag">skippable</div>
+<div id="hint">← → slides · K show skipped · O overview · N notes · T timer (click it: pause) · B backup · S 360 view · F full screen</div>
 <div id="notes"></div>
 <div id="over" role="dialog" aria-label="All slides"><h3 style="margin-bottom:14px">All slides <span class="mute" style="font-weight:400;font-size:16px">(skippable ones are marked)</span></h3><div class="grid" id="overGrid"></div></div>
 
@@ -738,8 +738,12 @@ function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.tes
 addEventListener('keydown',key);
 function toggleOver(on){const o=$('over');on=on??!o.classList.contains('on');o.classList.toggle('on',on);if(on){$('overGrid').innerHTML=slides.map((s,i)=>`<button data-i="${i}" class="${i===cur?'cur':''}">${i+1}. ${s.dataset.title}${s.hasAttribute('data-skip')?'<small>skippable</small>':''}</button>`).join('');$('overGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{toggleOver(false);go(+b.dataset.i)})}}
 // ---------- a 3-minute clock (T starts or resets it) ----------
-let tEnd=0,tInt=null;function timer(){const el=$('clock');if(tInt&&tEnd-performance.now()<179000){clearInterval(tInt);tInt=null;el.style.display='none';return}tEnd=performance.now()+180000;el.style.display='block';clearInterval(tInt);
- tInt=setInterval(()=>{const r=Math.round((tEnd-performance.now())/1000),a=Math.abs(r);el.textContent=(r<0?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');el.style.color=r<0?'#d6332a':r<=30?'#c7781a':'#6f675b'},250)}
+// the talk timer: small, top left. T or the little clock shows/hides it (it keeps running while hidden); click the time to pause or resume; double-click to start again at 3:00
+let tLeft=180000,tRun=false,tLast=0,tShown=false,tInt=null;
+function tDraw(){const el=$('clock'),r=Math.round(tLeft/1000),a=Math.abs(r);el.textContent=(tRun?'':'❚❚ ')+(r<0?'+':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');el.style.color=r<0?'#d6332a':r<=30?'#c7781a':'#6f675b'}
+function tTick(){const n=performance.now();if(tRun)tLeft-=n-tLast;tLast=n;tDraw()}
+function timer(){tShown=!tShown;$('clock').style.display=tShown?'block':'none';$('clockB').style.display=tShown?'none':'';if(tShown&&!tInt){tRun=true;tLast=performance.now();tInt=setInterval(tTick,250)}tDraw()}
+$('clock').onclick=()=>{tTick();tRun=!tRun;tLast=performance.now();tDraw()};$('clock').ondblclick=()=>{tLeft=180000;tRun=true;tLast=performance.now();tDraw()};$('clockB').onclick=timer;
 // ---------- the n-tych ----------
 const NT={2:'a diptych',3:'a triptych',4:'a tetraptych',5:'a pentaptych',6:'a hexaptych',7:'a heptaptych',8:'an octaptych',9:'an enneaptych',10:'a decaptych'};
 $('nt').oninput=()=>{const n=Math.max(2,Math.min(12,+$('nt').value||2));$('ntName').textContent=NT[n]||'a polyptych'};
