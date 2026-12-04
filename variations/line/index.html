@@ -389,7 +389,7 @@ function inkSeg0(sid,p){const a=lastPt[sid];if(!a){lastPt[sid]=p;inkLen[sid]=0;r
  // a brush line with a life of its own: it swells and thins slowly as it goes, starts with a taper, and its edge is a little dry
  let h=0;for(let i=0;i<String(sid).length;i++)h=(h*31+String(sid).charCodeAt(i))%9973;const Lg=inkLen[sid]=(inkLen[sid]||0)+len,
   w=Math.max(2.2,(6+3.4*Math.sin(Lg*.011+h)+1.6*Math.sin(Lg*.029+h*1.7)+.8*Math.sin(Lg*.083+h*.3))*Math.min(1,.35+Lg/60));
- if(PEN!=='brush'){let cw=1.6;if(PEN==='pen'){const k=Math.max(0,1-len/4.6),tw=(.2+1.4*k*k)*THICK;cw=inkW[sid]=(inkW[sid]??THICK*.4)+(tw-(inkW[sid]??THICK*.4))*.16}else if(PEN!=='fine')cw=THICK; /* classic: one even line */pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=cw;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();prevPt[sid]=a;lastPt[sid]=p;return}
+ if(PEN!=='brush'){let cw=1.6;if(PEN==='pen'){const k=Math.max(0,1-len/4.6),tw=(.2+1.4*k*k)*THICK;cw=inkW[sid]=(inkW[sid]??THICK*.4)+(tw-(inkW[sid]??THICK*.4))*.16}else if(PEN!=='fine')cw=THICK; /* classic: one even line */pg.strokeStyle=`rgba(20,18,16,${(.92*(.45+.55*Math.min(1,LINE_INK*4))).toFixed(3)})`;pg.lineWidth=cw*inkF(LINE_INK);pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();prevPt[sid]=a;lastPt[sid]=p;return}
  pg.strokeStyle='rgba(20,18,16,.22)';pg.lineWidth=w+1.6+Math.sin(Lg*.21+h)*1.1;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
  pg.strokeStyle='rgba(20,18,16,.96)';pg.lineWidth=w;pg.lineCap='round';pg.lineJoin='round';pg.beginPath();pg.moveTo((pv[0]+a[0])/2,(pv[1]+a[1])/2);pg.quadraticCurveTo(a[0],a[1],(a[0]+p[0])/2,(a[1]+p[1])/2);pg.stroke();
  prevPt[sid]=a;lastPt[sid]=p}
@@ -433,7 +433,7 @@ function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){i
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
 function onOp(o){if(!REPLAY&&!isScreen&&(o.k==='pts'||o.k==='stamp'))recEv.push([performance.now(),o]);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
- if(o.k==='pts')drawPts(o.sid,o.pts,o.w);else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
+ if(o.k==='pts'){LINE_INK=o.ink!=null?o.ink:1;drawPts(o.sid,o.pts,o.w)}else if(o.k==='stamp'){pg.save();pg.beginPath();pg.rect(t*TW,0,TW,TH);pg.clip();stamp(pg,o);intersect(o);if(ETCH)speckle(pg,o.x,o.y,o.r*1.25,Math.round(o.r*o.r*.09),40,.7,2.2);pg.restore()}}
 let cursor={x:TW/2,y:TH/2};
 // draws panels a..b-1 side by side (a phone draws only its own; the big screen draws them all, like a mosaic)
 // ---------- modes: 'multi' = everyone draws their own line; 'game' = one ink for everyone, and a ghost shape to find together ----------
@@ -446,8 +446,8 @@ function ghostTrace(x,o){if(o.shape==='spiral'){x.save();x.translate(o.x,o.y);x.
  if(o.shape==='star'){x.save();x.translate(o.x,o.y);for(let i=0;i<4;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*o.r,Math.sin(a)*o.r);x.lineTo(-Math.cos(a)*o.r,-Math.sin(a)*o.r);x.stroke()}x.restore();return}
  shapeOutline(x,o)}
 function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
- goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,o={shape:g0.shape,r:g0.r,x:gx,y:g0.y,rot:0};
-  x.save();x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';ghostTrace(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle='rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
+ goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,now=performance.now(),wr=wrongB===g0&&now-wrongT<750,rd=!wr&&holding&&GAME()&&g0.t===myN-1&&lineShape===g0.shape&&Math.hypot(cursor.x-gx,cursor.y-g0.y)<g0.r*NEAR,o={shape:g0.shape,r:g0.r,x:gx+(wr?Math.sin(now/22)*7:0),y:g0.y,rot:0};
+  x.save();if(wr||rd){x.strokeStyle=wr?'rgba(208,40,28,.28)':'rgba(46,158,91,.28)';x.lineWidth=16;x.lineJoin='round';ghostTrace(x,o)}x.strokeStyle='rgba(247,241,228,'+(act?.75:.45)+')';x.lineWidth=8;x.lineJoin='round';ghostTrace(x,o);x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle=wr?'#d0281c':rd?'#2e9e5b':'rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=wr||rd?4:act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
   if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
   x.setLineDash([]); // one, two or three dots: the order
   x.restore()})}
@@ -603,7 +603,10 @@ const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||w
 // every phone celebrates a filled outline: the band plays, the phone buzzes, shapes rain down the screen
 let cheer=null;
 // like shaking a tree: leaves flutter down, swaying, and a few of the found shape fall with them
-function celebrate(p,quiet){const n=p.shape==='mix'?22:12, /* a light fall of a few small shapes, not a storm */LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:p.shape==='mix'?SHAPES[i%SHAPES.length]:p.shape,c:STAMP_COLS[Math.random()*STAMP_COLS.length|0],r:5+Math.random()*6}))}; // only the shape that was found, in its own colour (at the very end: all three)
+let bursts=[];function burstAt(gx,gy,shape,col){let sd=(Math.random()*1e9)|0;const r=()=>(sd=(sd*16807+11)%2147483647)/2147483647,K=['circle','triangle','eye'],C=['red','blue','yellow'];bursts.push({t:performance.now(),x:gx,y:gy,parts:[...Array(22)].map((_,i)=>({a:i/22*Math.PI*2+r()*.3,d:40+r()*100,k:i%3===0?shape:K[(r()*3)|0],c:i%3===0?col:C[(r()*3)|0],r:5+r()*5,rot:r()*6}))});bursts=bursts.slice(-4)}
+function drawBursts(g,f){if(!f||!bursts.length)return;const now=performance.now(),a=myN-1;bursts=bursts.filter(b=>now-b.t<1700);bursts.forEach(b=>{const e=(now-b.t)/1000,sx=f.ox+(b.x-a*TW)*f.s,sy=f.oy+b.y*f.s,go=1-Math.pow(1-Math.min(1,e*1.6),3),al=Math.max(0,Math.min(1,(1.7-e)*1.4));g.save();g.globalAlpha=al;
+ b.parts.forEach(q=>{const d=q.d*go,px=sx+Math.cos(q.a)*d,py=sy+Math.sin(q.a)*d;g.strokeStyle='rgba(20,18,16,.2)';g.lineWidth=1.5;g.beginPath();g.moveTo(sx+Math.cos(q.a)*d*.45,sy+Math.sin(q.a)*d*.45);g.lineTo(px-Math.cos(q.a)*9,py-Math.sin(q.a)*9);g.stroke();stamp(g,{lw:2,shape:q.k,color:q.c,r:q.r,x:px,y:py,rot:q.rot+e*2})});g.restore()})} // a little firework from the centre of the stamped shape
+function celebrate(p,quiet){if(GAME()&&p.shape!=='mix'){if(!quiet){FX.right(p.shape);haptic([60,40,60,40,180])}return} /* in the game the celebration is the burst from the stamped shape, on that phone */const n=p.shape==='mix'?22:12, /* a light fall of a few small shapes, not a storm */LC=['#2e8b4a','#6a9f3a','#c9a227','#d0281c','#b5651d','#1d4aa6'];cheer={t:performance.now(),shape:p.shape,msg:p.msg||'',parts:[...Array(n)].map((_,i)=>({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:1.6+Math.random()*2.4,ph:Math.random()*6,sw:1+Math.random()*2.2,rot:Math.random()*6,s:p.shape==='mix'?SHAPES[i%SHAPES.length]:p.shape,c:STAMP_COLS[Math.random()*STAMP_COLS.length|0],r:5+Math.random()*6}))}; // only the shape that was found, in its own colour (at the very end: all three)
  if(!quiet){FX.right(p.shape);haptic([60,40,60,40,180])}}
 function drawCheer(g){if(!cheer)return;const el=(performance.now()-cheer.t)/1000;if(el>2.6){cheer=null;return}const al=Math.min(1,(2.6-el)/.8)*.85;g.save();g.globalAlpha=al;
  cheer.parts.forEach(q=>{q.y+=q.vy;q.ph+=.06;const sway=Math.sin(q.ph)*q.sw,rot=q.rot+Math.sin(q.ph)*.9;q.x+=sway*.9;
@@ -642,6 +645,16 @@ function drawAsk(g){if(!ask||!myN)return;const i=myN-1,n=ring.length,mine=i===as
  g.restore();
  g.save();g.font='600 12px "Fira Sans Condensed",system-ui,sans-serif';g.textAlign='center';g.fillStyle='#141210';g.globalAlpha=.5;g.fillText(`turn ${Math.min(ask.k+1,turnsTotal())} of ${turnsTotal()}`,W/2,y0+h+15);g.restore()}
 const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
+// the shared ink (3 Dec, 9 pm notes): one bottle for the whole circle. It drains while the line is held, faster as the game goes on; every pass refills it a little. Empty: the painting is done.
+let ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0,LINE_INK=1;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.12,INK_BASE=1/(+qs.get('ink')||55);
+const inkF=v=>Math.max(.06,Math.min(1,.12+v*1.25)); // how thick the line is for this much ink: thinner and thinner, then almost nothing
+function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now))/1000);inkLast=now;if(!INKMODE()||!roundOn||finished||!holding)return;
+ const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*INK_BASE*(1+el/50));if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
+setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
+function drawInk(g,cx,cy,k){if(!INKMODE()||!roundOn||finished)return;const now=performance.now(),up=now-inkUpT<1400?inkUpA*(1-(now-inkUpT)/1400):0,low=ink<.2;g.save();g.translate(cx,cy);g.scale(k,k);
+ if(now-inkUpT<1000){g.globalAlpha=.35*(1-(now-inkUpT)/1000);g.fillStyle='#f3c21f';g.beginPath();g.arc(0,6,30,0,7);g.fill();g.globalAlpha=1}
+ const body=()=>{g.beginPath();g.roundRect?g.roundRect(-15,-12,30,36,8):g.rect(-15,-12,30,36)};g.save();body();g.clip();const top=24-36*ink;g.fillStyle='#141210';g.fillRect(-20,top,40,40);if(up>0){g.fillStyle='#f3c21f';g.fillRect(-20,top,40,36*up)}g.restore();
+ g.lineWidth=2;g.strokeStyle=low?(Math.sin(now/180)>0?'#d0281c':'#141210'):'#141210';body();g.stroke();g.restore()}
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
 function pendingFor(t){return goal.list.some((b,k)=>k>=goal.ai&&b.t===t&&!b.saved)}
 function addOutline(t){const n=ring.length||1,pend=goal.list.length-goal.ai;if((goal.k||0)+pend>=goal.total)return;const last=goal.list[goal.list.length-1];
@@ -684,9 +697,9 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
   const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
   if(cand){const b=cand.b;
    if(b.shape!==lineShape){buzzWrong();wrongB=b;wrongT=performance.now();return} // the explanation shows next to the outline, only after a mistake
-   lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9, /* a stamp that fills an outline lands a little turned, never all the same */ch:SND.chordIdx()});
+   burstAt(b.t*TW+b.x,b.y,b.shape,col);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9, /* a stamp that fills an outline lands a little turned, never all the same */ch:SND.chordIdx()});
    taught.stampOK=true;if(cand.k===goal.ai){fillActive();return}
-   b.saved=true;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);SND.shape(b.r,b.shape,col);haptic([40,40,40]);say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600);return}
+   b.saved=true;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);SND.shape(b.r,b.shape,col);haptic([40,40,40]);if(!INKMODE()){say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600)}return}
   const R=SIZES.medium*(0.7+Math.random()*.6);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
  if(!holding)return;
  if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
@@ -704,7 +717,7 @@ function newGoal(k){if(FREE)return;if(!GAME()||!ring.length)return;const n=ring.
  const list=phones.map(t=>{let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==last);if(!opts.length)opts=SHAPES.filter(sh=>sh!==last);{const fresh=opts.filter(sh=>!used.has(sh));if(fresh.length)opts=fresh}const shape=opts[Math.random()*opts.length|0];last=shape;used.add(shape);
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
  list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
- const g={list,ai:0,k:0,n,total:qs.has('chains')?CHAINS*Math.max(3,n):8+2*n}; /* how long a game is: 8 outlines plus 2 for every phone (3 phones: 14, 8 phones: 24) */send('goal',g);onGoal(g)}
+ const g={list,ai:0,k:0,n,total:qs.has('chains')?CHAINS*Math.max(3,n):INKMODE()?9999:8+2*n}; /* how long a game is: 8 outlines plus 2 for every phone (3 phones: 14, 8 phones: 24) */send('goal',g);onGoal(g)}
 function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
 let arriveT=0;
 function edgeFx(c){if(c==='in')arriveT=performance.now();const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
@@ -725,9 +738,9 @@ function gameGuide(f){if(!GAME()||!roundOn||finished||!goal||!goal.list||!f)retu
 function setMat(k){myMat=k;mats[me.id]=k;send('mat',{id:me.id,k});rule=localRule();showRule()}
 function spin(){if(GAME())return;if(!(holding||waiting()))return;taught.spin=true;setMat(matFree(myMat+1));SND.shape(40,matOf(myMat).shape,matOf(myMat).color);haptic([20,30,20]);const e=$('shk');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');return}
 function spinOld(){if(!holding)return;taught.spin=true;emit({k:'stamp',t:myN-1,shape:'spiral',color:(rule||{}).color||'black',r:40+Math.random()*30,x:cursor.x,y:cursor.y,rot:Math.random()*6});summary.spirals++;SND.spiral();haptic([20,30,20])}
-function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y};if(!REPLAY)recEv.push([now,o]);send('pts',o)} // my own line goes into the recording too
+function flush(force){if(!buf.length||!sid)return;const now=performance.now();if(!force&&now-lastSend<130)return;lastSend=now;const o={k:'pts',t:myN-1,sid,pts:buf.splice(0),w:4,cx:cursor.x,cy:cursor.y,ink:INKMODE()?Math.round(ink*1000)/1000:undefined};if(!REPLAY)recEv.push([now,o]);send('pts',o)} // my own line goes into the recording too
 function wflush(force){if(!wbuf.length||!wsid)return;const now=performance.now();if(!force&&now-wlast<130)return;wlast=now;{const o={k:'pts',t:myN-1,sid:wsid,pts:wbuf.splice(0),w:4};if(!REPLAY)recEv.push([performance.now(),o]);send('pts',o)}}
-function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
+function move(){lineTick();inkTick();{const t=performance.now();hist.push([t,cursor.x,cursor.y]);while(hist.length&&hist[0][0]<t-1200)hist.shift()}
  if(incoming){const want=incoming.dir==='R'?-1:1,lean=(keys.ArrowLeft?-1:keys.ArrowRight?1:tilt.x)*want;
   if(lean>.25){send('catch',{to:incoming.from});incoming=null}else if(performance.now()-incoming.t>6000)incoming=null}
  if(!waiting()&&wsid){wflush(true);wsid=null;wv.x=wv.y=0}
@@ -749,7 +762,7 @@ function move(){lineTick();{const t=performance.now();hist.push([t,cursor.x,curs
  if(nx>=V.x1){cursor.x=V.x1;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('R');return}
  if(nx<=V.x0){if(myN>1||(GAME()&&ring.length>1)){cursor.x=V.x0;cursor.y=ny;if(sid){drawPts(sid,[[cursor.x,cursor.y]],4);buf.push([cursor.x,Math.round(cursor.y)])}cross('L');return}nx=V.x0+8;vel.x*=-.3}
  if(sp>.35&&inkNow()){if(!sid){taught.tilt=true;sid=me.id+'-'+(sidN++);lastPt[sid]=[cursor.x,cursor.y];summary.lines++;buf.push([Math.round(cursor.x),Math.round(cursor.y)])}
-  lastActive=now;cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];drawPts(sid,[p],4);SND.line(nx,ny);buf.push(p);still=0}
+  lastActive=now;cursor.x=nx;cursor.y=ny;const p=[Math.round(nx),Math.round(ny)];LINE_INK=INKMODE()?ink:1;drawPts(sid,[p],4);SND.line(nx,ny);buf.push(p);still=0}
  else if(sp>.35){lastActive=now;cursor.x=nx;cursor.y=ny;if(sid){flush(true);sid=null;SND.lift()}}
  else if(sid&&++still>20){flush(true);sid=null;SND.lift()}
  SND.brush(sid&&sp>.35?sp:0);flush(false)}
@@ -768,7 +781,7 @@ function drawFull(x,cw,chh,a){x.fillStyle='#f1eee6';x.fillRect(0,0,cw,chh);const
  if(holding)marker(x,ox+(cursor.x-a*TW)*s,oy+cursor.y*s);else if(waiting())marker(x,ox+aim.x*s,oy+aim.y*s);
  return{s,ox,oy}}
 // you are the shape: your own shape and colour mark where your line is
-function marker(x,cx,cy){{const el=(performance.now()-arriveT)/800;if(el>=0&&el<1){x.save();x.globalAlpha=(1-el)*.5;x.strokeStyle='#141210';x.lineWidth=2;x.beginPath();x.arc(cx,cy,14+el*46,0,7);x.stroke();x.restore()}}if(GAME()&&holding&&lineShape){const left=Math.max(0,1-(performance.now()-lineT)/LIFE),r=15+Math.sin(performance.now()/200)*1.5;if(!lineCol)lineCol=nextCol();stamp(x,{lw:LW*VS,shape:lineShape,color:lineCol,r,x:cx,y:cy,rot:0});
+function marker(x,cx,cy){{const el=(performance.now()-arriveT)/800;if(el>=0&&el<1){x.save();x.globalAlpha=(1-el)*.5;x.strokeStyle='#141210';x.lineWidth=2;x.beginPath();x.arc(cx,cy,14+el*46,0,7);x.stroke();x.restore()}}if(GAME()&&holding&&lineShape){const now=performance.now(),left=Math.max(0,1-(now-lineT)/LIFE),r=15+Math.sin(now/200)*1.5,rdy=goal&&goal.list&&goal.list.some((b,k)=>k>=goal.ai&&!b.saved&&b.t===myN-1&&b.shape===lineShape&&Math.hypot(cursor.x-(b.t*TW+b.x),cursor.y-b.y)<b.r*NEAR);if(!lineCol)lineCol=nextCol();stamp(x,{lw:LW*VS,shape:lineShape,color:lineCol,r,x:cx+(rdy?Math.sin(now/35)*2.5:0),y:cy,rot:rdy?Math.sin(now/45)*.22:0});
  x.strokeStyle='rgba(20,18,16,.18)';x.lineWidth=4;x.beginPath();x.arc(cx,cy,r+8,0,7);x.stroke();x.strokeStyle=left<.3?PAL.red:'rgba(20,18,16,.7)';x.beginPath();x.arc(cx,cy,r+8,-Math.PI/2,-Math.PI/2+left*Math.PI*2);x.stroke();return}if(TURNS&&GAME()&&holding){x.save();x.strokeStyle='rgba(20,18,16,.6)';x.lineWidth=2;x.setLineDash([4,5]);x.beginPath();x.arc(cx,cy,15+Math.sin(performance.now()/200)*1.5,0,7);x.stroke();x.restore();return}if(myMat==null)return;const m=matOf(myMat),r=(m.shape==='comet'?12:15)+Math.sin(performance.now()/200)*1.5;stamp(x,{shape:m.shape,color:m.color,r,x:cx,y:cy,rot:0});x.strokeStyle='rgba(20,18,16,.55)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,r+6,0,7);x.stroke()}
 function drawCarry(g,cx,cy,k){if(!carry||ENDED)return;k=k||1;const left=Math.max(0,carry.until-performance.now()),f=left/(carry.life||10000),R=26*k;
  g.save();g.fillStyle='rgba(247,241,228,.88)';const SW=window.nextOn()?128:46;g.beginPath();g.roundRect?g.roundRect(cx-R-14*k,cy-R-8*k,R*2+SW*k,R*2+16*k,R+8*k):g.rect(cx-R-14*k,cy-R-8*k,R*2+SW*k,R*2+16*k);g.fill();
@@ -841,14 +854,14 @@ function waitCard(){const n=ring.length,pend=stillOnboarding(),pulse=.55+.45*Mat
  {const nb=document.getElementById('nameBox'),r=cv.getBoundingClientRect(),k=(document.documentElement.classList.contains('fakeport')?H:r.height)/H||1,top2=Math.round(Math.min(H-226,ty+56)*k);if(nb&&nb._top!==top2){nb._top=top2;nb.style.top=top2+'px';nb.style.bottom='auto'}}}
 function guides(f){document.body.classList.toggle('playing',GAME()&&roundOn&&!finished);document.body.classList.toggle('naming',GAME()&&!roundOn&&!finished&&!!myN&&!outside);if(finished&&GAME()){drawCheer(x);return} // the end: nothing but the painting
 if(GAME()&&!roundOn&&myN&&!outside){waitCard();return}
-drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(TURNS&&GAME()&&roundOn)drawAsk(x);if(GAME()&&roundOn)drawCarry(x,W/2-50,Math.max(52,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+52));gameGuide(f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
+drawEdges(x,W,H,myN,ring.length,1);drawCheer(x);if(TURNS&&GAME()&&roundOn)drawAsk(x);if(GAME()&&roundOn)drawInk(x,W/2,Math.max(48,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+44),.85);drawBursts(x,f);const t=performance.now()/1000,n=ring.length,a=myN-1,lx=cursor.x-a*TW,cy=Math.max(80,Math.min(H-130,f.oy+cursor.y*f.s));
  if(incoming){const d=incoming.dir==='R'?-1:1;arrow(x,d<0?14:W-14,H/2,d,t);pill(x,`Lean toward #${incoming.n} to catch the brush`,d<0?14:W-14,H/2-50,d<0?'left':'right');return}
  if(offering){const d=offering.dir==='R'?1:-1;arrow(x,d>0?W-14:14,cy,d,t);pill(x,`Hold it there: #${offering.n} leans in to catch`,d>0?W-14:14,cy-46,d>0?'right':'left');return}
  if(holding){const nearR=lx>TW-120,nearL=lx<120&&myN>1;
-  if(nearR&&!taught.pass){arrow(x,W-14,cy,1,t);pill(x,'Roll it off to pass it on',W-14,cy-46,'right')}
-  else if(nearL&&!taught.pass){arrow(x,14,cy,-1,t);pill(x,'Roll it off to pass it back',14,cy-46,'left')}
-  else{const idle=performance.now()-lastActive,d=taught.tilt?2500:300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al)}}}
- else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);if(!GAME())pill(x,TOGETHER?'The line is elsewhere · shake to add your shapes':'The line is somewhere else',dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
+  if(nearR&&!taught.pass&&!GAME()){arrow(x,W-14,cy,1,t);pill(x,'Roll it off to pass it on',W-14,cy-46,'right')}
+  else if(nearL&&!taught.pass&&!GAME()){arrow(x,14,cy,-1,t);pill(x,'Roll it off to pass it back',14,cy-46,'left')}
+  else if(!taught.tilt){const idle=performance.now()-lastActive,d=300;if(idle>d){const al=Math.min(1,(idle-d)/800);ghostPhone(x,t,al)}}}
+ else if(roundOn){const h=ring.find(o=>o.id===holder);if(h&&h.n!==myN&&!GAME()){const dir=h.n>myN?1:-1;arrow(x,dir>0?W-14:14,H/2,dir,t);if(!GAME())pill(x,TOGETHER?'The line is elsewhere · shake to add your shapes':'The line is somewhere else',dir>0?W-14:14,H/2-50,dir>0?'right':'left')}}}
 function step(){move();const a=Math.max(0,myN-1);if(clean()){const f=drawFull(x,W,H,a);guides(f);requestAnimationFrame(step);return}
  const f=drawView(x,W,H,10,holding||Math.floor(cursor.x/TW)===a,a,a+1);
  // the edges: who is on the other side
@@ -874,6 +887,7 @@ function onTurn(p){if(!p.from)window.__g0=performance.now();if(!p.from&&p.player
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
+ if(!p.from){ink=1;inkLow=false}else if(p.ink!=null){const nv=Math.min(1,p.ink+INK_REFILL);inkUpA=nv-p.ink;inkUpT=performance.now();ink=nv;if(p.to===me.id){try{SND.refill&&SND.refill()}catch(_){}}}
  if(TURNS){if(!p.from&&p.picks)Object.assign(picks,p.picks);if(!p.from){const w=ring.findIndex(o=>o.id===p.to);ask={who:w<0?0:w,k:0,got:null,v:1};askNote=null}else if(p.ask)gotAsk(p.ask)}
  if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
@@ -889,7 +903,7 @@ function cross(dir,ok){if(!holding)return;
  offering=null;SND.brush(0);SND.lift();SND.cross();const ch=SND.chordIdx()+1;SND.setActive(false);flush(true);sid=null;holding=false;summary.to=Math.round(cursor.x)+','+Math.round(cursor.y);
  const i=myN-1;let t=dir==='R'?i+1:i-1;if(GAME()){t=(t+ring.length)%ring.length;let k=0;while(ring[t]&&ring[t].away&&t!==i&&k++<ring.length)t=(t+(dir==='R'?1:-1)+ring.length)%ring.length;if(t===i)return}edgeFx(dir==='R'?'outR':'outL');
  if(dir==='R'&&t>=ring.length){send('done',{from:me.id});onEnd({title:'',line:''},true)}
- else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,ask:TURNS?ask:undefined,shape:GAME()?lineShape:undefined,next:GAME()?lineNext:undefined,col:GAME()?lineCol:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);taught.pass=true;passing={p,dir,t:performance.now(),tries:0}}
+ else{const p={from:me.id,to:ring[t].id,n:turnN+1,ch,cursor:[dir==='R'?(t*TW)+2:(t+1)*TW-2,cursor.y],summary,ask:TURNS?ask:undefined,ink:INKMODE()?ink:undefined,shape:GAME()?lineShape:undefined,next:GAME()?lineNext:undefined,col:GAME()?lineCol:undefined,left:GAME()?Math.max(0,LIFE-(performance.now()-lineT)):undefined};send('turn',p);onTurn(p);taught.pass=true;passing={p,dir,t:performance.now(),tries:0}}
  haptic([70,30,40,50,25,70,12])
  updateButtons()}
 // the game is over for this phone: it leaves the room, so the next game doesn't count it (Play again reloads)
@@ -921,7 +935,7 @@ async function recordVideo(){if(REPLAY)return;const n=Math.max(1,endN||ring.leng
 $('saveVid').onclick=()=>recordVideo();
 $('saveMine').onclick=()=>savePhone(false);$('saveAll').onclick=()=>savePhone(true);
 $('mode').value=MODE==='multi'?'multi':'game';$('mode').onchange=()=>setMode($('mode').value);
-if(qs.has('debug'))window.__dbg={ask:()=>ask,more:n=>{goal.total=40;for(let i=0;i<n;i++)addOutline(0);return goal.list},rec:()=>recEv.map(e=>e[1].k).join(''),carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
+if(qs.has('debug'))window.__dbg={ask:()=>ask,ink:()=>ink,more:n=>{goal.total=40;for(let i=0;i<n;i++)addOutline(0);return goal.list},rec:()=>recEv.map(e=>e[1].k).join(''),carry:()=>carry&&[carry.shape,carry.next,Math.round((carry.until-performance.now())/1000)],need:()=>needed(),st:()=>({ENDED,finished,sess:curSess,lead:isLead(),roundOn,locked,myN,outside,ring:ring.map(o=>[o.n,o.away?'away':'here'])}),cross:d=>cross(d,true),cheer:()=>cheer&&[cheer.shape,[...new Set(cheer.parts.map(q=>q.s))]],setShape:k=>{lineShape=k;lineT=performance.now()},cur:()=>[cursor.x,cursor.y,vis,myN],goal:()=>goal,score:()=>score,shape:()=>localRule().shape,holding:()=>holding,put:(x,y)=>{cursor.x=x;cursor.y=y},shake:()=>shake(),spin:()=>spin()};
 function takeLine(why,cur){const q={from:why,to:me.id,n:Math.max(turnSeen,turnN)+1,ch:SND.chordIdx(),cursor:cur||[(myN-1)*TW+TW/2,TH/2],ask:TURNS?ask:undefined,shape:GAME()?lineShape||undefined:undefined};passing=null;send('turn',q);onTurn(q)}
 setInterval(()=>{const now=performance.now();if(!roundOn||finished||!myN)return;
  if(holding)send('sync',{players:locked,holder:me.id,goal,ask:TURNS?ask:undefined,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN});
@@ -970,6 +984,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   carry:p=>{carry={...p,until:performance.now()+p.left};if(!roundOn&&!outside&&!finished&&performance.now()-(window.__askT||0)>3000){window.__askT=performance.now();send('hi',{id:me.id,w:!!myN})}}, // a game is running and I am not in it (I missed its start): ask where things stand
   cfg:p=>{if(!roundOn||!holding)window.__applyCfg&&window.__applyCfg(p)},
   count:p=>{if(!roundOn&&!countT){countT=performance.now();setTimeout(()=>{countT=0},2600)}},
+  ink:p=>{if(!holding&&p&&p.v!=null)ink=p.v},
   ask:p=>gotAsk(p),
   fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},
   exit:p=>{if(roundOn&&!outside&&window.__home)window.__home()},
