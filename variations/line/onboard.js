@@ -75,7 +75,7 @@ let LN=4,LME=1,liveRow=false,lch=null;const meInfo=window.__me||{id:Math.random(
 (async()=>{try{if(!window.supabase)await window.sbReady;if(!window.supabase||!window.__sb)return;const room=(qs.get('room')||(document.getElementById('room')||{}).value||'miro');
  lch=window.supabase.createClient(window.__sb.url,window.__sb.key).channel('lobby2-'+room,{config:{presence:{key:meInfo.id}}});
  lch.on('presence',{event:'sync'},()=>{const st=lch.presenceState(),ids=Object.keys(st).sort((a,b)=>(st[a][0].t-st[b][0].t)||(a<b?-1:1)),i=ids.indexOf(meInfo.id);window.__lobby=ids;try{window.__onLobby&&window.__onLobby()}catch(_){}if(i>=0){LN=ids.length;LME=i;liveRow=true}});
- lch.on('broadcast',{event:'mus'},({payload:p})=>{try{if(p&&p.v&&window.__setMus&&p.v!==(window.__mus&&window.__mus()))window.__setMus(p.v);if(p&&p.d&&window.__setDif)window.__setDif(p.d)}catch(_){}}); // the leader's music and difficulty reach phones still on the welcome screen or in the tutorial
+ lch.on('broadcast',{event:'mus'},({payload:p})=>{try{if(p&&p.v&&window.__setMus&&p.v!==(window.__mus&&window.__mus()))window.__setMus(p.v);if(p&&p.d&&window.__setDif)window.__setDif(p.d);if(p&&p.s&&window.__setInkS&&!document.body.classList.contains('playing'))window.__setInkS(p.s)}catch(_){}}); // the leader's music and difficulty reach phones still on the welcome screen or in the tutorial
  window.__lobbySend=(ev,p)=>{try{lch.send({type:'broadcast',event:ev,payload:p})}catch(_){}};
  lch.subscribe(st=>{if(st==='SUBSCRIBED')lch.track({t:meInfo.t})})}catch(e){}})();
 window.__leaveLobby=()=>{try{lch&&lch.untrack&&lch.untrack()}catch(e){}leaveLobby()};
