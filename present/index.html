@@ -51,7 +51,7 @@ canvas.fill{width:100%;height:100%;display:block}
 #simf{position:absolute;left:0;right:0;top:0;height:calc(100vh - var(--camH,40vh) - 3vh);width:100%;border:0;display:none;background:transparent;z-index:1}
 #stage.demo #simf{display:block}#stage.demo #wake{left:auto;right:2vw;transform:none}#stage.demo #paint{visibility:hidden}#stage.demo.live #paint{visibility:visible}#stage.demo.live #simf{display:none}
 #lobbyRing{position:absolute;display:none;z-index:2;pointer-events:none}
-#liveRing{position:absolute;display:none;z-index:2;pointer-events:none}#liveRing.on{display:block}#stage.demo.live #liveRing{display:none}
+#liveRing{position:absolute;display:none;z-index:2;pointer-events:none}#liveF{position:absolute;display:none;border:0;z-index:3;background:transparent;pointer-events:none}#stage.demo #liveF{display:block}#stage.demo #liveRing,#stage.demo #lobbyRing,#stage.demo #simf{visibility:hidden!important} /* the demo slide shows Sofi's /live mirror where the simulation was; the camera stays */#liveRing.on{display:block}#stage.demo.live #liveRing{display:none}
 #stage.demo:not(.live) #lobbyRing.on{display:block}
 #lobbyRing svg{width:100%;height:100%;display:block}
 #lobbyRing .pop{transform-box:fill-box;transform-origin:50% 50%;animation:lrPop .55s cubic-bezier(.3,1.6,.5,1) both}
@@ -637,7 +637,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 <div id="stage">
  <iframe id="paint" title="The live painting" allow="autoplay; fullscreen; camera; microphone"></iframe>
  <div id="lobbyRing" aria-live="polite"><svg viewBox="0 0 1000 1000" role="img" aria-label="The phones that have joined, in a circle"></svg></div>
- <canvas id="liveRing" aria-label="The real game, live: every phone in the circle"></canvas>
+ <canvas id="liveRing" aria-label="The real game, live: every phone in the circle"></canvas><iframe id="liveF" title="Share the Line, live: the real game, mirrored (Sofi's /live)" allow="autoplay"></iframe>
  <iframe id="simf" title="The phones in a circle" src="../sim/?embed&amp;n=5"></iframe>
  <video id="cam" autoplay playsinline muted></video>
  <div id="join"><canvas id="qr1"></canvas><div class="jt"><b>Join with your phone</b><span id="joinUrl"></span><span id="phones"></span></div><button id="joinMin" aria-label="Fold the join code" title="Fold / unfold"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -677,6 +677,10 @@ drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=short
     else g.fillRect(x-.3,y-.3,S+.6,S+.6)}})(performance.now())}$('qQRurl').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'');$('joinBig').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'')}
 // ---------- the live painting: loaded once, kept alive ----------
 const paint=$('paint');paint.src='../variations/line/?screen&embed&room='+room+etch;
+{ // Sofi's live mirror (/live) on the demo slide, listening to the same room; its 'click to start' card is hidden, and the first key or click in the deck starts its sound
+ const lf=$('liveF');lf.src='../live/?nogate&room='+room;const goOff=()=>{try{const d=lf.contentDocument,gb=d&&d.getElementById('go');if(gb&&!gb.classList.contains('off')){gb.classList.add('off')}}catch(e){}};
+ lf.addEventListener('load',()=>{goOff();setTimeout(goOff,800)});let lsnd=false;const start=()=>{if(lsnd)return;try{const gb=lf.contentDocument.getElementById('go');gb.classList.remove('off');gb.click();lsnd=true}catch(e){}};addEventListener('keydown',start);addEventListener('pointerdown',start);
+ setInterval(()=>{try{lrPlace()}catch(e){}},500)}
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
 // ---------- the real room's circle: one phone appears for each phone that joins, until the game starts ----------
 const LR={n:-1,started:false};
@@ -695,7 +699,7 @@ function lrDraw(n){const sv=document.querySelector('#lobbyRing svg'),NS='http://
  const big=n===0?'':n===1?'1 phone':`${n} phones`,small=n===0?'waiting for phones to join…':n===1?'waiting for more…':'the leader shakes to start',y=n<=1?110:495;
  if(big)sv.appendChild(mk('text',{class:'ctr',x:500,y,'font-size':48,'font-weight':700,fill:'#141210'},big));
  sv.appendChild(mk('text',{class:'ctr',x:500,y:y+(big?42:0),'font-size':21,'font-weight':600},small))}
-function lrPlace(){const f=document.getElementById('simf'),b=document.getElementById('lobbyRing'),c=document.getElementById('liveRing');if(!f||!b)return;const box={left:f.offsetLeft+'px',top:f.offsetTop+'px',width:f.offsetWidth+'px',height:f.offsetHeight+'px'};Object.assign(b.style,box);if(c)Object.assign(c.style,box)}
+function lrPlace(){const f=document.getElementById('simf'),b=document.getElementById('lobbyRing'),c=document.getElementById('liveRing');if(!f||!b)return;const box={left:f.offsetLeft+'px',top:f.offsetTop+'px',width:f.offsetWidth+'px',height:f.offsetHeight+'px'};Object.assign(b.style,box);if(c)Object.assign(c.style,box);const lf=document.getElementById('liveF');if(lf&&f.offsetWidth)Object.assign(lf.style,box)}
 addEventListener('resize',lrPlace);
 function lrUpdate(st){const n=st.phones||0,playing=!!st.holder||!!st.finished||st.state==='finished'||st.state==='replaying',b=document.getElementById('lobbyRing'),f=document.getElementById('simf');if(!b||!f)return;lrPlace();
  if(LIVE.ok()){LR.started=playing;b.classList.toggle('on',!playing);f.style.visibility='hidden';$('liveRing').classList.toggle('on',playing);if(!playing&&n!==LR.n){lrDraw(n);LR.n=n}return} // the real game, mirrored live (below); the simulation is only a fallback
