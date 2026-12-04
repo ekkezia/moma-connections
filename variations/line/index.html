@@ -201,7 +201,7 @@ try{window.__muted=localStorage.getItem('line-sound')==='0'}catch(_){}
 var roomSpd=0,roomNext=null; // the leader's settings, shared with every phone
 window.nextOn0=()=>{try{return localStorage.getItem('line-next')!=='0'}catch(_){return true}};window.nextOn=()=>roomNext==null?window.nextOn0():roomNext; // show the next shape in the strip (setting)
 window.lineSpeed=()=>{if(roomSpd)return roomSpd;let v=1.5;try{const k=parseFloat(localStorage.getItem('line-speed'));if(k>0)v=k}catch(_){}return v}; // how fast the line rolls: 1 = the old speed; the default is 1.5
-const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.3+.7*Math.min(1,(performance.now()-g0)/90000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
+const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.7+.3*Math.min(1,(performance.now()-g0)/60000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
 const TURNS=qs.has('turns'); /* asking, in turns: each phone owns a shape; on your turn you ask out loud for someone's, the line goes to fetch it across everyone in between, and comes back (short link /t) */
 const FREE=qs.has('free')||TURNS; /* free drawing: no outlines to fill, stamp anywhere, the painting ends on a timer (short link /f) */window.__free=FREE;if(FREE)document.body.classList.add(TURNS?'turns':'free');
 const BASE=qs.get('room')||(TURNS?'turns':FREE?'free':'miro'),GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
@@ -646,15 +646,18 @@ function drawAsk(g){if(!ask||!myN)return;const i=myN-1,n=ring.length,mine=i===as
  g.save();g.font='600 12px "Fira Sans Condensed",system-ui,sans-serif';g.textAlign='center';g.fillStyle='#141210';g.globalAlpha=.5;g.fillText(`turn ${Math.min(ask.k+1,turnsTotal())} of ${turnsTotal()}`,W/2,y0+h+15);g.restore()}
 const buzzWrong=()=>{FX.wrong();haptic([90,60,90,60,90])};
 // the shared ink (3 Dec, 9 pm notes): one bottle for the whole circle. It drains while the line is held, faster as the game goes on; every pass refills it a little. Empty: the painting is done.
-let ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0,LINE_INK=1;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.12,INK_BASE=1/(+qs.get('ink')||55);
+let inkDropT=0,inkDropA=0,freeStamps=0,ink=1,inkUpT=0,inkUpA=0,inkLow=false,inkLast=0,LINE_INK=1;const INKMODE=()=>GAME()&&!FREE,INK_REFILL=+qs.get('refill')||.12,INK_BASE=1/(+qs.get('ink')||55);
 const inkF=v=>Math.max(.06,Math.min(1,.12+v*1.25)); // how thick the line is for this much ink: thinner and thinner, then almost nothing
 function inkTick(){const now=performance.now(),dt=Math.min(.2,(now-(inkLast||now))/1000);inkLast=now;if(!INKMODE()||!roundOn||finished||!holding)return;
  const el=(now-(window.__g0||now))/1000;ink=Math.max(0,ink-dt*INK_BASE*(1+el/50));if(ink<=0){ink=0;send('ink',{v:0});finishGame()}}
 setInterval(()=>{if(INKMODE()&&roundOn&&!finished){if(holding)send('ink',{v:ink});try{SND.setInk&&SND.setInk(ink)}catch(_){}if(ink<.2&&!inkLow){inkLow=true;try{SND.inkLow&&SND.inkLow()}catch(_){}}if(ink>.25)inkLow=false}},400);
+function inkPenalty(){if(!INKMODE())return;freeStamps++;const cost=Math.min(.12,.03+.02*(freeStamps-1)); /* stamps anywhere (not on an outline) without passing the line: each one costs more ink */
+ const before=ink;ink=Math.max(0,ink-cost);inkDropA=before-ink;inkDropT=performance.now();send('inkDrop',{v:ink,a:inkDropA});try{SND.inkDrop?SND.inkDrop():FX.wrong()}catch(_){}haptic([30,30,30]);if(ink<=0){send('ink',{v:0});finishGame()}}
 function drawInk(g,cx,cy,k){if(!INKMODE()||!roundOn||finished)return;const now=performance.now(),up=now-inkUpT<1400?inkUpA*(1-(now-inkUpT)/1400):0,low=ink<.2;g.save();g.translate(cx,cy);g.scale(k,k);
  if(now-inkUpT<1000){g.globalAlpha=.35*(1-(now-inkUpT)/1000);g.fillStyle='#f3c21f';g.beginPath();g.arc(0,6,30,0,7);g.fill();g.globalAlpha=1}
- const body=()=>{g.beginPath();g.roundRect?g.roundRect(-15,-12,30,36,8):g.rect(-15,-12,30,36)};g.save();body();g.clip();const top=24-36*ink;g.fillStyle='#141210';g.fillRect(-20,top,40,40);if(up>0){g.fillStyle='#f3c21f';g.fillRect(-20,top,40,36*up)}g.restore();
- g.lineWidth=2;g.strokeStyle=low?(Math.sin(now/180)>0?'#d0281c':'#141210'):'#141210';body();g.stroke();g.restore()}
+ const dr=now-inkDropT<900?1-(now-inkDropT)/900:0;if(dr>0){g.globalAlpha=.4*dr;g.fillStyle='#d0281c';g.beginPath();g.arc(0,6,26+(1-dr)*12,0,7);g.fill();g.globalAlpha=1;g.scale(1+.12*dr*Math.abs(Math.sin(now/70)),1+.12*dr*Math.abs(Math.sin(now/70)))}
+ const body=()=>{g.beginPath();g.roundRect?g.roundRect(-15,-12,30,36,8):g.rect(-15,-12,30,36)};g.save();body();g.clip();const top=24-36*ink;g.fillStyle='#141210';g.fillRect(-20,top,40,40);if(up>0){g.fillStyle='#f3c21f';g.fillRect(-20,top,40,36*up)}if(dr>0){g.fillStyle='#d0281c';g.fillRect(-20,top-36*inkDropA*dr,40,36*inkDropA*dr)}g.restore();
+ g.lineWidth=2;g.strokeStyle=dr>0?'#d0281c':low?(Math.sin(now/180)>0?'#d0281c':'#141210'):'#141210';body();g.stroke();g.restore()}
 const NEAR=3; // how forgiving: a stamp counts if it lands within three radii of the outline's centre
 function pendingFor(t){return goal.list.some((b,k)=>k>=goal.ai&&b.t===t&&!b.saved)}
 function addOutline(t){const n=ring.length||1,pend=goal.list.length-goal.ai;if((goal.k||0)+pend>=goal.total)return;const last=goal.list[goal.list.length-1];
@@ -700,7 +703,7 @@ function shake(pos){const SX=pos?pos[0]:cursor.x,SY=pos?pos[1]:cursor.y;
    burstAt(b.t*TW+b.x,b.y,b.shape,col);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9, /* a stamp that fills an outline lands a little turned, never all the same */ch:SND.chordIdx()});
    taught.stampOK=true;if(cand.k===goal.ai){fillActive();return}
    b.saved=true;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);SND.shape(b.r,b.shape,col);haptic([40,40,40]);if(!INKMODE()){say('Saved: it counts when its turn in the chain comes.');setTimeout(()=>say(''),2600)}return}
-  const R=SIZES.medium*(0.7+Math.random()*.6);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
+  inkPenalty();if(finished)return;const R=SIZES.medium*(0.7+Math.random()*.6);lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:lineShape,color:col,r:R,by:me.id,x:SX,y:SY,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});summary.shapes++;SND.shape(R,lineShape,col);haptic(40);return}if(waiting()){const r=localRule(),R=SIZES[r.size]*(0.7+Math.random()*.4);emit({k:'stamp',t:myN-1,shape:r.shape,color:r.color,r:R,by:me.id,x:(myN-1)*TW+aim.x,y:aim.y,rot:(Math.random()-.5)*1.2,ch:SND.chordIdx()});SND.shape(R,r.shape,r.color);haptic(40);rule=localRule();showRule();return}
  if(!holding)return;
  if(GAME()&&goal&&goal.t===myN-1){const r0=localRule(),near=Math.hypot(SX-(goal.t*TW+goal.x),SY-goal.y)<goal.r*2.2;
   if(near&&r0.shape===goal.shape){emit({k:'stamp',t:myN-1,shape:r0.shape,color:r0.color,r:goal.r,by:me.id,x:goal.t*TW+goal.x,y:goal.y,rot:0,ch:SND.chordIdx()});SND.shape(goal.r,r0.shape,r0.color);setTimeout(()=>{try{SND.spiral()}catch(e){}},250);haptic([40,40,40,40,120])
@@ -887,7 +890,7 @@ function onTurn(p){if(!p.from)window.__g0=performance.now();if(!p.from&&p.player
  if(!p.from){if(p.to!==me.id&&holding&&turnN===0&&performance.now()-turnStart<4000&&me.id<p.to){setTimeout(()=>send('turn',{from:null,to:me.id,n:0,cursor:[cursor.x,cursor.y],mode:MODE}),250);return}turnSeen=0}
  else{if(p.n<turnSeen)return;if(p.to===me.id&&holding&&p.n===turnN){send('ack',{n:p.n});return}if(p.n===turnSeen&&holder===p.to&&p.to!==me.id&&roundOn)return;turnSeen=p.n;if(p.to===me.id&&p.from!==me.id)send('ack',{n:p.n})}
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
- if(!p.from){ink=1;inkLow=false}else if(p.ink!=null){const nv=Math.min(1,p.ink+INK_REFILL);inkUpA=nv-p.ink;inkUpT=performance.now();ink=nv;if(p.to===me.id){try{SND.refill&&SND.refill()}catch(_){}}}
+ freeStamps=0;if(!p.from){ink=1;inkLow=false}else if(p.ink!=null){const nv=Math.min(1,p.ink+INK_REFILL);inkUpA=nv-p.ink;inkUpT=performance.now();ink=nv;if(p.to===me.id){try{SND.refill&&SND.refill()}catch(_){}}}
  if(TURNS){if(!p.from&&p.picks)Object.assign(picks,p.picks);if(!p.from){const w=ring.findIndex(o=>o.id===p.to);ask={who:w<0?0:w,k:0,got:null,v:1};askNote=null}else if(p.ask)gotAsk(p.ask)}
  if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;FIN=null;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
@@ -996,6 +999,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   cfg:p=>{if(!roundOn||!holding)window.__applyCfg&&window.__applyCfg(p)},
   count:p=>{if(!roundOn&&!countT){countT=performance.now();setTimeout(()=>{countT=0},2600)}},
   ink:p=>{if(!holding&&p&&p.v!=null)ink=p.v},
+  inkDrop:p=>{if(!holding&&p){ink=p.v;inkDropA=p.a||0;inkDropT=performance.now()}},
   ask:p=>gotAsk(p),
   fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},
   exit:p=>{if(roundOn&&!outside&&window.__home)window.__home()},
