@@ -336,7 +336,7 @@ const BAND=(()=>{
 let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swing: the off-beat lands at 64% of the beat
  const ROLES=['drums','bass','piano','sax','guitar','vibes','marimba'];
  // MUSIC STYLES (Settings, set by the leader, the same on every phone; ?style=house to force one). Since 4 Dec 01:00.
- const STYLES={raw:{bpm:152,sw:.66,pure:0},modal:{bpm:112,sw:.64,pure:0},free:{bpm:168,sw:.6,pure:0},ballad:{bpm:72,sw:.62,pure:1},kezia:{bpm:112,sw:.64,pure:1},house:{bpm:122,sw:.5,pure:0,el:1},electro:{bpm:96,sw:.5,pure:0,el:1}};
+ const STYLES={raw:{bpm:152,sw:.66,pure:0},modal:{bpm:112,sw:.64,pure:0},free:{bpm:168,sw:.6,pure:0},ballad:{bpm:72,sw:.62,pure:1},kezia:{bpm:112,sw:.64,pure:1},house:{bpm:122,sw:.5,pure:0,el:1},electro:{bpm:96,sw:.5,pure:0,el:1},chord:{bpm:66,sw:.5,pure:1,ch:1}}; // chord: 'One chord', each phone holds one note (see ONE CHORD below)
  const STYLE=()=>{let k=qs.get('style')||window.__style||(qs.has('formal')?'kezia':'modal');return STYLES[k]?k:'modal'};
  let styleNow=null;function styleTick(){const k=STYLE();if(k===styleNow)return;styleNow=k;BPM=STYLES[k].bpm;SW=STYLES[k].sw;BEAT=60/BPM;clock0=null;next=-1;gameT=0}
  const PUREF=()=>!!STYLES[STYLE()].pure;
@@ -409,7 +409,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // ---- who am I in the band ----
  // who plays what: the leader (the first phone) is always the drums; everyone else gets an instrument at random for this game.
  // Every phone works out the same shuffle (it is seeded by the leader's id, or by window.__bandSeed in the simulation), so no two phones double up.
- function roleOf(i){if(PUREF())return QUARTET[i%4];if(i===0||!TRY)return ROLES[i%ROLES.length];const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+ function roleOf(i){if(STYLE()==='chord')return CT_NAME[i%5]+(i>=5?' (high)':'');if(PUREF())return QUARTET[i%4];if(i===0||!TRY)return ROLES[i%ROLES.length];const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
   const r=seeded(h||1),rest=ROLES.slice(1);for(let k=rest.length-1;k>0;k--){const j=r()*(k+1)|0;[rest[k],rest[j]]=[rest[j],rest[k]]}return rest[(i-1)%rest.length]}
  function seat(){const L=window.__lobby||[],me=window.__me&&window.__me.id;let i=L.indexOf(me);if(i<0)i=0;return{i,n:Math.max(1,L.length,i+1),role:roleOf(i),soft:i>=ROLES.length?.65:1}}
  // ---- the parts: what each instrument plays on one beat (k counts beats since 1970, so every phone agrees) ----
@@ -533,9 +533,65 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
     if(pos%2===0||Math.random()<.35)return;const {out,S}=P.notesIn(pos===3?nx:c),ct=out.filter(x=>S.ct.has(((x%12)+12)%12));let m=P.near(ct,P.last+P.dir*3);if(m===P.last)m=P.near(ct.filter(x=>x!==P.last),P.last+P.dir*3)||m;
     if(m>=hi-2||m<=lo+2)P.dir=-P.dir;P.last=m;note(inst,m,t+BEAT*SW+rnd(-.006,.01),vol*v*(pos%2?.8:1)*rnd(.85,1.1),{dur:BEAT*.4,lp,pan:.45})}};
   return PL[role]=P}
+ // ---- ONE CHORD (style 'chord', since 4 Dec): each phone holds ONE note of a chord, so the chord is only whole when everyone is there ----
+ // Phone #1 holds the root (an octave up: phones can't play low), #2 the 3rd, #3 the 7th, #4 the 9th, #5 the 5th, then the same again an
+ // octave higher. A soft sustained tone (sine with a little overtone, slow tremolo), re-struck gently on the room's clock every two bars
+ // (half the phones on one bar, half on the next, each a few ms apart, so small sync differences sound like shimmer). No beat, no drums, no bass.
+ // The chord moves ONLY when the line is passed (the chord number travels with the pass: SND.setChord), never on the clock.
+ // A stamp adds one high bell note; the end swells the home chord once and fades.
+ const CHORD=()=>STYLE()==='chord',CT_K=[0,1,3,4,2],CT_NAME=['root','3rd','7th','9th','5th'],CT_W=[[58,69],[62,74],[64,77],[66,79],[61,73]];
+ function ctWin(i){const g=Math.min(1,Math.floor(i/5));let [lo,hi]=CT_W[i%5];lo+=12*g;hi=Math.min(88,hi+12*g);if(hi-lo<11)lo=hi-11;return[lo,hi]}
+ function ctPc(c,i){const k=CT_K[i%5],m=c.v[k]!=null?c.v[k]:c.v[0]+(k===4?14:7);return((m%12)+12)%12}
+ function ctTone(c,i,prev){const [lo,hi]=ctWin(i),pc=ctPc(c,i),ref=prev!=null?prev:(lo+hi)/2;let b=null;for(let m=lo;m<=hi;m++)if(((m%12)+12)%12===pc&&(b==null||Math.abs(m-ref)<Math.abs(b-ref)))b=m;return b} // the nearest note: voice-leading
+ const ctPan=i=>(((i*.618)%1)-.5)*.8;
+ // one held tone: attack and release on separate gains (so a crossfade never has to cancel a ramp), a third gain for re-striking
+ function hold(m,t,vol,o={}){const f=mtof(m),a=A.createGain(),r=A.createGain(),env=A.createGain(),tr=A.createGain(),lp=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():null,atk=o.atk||.15;
+  lp.type='lowpass';lp.frequency.value=3200;tr.gain.value=.85;const lf=A.createOscillator(),ld=A.createGain();lf.frequency.value=4.2+((m*7)%10)/18;ld.gain.value=.14;lf.connect(ld);ld.connect(tr.gain);
+  const os=[[1,.62],[1.003,.25],[2.002,.1],[3,.03]].map(([k,g0])=>{const x=A.createOscillator(),g=A.createGain();x.type='sine';x.frequency.value=f*k;g.gain.value=g0;x.connect(g);g.connect(env);x.start(t);return x});
+  env.connect(tr);tr.connect(lp);lp.connect(a);a.connect(r);if(p){p.pan.value=o.pan||0;r.connect(p);p.connect(o.bus||OUT)}else r.connect(o.bus||OUT);
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+atk);lf.start(t);
+  const V={m,t,stopped:0,
+   strike(t2,v2){env.gain.setTargetAtTime(.55,t2,.02);env.gain.setTargetAtTime(1,t2+.06,.35);note('vibraphone',m,t2,v2,{dur:1.6,atk:.01,rel:1.4,lp:4200,pan:o.pan||0})}, // a soft mallet on the held tone
+   swell(t2,peak,len){a.gain.linearRampToValueAtTime(peak,t2+len*.45);a.gain.setTargetAtTime(0,t2+len*.45,len*.22)},
+   stop(t2,rel){if(V.stopped)return;V.stopped=1;r.gain.setValueAtTime(1,Math.max(t2,A.currentTime));r.gain.setTargetAtTime(0,Math.max(t2,A.currentTime),rel/3);const end=Math.max(t2,A.currentTime)+rel*2+.2;os.forEach(x=>x.stop(end));lf.stop(end)}};
+  return V}
+ const CV=new Map();let cNext=null,cEnd=null;const CBAR=()=>4*60/BPM;
+ function cRelease(rel=.8){const t=A.currentTime+.02;CV.forEach(v=>v.stop(t,rel));CV.clear();cNext=null}
+ function cVol(n){return .075*Math.min(1,1.6/Math.sqrt(Math.max(1,n)))} // with several simulated phones on one speaker, each a little softer
+ function chordTick(S,game,ended,paused){
+  const seats=preview?[...Array(preview).keys()]:[S.i],n=seats.length,vol=cVol(n);DRY.gain.setTargetAtTime(0,A.currentTime,.2);
+  if(paused||!on||window.__muted){OUT.gain.setTargetAtTime(0,A.currentTime,.2);if(CV.size)cRelease(.5);cEnd=null;return}
+  if(ended){OUT.gain.setTargetAtTime(VOL.music,A.currentTime,.3);
+   if(!cEnd){const half=CBAR()/2,endW=Math.ceil((nowS()+.3)/half)*half,tE=Math.max(A.currentTime+.05,toA(endW)),c=hchord(0);cEnd={t:tE}; // THE END: every phone together, on the same half-bar, swells the home chord once and lets it go
+    seats.forEach(i=>{const old=CV.get(i),m=ctTone(c,i,old?old.m:null);if(old)old.stop(tE-.25,.5);const v=hold(m,tE-.05,vol*.6,{atk:.25,pan:ctPan(i)});v.swell(tE+.2,vol*1.7,4);v.strike(tE,.07*Math.min(1,1.6/Math.sqrt(n)));v.stop(tE+7,.8);CV.set(i,v)})}
+   return}
+  if(cEnd){cEnd=null;cRelease(.3)}
+  const want=!game,stg=preview?2:!document.getElementById('ob')&&document.body&&!document.body.classList.contains('ob')?Math.max(stage,2):stage;
+  OUT.gain.setTargetAtTime(VOL.music*(game?GAMEV:STAGEV[stg]),A.currentTime,want?.8:.4);
+  const c=hchord(hk),now=A.currentTime;
+  CV.forEach((v,i)=>{if(!seats.includes(i)){v.stop(now+.02,1);CV.delete(i)}});
+  seats.forEach(i=>{const v=CV.get(i);
+   if(!v){const m=ctTone(c,i,null),nv=hold(m,now+.05,vol,{atk:1.2,pan:ctPan(i)});nv.ci=hk;CV.set(i,nv);return} // a phone joins: its note fades in, and the chord grows
+   if(v.ci!==hk){const m=ctTone(c,i,v.m);if(m===v.m){v.ci=hk;return} // a common tone: it just stays
+    v.stop(now+.05,.9);const nv=hold(m,now+.05,vol,{atk:.45,pan:ctPan(i)});nv.ci=hk;CV.set(i,nv)}}); // the pass: crossfade to the new chord, to the nearest note
+  const bar=CBAR(),nowW=nowS();if(cNext==null)cNext=Math.floor(nowW/bar)+1;
+  while(cNext*bar<nowW+LOOK){seats.forEach(i=>{if(cNext%2!==i%2)return;const t=toA(cNext*bar+(i%5)*.06+Math.floor(i/5)*.03),v=CV.get(i);if(v&&t>A.currentTime+.01){v.strike(t,.05*Math.min(1,1.6/Math.sqrt(n)))}});cNext++}}
+ // the effects in this style: gentle, and always on this phone's own chord tone
+ function cFx(name,a){if(!ctx())return;if(A.state==='suspended')A.resume();const S=seat(),t=A.currentTime+.03;bus=FX;try{
+  if(name==='call'){const i=a.si!=null?a.si:S.i,m=fold(ctTone(hchord(hk+1),i,null)+12,76,91);chime(m,t,.04,{pan:ctPan(i)});feel(t,25)} // the passer: one soft bell, on its note of the chord the line carries on to
+  else if(name==='answer'){const i=a.si!=null?a.si:S.i,m=ctTone(hchord(hk),i,null);note('vibraphone',m,t+.12,.08,{dur:1.4,rel:1,lp:4200,pan:ctPan(i)});feel(t,[30,60,30])}
+  else if(name==='stamp'){const i=a.si!=null?a.si:S.i,c=hchord(hk),m=fold(ctTone(c,i,null)+24,79,96);note('vibraphone',m,t,.07,{dur:.35,atk:.005,rel:.45,lp:6000,pan:ctPan(i)});feel(t,12);
+   if(a.big)chime(fold(ctTone(c,(i+2)%5,null)+24,79,98),t+.16,.025,{short:1,pan:ctPan(i)})} // one bright note on top, two octaves up
+  else if(name==='right'){const c=hchord(hk);[0,1,4,3].forEach((k,j)=>note('vibraphone',fold(ctTone(c,k,null)+12,72,91),t+j*.11,.06,{dur:1.2,rel:1,lp:4800}))}
+  else if(name==='spiral'){const c=hchord(hk);[3,4,2,1,0].forEach((k,j)=>note('vibraphone',fold(ctTone(c,k,null)+12,70,91),t+j*.09,.045,{dur:1.6,rel:1.2,lp:4200}))}
+  else if(name==='wrong'){const m=ctTone(hchord(hk),S.i,null);note('vibraphone',m+1,t,.05,{dur:.25,rel:.2,lp:3000});note('vibraphone',m,t+.2,.05,{dur:.6,rel:.4,lp:3000})}
+  else if(name==='shake'){const c=hchord(hk);if(a.starts)[0,1,4,2,3].forEach((i,j)=>note('vibraphone',ctTone(c,i,null),t+j*.08,.07,{dur:2.4,rel:1.4,lp:4200,pan:ctPan(i)}));else{const m=ctTone(c,S.i,null);note('vibraphone',m,t,.09,{dur:1.2,rel:1,lp:4200});chime(fold(m+12,72,91),t+.05,.025,{short:1})}}
+  // 'line' (the hum while drawing) is silent in this style: the held chord is the bed
+ }finally{bus=null}}
  // ---- the scheduler: looks a little ahead, plays whatever falls in the window ----
   function tick(){if(!A)return;styleTick();audioK();FX.gain.setTargetAtTime(window.__muted?0:VOL.fx,A.currentTime,.05);
   const b=document.body,ended=!!b&&b.classList.contains('ended'),game=!!b&&b.classList.contains('playing'),paused=!!b&&b.classList.contains('paused'),S=seat(),lead=S.i===0;
+  if(CHORD()){next=-1;gameT=0;endStart=null;return chordTick(S,game,ended,paused)}if(CV.size)cRelease(.6); // One chord has its own little engine
   if(paused){OUT.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.2);DRY.gain.setTargetAtTime(VOL.music*(0),A.currentTime,.2);next=-1;return}
   // THE ENDING: the game is over, so everyone plays: one chorus of the song, every phone on its own instrument, all in time from the clock
   // (they start together on the next two-bar line), then the last chord rings and the band stops.
@@ -598,9 +654,9 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   const ns=A.createBufferSource(),hp=A.createBiquadFilter(),ng=A.createGain();ns.buffer=nb;hp.type='highpass';hp.frequency.value=6000;ng.gain.value=vol*.35;ns.connect(hp);hp.connect(ng);ng.connect(p||D);ns.start(t)}
  function stepIn(n,prev){if(A.state==='suspended')A.resume();stage=n>=5?2:n>=1?1:0;if(n===prev||prev<1||n<1)return;
   if(qs.get('steps')==='turnaround')return turnaround(n,prev);
-  const fwd=n>prev,bar=Math.floor(nowS()/BEAT/4),c=hchord(bar),tones=[...c.v,...c.v.map(m=>m+12)].sort((a,b)=>a-b),t=A.currentTime+.02;
+  const fwd=n>prev,bar=Math.floor(nowS()/BEAT/4),c=CHORD()?hchord(hk):hchord(bar),tones=[...c.v,...c.v.map(m=>m+12)].sort((a,b)=>a-b),t=A.currentTime+.02;
   const k=Math.max(0,Math.min(tones.length-2,(fwd?prev:n)-1+1)),pair=fwd?[tones[k],tones[k+1]]:[tones[k+1],tones[k]]; // step 1→2 starts on the chord's 2nd note, 2→3 on the 3rd…
-  pair.forEach((m,i)=>ting(m+12>96?m:m+12,t+i*.13,i?.06:.045))}
+  pair.forEach((m,i)=>ting(m+12>96?m:m+12,t+i*.13,(i?.06:.045)*(CHORD()?.5:1)))} // softer in One chord
  function turnaround(n,prev){const fwd=n>prev,R=KEYS[Math.min(3,(fwd?prev:n)-1)],t=A.currentTime+.02;
   let seq=[[0,'maj'],[9,'dom'],[2,'min'],[7,'dom'],[12,'maj']];if(!fwd)seq=[[7,'dom'],[2,'min'],[9,'dom'],[0,'maj']];
   seq.forEach(([deg,q],i)=>{const last=i===seq.length-1,tt=t+i*.15+(last?.08:0),floor=fwd?R-2+i*3:R+10-i*3,vo=voicing(R+deg,q,floor);
@@ -609,7 +665,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(last)note('vibraphone',vo[vo.length-1]+12,tt+.04,.07,{dur:1.4,lp:5200})});
 }
  // ---- a shake in the circle: your instrument answers with a little fill; the leader's shake that starts the game is a count-off ----
- function lobbyShake(starts){if(!ctx())return;bus=FX;try{shakeIn(starts)}finally{bus=null}}
+ function lobbyShake(starts){if(CHORD()){const nowP=performance.now();if(nowP-lastShake<700&&!starts)return;lastShake=nowP;return cFx('shake',{starts})}if(!ctx())return;bus=FX;try{shakeIn(starts)}finally{bus=null}}
  function shakeIn(starts){const nowP=performance.now();if(nowP-lastShake<700&&!starts)return;lastShake=nowP;if(A.state==='suspended')A.resume();
   const t=A.currentTime+.02,bar=Math.floor(nowS()/BEAT/4),c=hchord(bar),S=seat(); // the chord the band is on
   if(starts){tomFill(t,.3);hit('kick-1',t+BEAT*4/3,.2,{f:700});hit('ride-pp',t+BEAT*4/3,.16,{f:7000});const F=hchord(0);note('acoustic_bass',F.root,t+BEAT*4/3,.45,{dur:1.6,lp:1300});F.v.forEach((m,i)=>note('acoustic_grand_piano',m,t+BEAT*4/3+i*.01,.13,{dur:1.6,rel:.5,lp:2800}));note('vibraphone',F.v[3]+12,t+BEAT*4/3+.05,.08,{dur:1.6,lp:5000});return}
@@ -652,13 +708,17 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
   houseA:{name:'House in A minor',ch:['Am7','Am7','Fmaj7','G7sus'],h:1},
   houseB:{name:'Deep house',ch:['Dm7','Gm7','Cm7','Fmaj7'],h:1},
   elecA:{name:'Drift',ch:['Cm7','Cm7','Abmaj7#11','Abmaj7#11','Fm7','Db7#11'],h:1},
+  chordF:{name:'One chord in F',ch:['Fmaj9','Dm9','Bbmaj9','C9sus'],c:1}, // the 'chord' style's songs: slow, consonant, resolving (only that style picks them)
+  chordEb:{name:'One chord in Eb',ch:['Ebmaj9','Cm9','Abmaj9','Bb9sus'],c:1},
+  chordD:{name:'One chord in D',ch:['Dmaj9','Bm9','Gmaj9','A9sus'],c:1},
+  chordAb:{name:'One chord in Ab',ch:['Abmaj9','Fm9','Dbmaj9','Bbm9','Gbmaj9','Eb9sus'],c:1},
   solar:{name:'Solar',ch:['Cmmaj7','Cmmaj7','Gm7','C7','Fmaj7','Fmaj7','Fm7','Bb7','Ebmaj7','Ab7','Dbmaj7','G7']}};
- const QUAL={'6':[0,4,7,9],'maj7':[0,4,7,11],'7':[0,4,7,10],'m7':[0,3,7,10],'m6':[0,3,7,9],'m7b5':[0,3,6,10],'7#11':[0,4,10,18],'mmaj7':[0,3,7,11],'maj7#11':[0,4,11,18],'7sus':[0,5,10,14],'7alt':[0,4,10,15]},PCS={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const QUAL={'6':[0,4,7,9],'maj7':[0,4,7,11],'7':[0,4,7,10],'m7':[0,3,7,10],'m6':[0,3,7,9],'m7b5':[0,3,6,10],'7#11':[0,4,10,18],'mmaj7':[0,3,7,11],'maj7#11':[0,4,11,18],'7sus':[0,5,10,14],'7alt':[0,4,10,15],'maj9':[0,4,7,11,14],'m9':[0,3,7,10,14],'9sus':[0,5,7,10,14]},PCS={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
  const voiced={};
  function sym(c){if(voiced[c])return voiced[c];const m=c.match(/^([A-G])(b|#)?(.*)$/);let pc=PCS[m[1]]+(m[2]==='b'?-1:m[2]==='#'?1:0);pc=(pc+12)%12;
   const q=QUAL[m[3]]||QUAL['7'],r=62+((pc-2+12)%12); // the chord's root between D4 and C#5, the rest stacked on it
   return voiced[c]={n:c,root:36+((pc-0+12)%12)-(pc>=11?12:0),v:q.map(x=>r+x)}}
- const songKey=()=>{const k=window.__song||qs.get('song');if(k&&SONGS[k])return k;const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;const st=STYLE(),RAW=['blues','rhythm','four','atrain','another'],ks=Object.keys(SONGS).filter(x=>x!=='twofive'&&(st==='raw'?RAW.includes(x):st==='modal'?SONGS[x].x:st==='free'?SONGS[x].f:st==='house'?/^house/.test(x):st==='electro'?x==='elecA'||x==='houseA':st==='kezia'?!SONGS[x].x&&!SONGS[x].f&&!SONGS[x].h:!SONGS[x].x&&!SONGS[x].f&&!SONGS[x].h&&!RAW.includes(x)||x==='autumn')); /* kezia: Kezia's arranged quartet and all the standards, as it was before 4 Dec 00:45 */ /* the more open, modal tunes by default; ?formal: the standards */return ks[(h>>>3)%ks.length]};
+ const songKey=()=>{const k=window.__song||qs.get('song');if(k&&SONGS[k])return k;const L=window.__lobby||[],key=String(window.__bandSeed??L[0]??'x');let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;const st=STYLE(),RAW=['blues','rhythm','four','atrain','another'],ks=Object.keys(SONGS).filter(x=>x!=='twofive'&&(st==='chord'?!!SONGS[x].c:!SONGS[x].c)&&(st==='chord'||(st==='raw'?RAW.includes(x):st==='modal'?SONGS[x].x:st==='free'?SONGS[x].f:st==='house'?/^house/.test(x):st==='electro'?x==='elecA'||x==='houseA':st==='kezia'?!SONGS[x].x&&!SONGS[x].f&&!SONGS[x].h:!SONGS[x].x&&!SONGS[x].f&&!SONGS[x].h&&!RAW.includes(x)||x==='autumn'))); /* kezia: Kezia's arranged quartet and all the standards, as it was before 4 Dec 00:45 */ /* the more open, modal tunes by default; ?formal: the standards */return ks[(h>>>3)%ks.length]};
  const song=()=>SONGS[songKey()]; // a different standard each game, chosen from the leader's id (or window.__bandSeed in /sim), so every phone plays the same one
  const PROG={get length(){return song().ch.length}}; // (kept for the names below)
  let hk=0; // the next chord of the song
@@ -670,13 +730,13 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const feel=(t,p)=>{if(!window.__haptic||window.__sim)return;setTimeout(()=>{try{window.__haptic(p)}catch(e){}},Math.max(0,(t-A.currentTime)*1000))};
  // the end's celebration: each stamped shape that pops plays the next note of one chord, climbing (1, 3, 5, 7, 9, then the same an octave up), no chord changes under it
  // the chord the band is playing right now (the ending chorus, the game, or the waiting band), so the end's sounds fit the music
- function curChord(){try{const b=document.body.classList,len=song().ch.length;
+ function curChord(){try{const b=document.body.classList,len=song().ch.length;if(CHORD())return hchord(b.contains('ended')?0:hk);
   if(b.contains('ended')&&endStart!=null){const k=Math.floor((nowS()-endStart)/(60/ENDBPM));return hchord(k<0?0:Math.min(Math.floor(k/4),len)%len)}
   if(b.contains('playing')&&clock0!=null)return hchord(Math.floor(beatAt(nowS()).b/4));
   return hchord(Math.floor(Math.floor(nowS()/(60/BPM))/4))}catch(e){return sym(song().ch[0])}}
  function endArp(i){if(!ctx())return;if(A.state==='suspended')A.resume();const c=curChord(),v=c.v.map(m=>m),r0=v[0];let b=r0;while(b<58)b+=12;while(b>69)b-=12;const L=[0,v[1]-r0,v[2]-r0,v[3]-r0,14],oc=Math.floor(i/5)%3,m=b+L[i%5]+12*oc,t=A.currentTime+.02;
   bus=FX;try{note('vibraphone',m,t,.2,{lp:4200,dur:1.6,rel:1.2,exact:1});chime(m+12,t,.05,{short:1})}finally{bus=null}}
- function duet(kind,si,ci){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
+ function duet(kind,si,ci){if(!SFX)return;if(CHORD())return cFx(kind,{si});if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
  // Three ways to sound a pass (window.__passMode or ?pass=…, while we choose):
  //  'duet'   – question and answer: the passer's instrument asks, the receiver's answers (the first version)
  //  'chords' – two chords of the progression, one per phone: the passer plays the chord the line leaves, the receiver the chord it arrives on
@@ -719,7 +779,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  function dot(i){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();const IT=INTIME()&&clock0!=null,Q=IT?nextEighth(nowS()):null,t=IT?toA(Q.w):A.currentTime+.02,ci=IT?Math.floor(Q.beat/4):hk,c=hchord(ci);
   const tones=c.v.map(m=>fold(m,72,88)).sort((a,b)=>a-b),k=((i|0)%4+4)%4,m=tones[k%tones.length]+(k>=tones.length?12:0),last=i>=999;bus=FX;
   try{note('vibraphone',m,t,.16,{lp:3600,dur:.9,rel:.6,exact:1});if(k===3)note('vibraphone',m+12,t+.12,.06,{lp:4200,dur:.6,rel:.5,exact:1})}finally{bus=null}}
- function ornament(shape,si,cix,big){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{ornIn(shape,si,cix,big)}finally{bus=null}}
+ function ornament(shape,si,cix,big){if(!SFX)return;if(CHORD())return cFx('stamp',{si,big});if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{ornIn(shape,si,cix,big)}finally{bus=null}}
  function ornIn(shape,si,cix,big){const IT=INTIME()&&clock0!=null,Q=IT?nextEighth(nowS()):null,role=voiceOf(si!=null?roleOf(si):seat().role),bl=IT?Q.len:gameT?60/curBpm:BEAT,t=IT?toA(Q.w):A.currentTime+.02,ci=IT?Math.floor(Q.beat/4):cix!=null?cix:TRY?hk++:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():0,c=hchord(ci),q=bl/4;
   if(role==='drums'){const v=DUET/DRUMS*.45;
    if(shape==='circle')for(let i=0;i<4;i++)brushTap(t+i*q,(.08+i*.02)*v,{dec:.05});
@@ -756,7 +816,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
   if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
  }
- return{endArp,pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,dot,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ return{endArp,isChord:()=>CHORD(),chordFx:(n,a)=>cFx(n,a||{}),chordVoices:()=>[...CV].map(([i,v])=>({i,m:v.m,ci:v.ci})),pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,dot,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 function PURE_MODE(){return BAND.pure}
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
@@ -771,6 +831,7 @@ const wrap=(name,f)=>{const o=BASE[name];if(typeof o!=='function')return;BASE[na
 let lastChord=null;
 wrap('setChord',k=>{if(k!=null&&k!==lastChord){if(lastChord!=null)BAND.bump(.5);lastChord=k}}); // every pass anywhere in the circle moves the chord: the drummer hears it
 wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
+['line','right','wrong','spiral','brush'].forEach(n=>{const o=BASE[n];if(typeof o!=='function')return;BASE[n]=function(){if(BAND.isChord()){if(n!=='line'&&n!=='brush')try{BAND.chordFx(n,{})}catch(e){}return}return o.apply(BASE,arguments)}}); // One chord: the line is silent, the other effects gentle, on the chord
 if(PURE_MODE()){const keep=new Set(['unlock','chordIdx','setChord','setActive','band','muted']);for(const k of Object.keys(BASE))if(typeof BASE[k]==='function'&&!keep.has(k))BASE[k]=function(){};} // pure: the band only
 const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:PURE_MODE()?function(){}:BAND.step,lobbyShake:PURE_MODE()?function(){}:BAND.lobbyShake,dot:i=>{try{BAND.dot(i)}catch(e){}},band:BAND});
 window.SND=SND; // handy for trying sounds from the console
