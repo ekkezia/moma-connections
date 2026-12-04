@@ -230,12 +230,59 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- A3: Miró's work, full slide, credited (shown as it is: never cropped or altered) -->
-<section class="slide" data-title="Miró" data-notes="One of the artists who played it was Joan Miró; his shapes and lines became our visual language and our conceptual inspiration to draw the notion of connections. We are also very much inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+<section class="slide" data-title="Miró" data-notes="One of the artists who played it was Joan Miró; his shapes and lines became our visual language and our conceptual inspiration to draw the notion of connections.">
  <div style="position:absolute;inset:3vh 3vw 11vh;display:flex;align-items:center;justify-content:center">
   <img id="miroImg" src="media/miro-white.jpg" data-alt="" referrerpolicy="no-referrer" alt="Joan Miró" style="max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 10px 30px rgba(40,30,20,.15)" onerror="const L=(this.dataset.alt||'').split('|').filter(Boolean);if(L.length){this.dataset.alt=L.slice(1).join('|');this.src=L[0]}else{this.style.display='none';document.getElementById('miroMiss').style.display='block'}">
   <div id="miroMiss" style="display:none;font:600 20px/1.4 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b;text-align:center;border:2px dashed #b9ae99;border-radius:14px;padding:40px 50px">The painting couldn&#x27;t load from the Thyssen museum site.<br>Save it as <b>present/media/miro-white.jpg</b></div>
  </div>
  <div style="position:absolute;left:0;right:0;bottom:3.5vh;text-align:center;font:500 clamp(13px,1.15vw,18px)/1.35 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b"><span id="miroCred">Joan Miró · © Successió Miró</span></div>
+</section>
+
+<!-- A4: everyday life: people walk around, meet and chat; one ink line keeps drawing itself through them (same ink people as the next slide) -->
+<section class="slide" data-title="Everyday lives" data-notes="We are also very much inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+ <div class="vis"><svg id="evSvg" viewBox="0 0 1600 840" role="img" aria-label="People walk around, stop to chat with each other and move on; a single ink line keeps drawing itself from one person to the next.">
+  <path d="M60 742 H1540" stroke="#141210" stroke-width="2" opacity=".18" filter="url(#inkF)"/>
+  <path id="evLine" d="" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#inkF)"/>
+  <g id="evPeople"></g></svg></div>
+ <script>{
+  const NS='http://www.w3.org/2000/svg',svg=document.getElementById('evSvg'),G=document.getElementById('evPeople'),L=document.getElementById('evLine'),sl=svg.closest('.slide');
+  const mk=(t,a,par)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(par||G).appendChild(e);return e};
+  const INK={fill:'#f7f1e4',stroke:'#141210','stroke-width':3.2,'stroke-linejoin':'round','stroke-linecap':'round'};
+  // one ink person, feet at (0,0), about 330 tall; legs and arms swing while walking
+  function person(hair,top){const g=mk('g',{filter:'url(#inkF)'}),b=mk('g',{},g);
+   const legs=[0,1].map(i=>{const l=mk('g',{},b);mk('path',{...INK,d:i?'M2 -150 L4 -8 L26 -8 L22 -150 Z':'M-22 -150 L-26 -8 L-4 -8 L-2 -150 Z'},l);mk('path',{...INK,fill:'#141210',d:i?'M4 -8 L4 0 L32 0 L26 -8 Z':'M-26 -8 L-32 0 L-4 0 L-4 -8 Z'},l);return l});
+   const arms=[0,1].map(i=>{const a=mk('g',{},b);mk('path',{...INK,d:i?'M24 -282 C34 -250 38 -220 38 -186 L26 -184 C24 -214 20 -240 16 -262 Z':'M-24 -282 C-34 -250 -38 -220 -38 -186 L-26 -184 C-24 -214 -20 -240 -16 -262 Z'},a);return a});
+   mk('path',{...INK,fill:top,d:'M-12 -292 C-20 -289 -28 -287 -31 -281 L-28 -150 L28 -150 L31 -281 C28 -287 20 -289 12 -292 Z'},b);
+   mk('path',{...INK,d:'M-5 -300 L-5 -290 M5 -300 L5 -290',fill:'none'},b);
+   mk('ellipse',{...INK,cx:0,cy:-322,rx:17,ry:22},b);mk('path',{...INK,fill:'#141210',d:hair},b);
+   const talk=mk('g',{opacity:0},g);mk('path',{...INK,d:'M-20 -384 h40 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-26 l-10 9 l2 -9 h-6 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8 Z'},talk);
+   [-10,0,10].forEach(dx=>mk('circle',{cx:dx,cy:-367,r:2.6,fill:'#141210'},talk));
+   return{g,b,legs,arms,talk}}
+  const HAIR=['M-18 -324 C-18 -342 -6 -346 4 -344 C14 -342 19 -334 18 -324 C10 -334 -2 -336 -18 -324 Z','M-19 -322 C-22 -346 -2 -352 10 -346 C22 -340 22 -320 20 -298 C16 -312 16 -326 8 -334 C0 -330 -10 -328 -19 -322 Z','M-18 -326 C-14 -346 14 -348 18 -326 C10 -338 -8 -338 -18 -326 Z M-6 -344 C-2 -356 8 -356 10 -346 Z'];
+  const TOPS=['#f7f1e4','#d6332a','#f7f1e4','#e8b93a','#f7f1e4','#f7f1e4'];
+  // pairs meet in the middle of their walk, chat, then walk on; times in seconds over a 12 s loop
+  const W=[{a:120,m:420,b:800,d:1,t0:0},{a:860,m:540,b:160,d:-1,t0:0},{a:1480,m:1200,b:820,d:-1,t0:1.2},{a:760,m:1080,b:1460,d:1,t0:1.2},{a:1040,m:850,b:640,d:-1,t0:2.4},{a:400,m:730,b:1000,d:1,t0:5.6}];
+  const P=W.map((w,i)=>{const p=person(HAIR[i%3],TOPS[i]);p.sc=.78+(i%3)*.06;return p});
+  const LOOP=12,WALK=3.4,CHAT=3.2,ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2;
+  function at(w,t){t=((t-w.t0)%LOOP+LOOP)%LOOP;const T=t;let x,mv=0,chat=0,dir=w.d;
+   if(T<WALK){x=w.a+(w.m-w.a)*ease(T/WALK);mv=1}else if(T<WALK+CHAT){x=w.m;chat=1}else if(T<WALK*2+CHAT){x=w.m+(w.b-w.m)*ease((T-WALK-CHAT)/WALK);mv=1}else{x=w.b;mv=0;dir=-w.d}
+   if(T>WALK*2+CHAT)x=w.b+(w.a-w.b)*ease(Math.min(1,(T-WALK*2-CHAT)/(LOOP-WALK*2-CHAT)));
+   if(T>WALK*2+CHAT){mv=1;dir=-w.d}
+   return{x,mv,chat,dir,T}}
+  let was=false,t0=0;
+  (function f(now){requestAnimationFrame(f);const on=sl.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;const t=(now-t0)/1000;
+   const hands=[];
+   W.forEach((w,i)=>{const p=P[i],s=at(w,t),sw=s.mv?Math.sin(t*7+i)*20:0,bob=s.mv?Math.abs(Math.sin(t*7+i))*-6:0;
+    p.g.setAttribute('transform',`translate(${s.x} ${742+bob}) scale(${s.dir*p.sc} ${p.sc})`);
+    p.legs[0].setAttribute('transform',`rotate(${sw} 0 -150)`);p.legs[1].setAttribute('transform',`rotate(${-sw} 0 -150)`);
+    const wave=s.chat?Math.max(0,Math.sin(t*4+i))*-35:0;
+    p.arms[0].setAttribute('transform',`rotate(${-sw*.8} -24 -282)`);p.arms[1].setAttribute('transform',`rotate(${sw*.8+wave} 24 -282)`);
+    const ct=s.T-WALK,bub=s.chat?Math.min(1,ct/.3,(CHAT-ct)/.3)*(((Math.floor(ct/.8)+i)%2)?1:.0):0;p.talk.setAttribute('opacity',Math.max(0,bub));
+    hands.push([s.x+s.dir*p.sc*36,742+bob-188*p.sc])});
+   // one ink line, drawn on through everyone's hands (left to right), then lifted and drawn again
+   hands.sort((a,b)=>a[0]-b[0]);const pts=[[60,600],...hands,[1540,560]];let d=`M${pts[0][0]} ${pts[0][1]}`;
+   for(let k=1;k<pts.length;k++){const [x0,y0]=pts[k-1],[x1,y1]=pts[k],mx=(x0+x1)/2,dy=(k%2?-1:1)*70;d+=` C${mx} ${y0+dy} ${mx} ${y1+dy} ${x1} ${y1}`}
+   L.setAttribute('d',d);L.setAttribute('pathLength',1);const c=t%7,u=c<5?ease(c/5):1;L.style.strokeDasharray='1 1';L.style.strokeDashoffset=1-u;L.style.opacity=c<6.2?1:1-(c-6.2)/.8})(performance.now())}</script>
 </section>
 
 <!-- B: the phone senses how it moves, so it becomes a pen -->
