@@ -95,7 +95,7 @@ function frame(){requestAnimationFrame(frame);
  const rk=revT?Math.min(1,Math.max(0,(now-revT-allT+700)/900)):0,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,k=ease(rk);
  const S=Math.min(W,H)/1000,cx=W/2,cy=H/2,pw=(n>6?110:n>=5?125:140)*S,phh=pw*(L.TH/L.TW),R=Math.max(pw*1.1,Math.min(W,H)/2-phh/2-56*S);
  const rw0=Math.min((W*.94)/n,(H*.8)*L.TW/L.TH),rw=rw0*.93,rh=rw*L.TH/L.TW,rx0=W/2-rw0*n/2;
- ring.forEach((o,i)=>{const a=Math.PI/2+i/n*Math.PI*2,px=n<=1?cx:cx+Math.cos(a)*R,py=n<=1?cy:cy+Math.sin(a)*R,rot=n<=1?0:a-Math.PI/2; /* each phone's top points to the middle of the circle, as on the floor */
+ ring.forEach((o,i)=>{const a=Math.PI/2+(n%2===0&&n>=4?Math.PI/n:0)+i/n*Math.PI*2, /* an even circle sits as an X, not a + (Kezia, 4 Dec) */px=n<=1?cx:cx+Math.cos(a)*R,py=n<=1?cy:cy+Math.sin(a)*R,rot=n<=1?0:a-Math.PI/2; /* each phone's top points to the middle of the circle, as on the floor */
   const tx=rx0+rw0*(i+.5),ty=H/2,x0=px+(tx-px)*k,y0=py+(ty-py)*k,w=pw+(rw-pw)*k,h=phh+(rh-phh)*k,bd=8*S*(w/pw),rad=w*.14;
   const fm=fresh(o.id)?FR[o.id].m:null,hold=L.holder===o.id&&!L.ended,ik=fm&&fm.ph==='playing'?fm.ink:L.inks&&L.inks[o.id]?L.inks[o.id].v:1,low=hold&&ik<.3,gift=hold&&lg&&now-lg<1300;
   g.save();g.translate(x0,y0);g.rotate(rot*(1-k));
