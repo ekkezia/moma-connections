@@ -13,7 +13,7 @@ const css=document.createElement('style');css.textContent=`
 #obName::placeholder{color:rgba(20,18,16,.35)}
 #obLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.appendChild(css);
 const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><input id="obName" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="your name" aria-label="Your name"><button id="obSkip" type="button">Skip tutorial</button><button id="obNext" type="button" style="display:none"></button>';
-document.body.appendChild(ob);document.documentElement.classList.remove('obpre'); /* the welcome overlay is in: show the page (index.html hides it until now, so the old start sheet never flashes) */const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive'),nameIn=ob.querySelector('#obName'),skip=ob.querySelector('#obSkip');
+try{if(sessionStorage.getItem('line-again')==='1'&&(localStorage.getItem('line-name')||'').trim())ob.style.visibility='hidden'}catch(e){} /* Draw again: never show the welcome screen */document.body.appendChild(ob);document.documentElement.classList.remove('obpre'); /* the welcome overlay is in: show the page (index.html hides it until now, so the old start sheet never flashes) */const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive'),nameIn=ob.querySelector('#obName'),skip=ob.querySelector('#obSkip');
 const INK='#141210',PAPER='#f7f1e4',RED='#d0281c',YEL='#f3c21f',BLUE='#1d4aa6',GREEN='#2e9e5b',KINDS=['circle','triangle','eye','star'];
 const hap=p=>{try{(window.__haptic||(()=>{}))(p)}catch(e){}},snd=(f,...a)=>{try{window.SND&&window.SND[f]&&window.SND[f](...a)}catch(e){}};
 const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
@@ -151,7 +151,7 @@ addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',o
 let tapFx=null;
 cv.addEventListener('click',e=>{if(step===0){wake(e);return}if(performance.now()-stepT<300)return;const RC=document.documentElement.classList,lx=RC.contains('fp90')?innerHeight-e.clientY:RC.contains('fp270')?e.clientY:e.clientX;
  if(lx<W*.3)nav(-1);else if(lx>W*.7){if(!nav(1))tapFx={side:1,t:performance.now(),no:1}}});
-try{if(sessionStorage.getItem('line-again')==='1'&&myName()){sessionStorage.removeItem('line-again');setTimeout(()=>{try{snd('unlock')}catch(e){}begin()},60)}}catch(e){} // Draw again: straight into the waiting room, no tap
+try{if(sessionStorage.getItem('line-again')==='1'&&myName()){sessionStorage.removeItem('line-again');setTimeout(()=>{try{begin()}catch(e){}},0)}}catch(e){} // Draw again: straight into the waiting room, no tap
 skip.onclick=()=>{snd('unlock');if(tutFirst){tutFirst=false;playNow=true;fromTut=true;go(1);return}begin()}; // skipping the lessons still asks your name
 // ---------- the line of the lessons ----------
 function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
@@ -165,7 +165,7 @@ function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowR
  if(step===3&&!ok[3]&&drawn>Math.min(W,H)*1.2){ok[3]=true;autoNext(3);fx={k:'well',t:performance.now()};hap([30,40,60]);snd('right')}}
 // ---------- each frame ----------
 let raf=0;
-function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000,now=performance.now();if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
+function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=performance.now()/1000,now=performance.now();if(cv.width!==Math.round(ob.clientWidth*Math.min(2,devicePixelRatio||1)))size();
  move();g.setTransform(D,0,0,D,0,0);g.fillStyle='#f1eee6';g.fillRect(0,0,W,H);const s=Math.min(W/390,H/760),pad=parseFloat(getComputedStyle(ob).paddingTop)||0;
  document.body.classList.toggle('cover',step===0&&!done);skip.style.display=step>=LESSON?'':'none';
  if(step===0){cover(s,t);return}
@@ -197,7 +197,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
   g.save();g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4;g.beginPath();g.arc(brush.x,brush.y,23,0,7);g.stroke();if(step===5){g.strokeStyle=q.left<.3?RED:'rgba(20,18,16,.7)';g.beginPath();g.arc(brush.x,brush.y,23,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke()}g.restore()}
  // back and next, at the sides, halfway down (tap the side, or roll the line off the right edge in the passing lesson)
  {const f=tapFx?Math.max(0,1-(now-tapFx.t)/450):0;if(f>0){g.save();const Lf=tapFx.side<0,gr=g.createLinearGradient(Lf?0:W,0,Lf?W*.3:W*.7,0),tc=tapFx.no?'20,18,16':Lf?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${(tapFx.no?.1:.42)*f})`);gr.addColorStop(1,`rgba(${tc},0)`);g.fillStyle=gr;g.fillRect(Lf?0:W*.7,0,W*.3,H);g.restore()}
-  const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?26*s:W-26*s,col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.min(H-150*s,Math.max(H/2,pad+400*s)); /* never below the bottom of the visible screen */ /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
+  const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?30*s:W-(join?36:30)*s, /* room for 'join' at the right edge */col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.min(H-150*s,Math.max(H/2,pad+400*s)); /* never below the bottom of the visible screen */ /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
   side(-1,'back',step>=1);side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
 }
 size();announce();addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);frame();
