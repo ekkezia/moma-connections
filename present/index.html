@@ -1137,7 +1137,18 @@ requestAnimationFrame(frame);
   // each phone shows a real recording; on the passing slide every phone has two: the drawing screen (phone 1's) and the waiting screen (phone 2's), and shows whichever is its turn
   const layer=(src,n)=>{const vb=el('svg',{width:W,height:H,viewBox:`0 0 ${CW} ${CH}`,preserveAspectRatio:'xMidYMid slice'});vb.append(el('image',{href:`media/rec/${src}.jpg`,width:COLS*CW,height:Math.ceil(n/COLS)*CH}));return vb};
   const vbs=P.map((p,k)=>{const g=el('g',{});let a,b=null,n;
-   if(opt.pass){n=META[pre+'0'];a=layer(pre+'0',n);b=layer(pre+'1',META[pre+'1']);g.append(b,a)}else if(opt.give&&k>0){n=META['d1'];a=layer('d1',n);g.append(a)}else if(opt.complete){n=META['l'+k];a=layer('l'+k,n);b=layer(pre+k,META[pre+k]);g.append(a,b)}else{n=META[pre+k];a=layer(pre+k,n);g.append(a)}
+   if(opt.pass){n=META[pre+'0'];a=layer(pre+'0',n);b=layer(pre+'1',META[pre+'1']);g.append(b,a)}else if(opt.give&&k>0){n=META['d1'];a=layer('d1',n);g.append(a)}else if(opt.complete){const src=k?'d1':'l0';n=META[src];a=layer(src,n);b=layer(pre+k,META[pre+k]);g.append(a,b)}else{n=META[pre+k];a=layer(pre+k,n);g.append(a)}
+   if((opt.give||opt.complete)&&k>0){const D=[
+     ['M-6 150 C 20 120 40 175 62 140 S 100 90 124 118',['circle',86,96,13,'#6d9bd1']],
+     ['M-6 96 C 24 126 50 70 70 104 S 104 170 124 150',['tri',40,170,15,'#e8b93a']],
+     ['M-6 132 C 30 160 44 96 76 116 S 100 60 124 84',['eye',70,182,14,'#141210']],
+     ['M-6 110 C 18 80 50 150 64 120 S 96 168 124 140',['star',36,70,13,'#141210']]][(k-1)%4],sg=el('g',{});
+     sg.append(el('path',{d:D[0],fill:'none',stroke:'#141210','stroke-width':3,'stroke-linecap':'round'}));const [kind,x,y,r,col]=D[1];
+     if(kind==='circle')sg.append(el('circle',{cx:x,cy:y,r,fill:col}));
+     else if(kind==='tri')sg.append(el('path',{d:`M${x} ${y-r} L${x+r} ${y+r*.75} L${x-r} ${y+r*.75}Z`,fill:col,stroke:'#141210','stroke-width':2}));
+     else if(kind==='eye'){sg.append(el('path',{d:`M${x-r} ${y} Q ${x} ${y-r*.9} ${x+r} ${y} Q ${x} ${y+r*.9} ${x-r} ${y}Z`,fill:'none',stroke:col,'stroke-width':2.4}));sg.append(el('circle',{cx:x,cy:y,r:r*.32,fill:col}))}
+     else for(let q=0;q<4;q++){const an=q*Math.PI/4;sg.append(el('path',{d:`M${x-Math.cos(an)*r} ${y-Math.sin(an)*r} L${x+Math.cos(an)*r} ${y+Math.sin(an)*r}`,stroke:col,'stroke-width':2.4}))}
+     const cid='dw'+pre+k+(opt.give?'g':'c'),cp=el('clipPath',{id:cid});cp.append(el('rect',{x:0,y:0,width:W,height:H,rx:16}));g.append(cp);sg.setAttribute('clip-path',`url(#${cid})`);g.append(sg)}
    g.append(el('rect',{x:-4,y:-4,width:W+8,height:H+8,rx:18,fill:'none',stroke:'#1c1a18','stroke-width':10}));sv.append(g);return{a,b,n:opt.give&&k>0?META['d1']:n,nb:opt.pass?META[pre+'1']:opt.complete?META[pre+k]:0,g,x:p.x,y:p.y}});
   // the caption: 'ink' written by hand, 'one phone' and 'everyone' underlined
   const c=el('text',{class:'shCap',x:800,y:872,'text-anchor':'middle','font-size':38,'font-weight':700,fill:'#141210'});sv.append(c);
