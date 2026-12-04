@@ -656,6 +656,10 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  // a stamp is an ornament over the chord we're on: small, quick, on the stamper's own instrument. The shape picks the figure:
  // circle = a turn around a chord tone, triangle = a quick run up the chord, eye = a wink (the note above, then the note), star = a high sparkle.
  // 'big' (an outline filled) adds a short chord after it.
+ // a dot reached (the dot-to-dot version): one soft vibraphone note on the chord we're in, climbing the chord's tones dot by dot (four up, then start again an octave lower), on the next swung eighth
+ function dot(i){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();const IT=INTIME()&&clock0!=null,Q=IT?nextEighth(nowS()):null,t=IT?toA(Q.w):A.currentTime+.02,ci=IT?Math.floor(Q.beat/4):hk,c=hchord(ci);
+  const tones=c.v.map(m=>fold(m,72,88)).sort((a,b)=>a-b),k=((i|0)%4+4)%4,m=tones[k%tones.length]+(k>=tones.length?12:0),last=i>=999;bus=FX;
+  try{note('vibraphone',m,t,.16,{lp:3600,dur:.9,rel:.6,exact:1});if(k===3)note('vibraphone',m+12,t+.12,.06,{lp:4200,dur:.6,rel:.5,exact:1})}finally{bus=null}}
  function ornament(shape,si,cix,big){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{ornIn(shape,si,cix,big)}finally{bus=null}}
  function ornIn(shape,si,cix,big){const IT=INTIME()&&clock0!=null,Q=IT?nextEighth(nowS()):null,role=voiceOf(si!=null?roleOf(si):seat().role),bl=IT?Q.len:gameT?60/curBpm:BEAT,t=IT?toA(Q.w):A.currentTime+.02,ci=IT?Math.floor(Q.beat/4):cix!=null?cix:TRY?hk++:(window.SND&&window.SND.chordIdx)?window.SND.chordIdx():0,c=hchord(ci),q=bl/4;
   if(role==='drums'){const v=DUET/DRUMS*.45;
@@ -693,7 +697,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
   if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
  }
- return{pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ return{pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,dot,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 function PURE_MODE(){return BAND.pure}
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;
@@ -709,7 +713,7 @@ let lastChord=null;
 wrap('setChord',k=>{if(k!=null&&k!==lastChord){if(lastChord!=null)BAND.bump(.5);lastChord=k}}); // every pass anywhere in the circle moves the chord: the drummer hears it
 wrap('shape',()=>BAND.bump(.35));wrap('right',()=>BAND.bump(.6));
 if(PURE_MODE()){const keep=new Set(['unlock','chordIdx','setChord','setActive','band','muted']);for(const k of Object.keys(BASE))if(typeof BASE[k]==='function'&&!keep.has(k))BASE[k]=function(){};} // pure: the band only
-const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:PURE_MODE()?function(){}:BAND.step,lobbyShake:PURE_MODE()?function(){}:BAND.lobbyShake,band:BAND});
+const SND=Object.assign(BASE,{unlock:(u=>function(){try{u.apply(BASE,arguments)}catch(e){}try{BAND.start()}catch(e){}})(BASE.unlock),step:PURE_MODE()?function(){}:BAND.step,lobbyShake:PURE_MODE()?function(){}:BAND.lobbyShake,dot:i=>{try{BAND.dot(i)}catch(e){}},band:BAND});
 window.SND=SND; // handy for trying sounds from the console
 // Settings: two sliders under the Sound switch, Music (the band) and Effects. Added from here so the game's file stays untouched.
 (()=>{if(qs.has('screen'))return;let tries=0;const add=()=>{const st=document.getElementById('sndT'),lab=st&&st.closest('label');if(!lab){if(tries++<60)setTimeout(add,500);return}if(document.getElementById('volM'))return;

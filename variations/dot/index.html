@@ -496,21 +496,22 @@ let endAt=0;function isOver(){let e=false;try{e=!!ENDED}catch(_){}return e||docu
 function drawReveal(g,panel){if(!endAt)return;const k=Math.min(1,(performance.now()-endAt)/3200),N=DOTS.length,upto=k*(N-1);if(N<2)return;
  g.save();g.beginPath();g.rect(panel*TW,0,TW,TH);g.clip();g.strokeStyle='#141210';g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.globalAlpha=.9;g.beginPath();g.moveTo(DOTS[0].x,DOTS[0].y);
  for(let i=1;i<=Math.floor(upto);i++)g.lineTo(DOTS[i].x,DOTS[i].y);const f=upto-Math.floor(upto),a=DOTS[Math.floor(upto)],b=DOTS[Math.min(N-1,Math.floor(upto)+1)];if(f>0)g.lineTo(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f);g.stroke();g.restore()}
-function drawDots(g,panel){if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();if(isOver()&&!endAt)endAt=t;if(!isOver())endAt=0;drawReveal(g,panel);g.save();g.textAlign='center';g.textBaseline='middle';
+let DOTCOL=['red','blue','yellow'];
+function drawDots(g,panel){try{DOTCOL=[...new Set(ARTISTS[artistOf(dotsSeed())].spots.map(x=>x[1]).filter(c=>c!=='black'))];if(!DOTCOL.length)DOTCOL=['red']}catch(e){}if(!DOTS_ON)return;ensureDots();if(!DOTS.length)return;const t=performance.now();if(isOver()&&!endAt)endAt=t;if(!isOver())endAt=0;drawReveal(g,panel);g.save();g.textAlign='center';g.textBaseline='middle';
  SPOTS.forEach((sp,k)=>{if(sp.p!==panel||spotDone.has(k)||endAt)return;let near=false;try{near=holding&&Math.hypot(cursor.x-sp.x,cursor.y-sp.y)<sp.r*1.6}catch(_){}
   g.save();g.setLineDash([12,10]);g.lineWidth=near?4:3;g.strokeStyle=PAL[sp.color]||'#141210';g.globalAlpha=near?.9:.55;shapeTrace(g,{shape:sp.shape,x:sp.x,y:sp.y,r:sp.r*(near?1+.05*Math.sin(t/180):1),rot:0},false);g.stroke();
   if(near){g.setLineDash([]);g.globalAlpha=.12;g.fillStyle=PAL[sp.color]||'#141210';g.fill();g.globalAlpha=.8;g.fillStyle='#141210';g.font='700 26px "Fira Sans Condensed",system-ui,sans-serif';g.fillText('shake',sp.x,sp.y+sp.r+30)}g.restore()});
  for(const d of DOTS){if(d.p!==panel)continue;const i=d.n-1,done=i<dotNext,nxt=i===dotNext;
   if(nxt){const pu=.5+.5*Math.sin(t/260);g.strokeStyle=PAL.red;g.lineWidth=3;g.globalAlpha=.35+.4*pu;g.beginPath();g.arc(d.x,d.y,18+pu*10,0,7);g.stroke();g.globalAlpha=1}
-  g.fillStyle=done?'rgba(20,18,16,.35)':nxt?PAL.red:'#141210';g.beginPath();g.arc(d.x,d.y,nxt?9:done?5:6.5,0,7);g.fill();
-  g.font=`${nxt?800:600} ${nxt?34:26}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=done?'rgba(20,18,16,.3)':nxt?PAL.red:'rgba(20,18,16,.72)';g.fillText(d.n,d.x+d.lx,d.y+d.ly)}
- if(dotPop&&dotPop.p===panel){const e=(t-dotPop.t)/600;if(e<1){g.strokeStyle='#141210';g.globalAlpha=1-e;g.lineWidth=3;g.beginPath();g.arc(dotPop.x,dotPop.y,10+e*40,0,7);g.stroke();g.globalAlpha=1}else dotPop=null}
+  const dc=done?(PAL[DOTCOL[i%DOTCOL.length]]||PAL.red):null;g.fillStyle=done?dc:nxt?PAL.red:'#141210';g.beginPath();g.arc(d.x,d.y,nxt?9:done?8:6.5,0,7);g.fill();
+  g.font=`${nxt?800:600} ${nxt?34:26}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=done?(dc===PAL.yellow?'#a8820c':dc):nxt?PAL.red:'rgba(20,18,16,.72)';g.fillText(d.n,d.x+d.lx,d.y+d.ly)}
+ if(dotPop&&dotPop.p===panel){const e=(t-dotPop.t)/600;if(e<1){const pi=Math.max(0,dotNext-1);g.strokeStyle=PAL[DOTCOL[pi%DOTCOL.length]]||'#141210';g.globalAlpha=1-e;g.lineWidth=3;g.beginPath();g.arc(dotPop.x,dotPop.y,10+e*40,0,7);g.stroke();g.globalAlpha=1}else dotPop=null}
  // the next dot is on another phone: say which way
  let hold=false,mine=-1;try{hold=holding;mine=myN-1}catch(e){}const nd=DOTS[dotNext];if(nd&&nd.p!==panel&&hold&&panel===mine){const right=nd.p>panel,X=right?panel*TW+TW-40:panel*TW+40,Y=Math.max(220,Math.min(TH-200,nd.y));
   g.fillStyle=PAL.red;g.font='800 34px "Fira Sans Condensed",system-ui,sans-serif';g.fillText((right?'':'← ')+nd.n+(right?' →':''),X-(right?40:-40),Y)}
  g.restore()}
 function dotCheck(){try{if(!DOTS_ON||!holding||!roundOn||finished)return}catch(e){return}ensureDots();const d=DOTS[dotNext];if(!d||d.p!==myN-1)return;
- if(Math.hypot(cursor.x-d.x,cursor.y-d.y)<46){dotNext++;dotPop={x:d.x,y:d.y,p:d.p,t:performance.now()};haptic(dotNext>=DOTS.length?[40,60,40,60,80]:18);send('dot',{i:dotNext});
+ if(Math.hypot(cursor.x-d.x,cursor.y-d.y)<46){dotNext++;dotPop={x:d.x,y:d.y,p:d.p,t:performance.now()};haptic(dotNext>=DOTS.length?[40,60,40,60,80]:18);send('dot',{i:dotNext});try{SND.dot&&SND.dot(dotNext-1)}catch(e){}
   if(dotNext>=DOTS.length)setTimeout(()=>{if(holding&&roundOn&&!finished)finishGame()},900)}}
 setInterval(()=>{try{if(DOTS_ON&&holding&&roundOn&&!finished)send('dot',{i:dotNext})}catch(e){}},2000); // keep everyone on the same number
 const onDot=p=>{if(p&&p.i>dotNext)dotNext=p.i};const onSpot=p=>{if(p&&p.k!=null)spotDone.add(p.k)};
