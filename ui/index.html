@@ -50,7 +50,7 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px soli
 <script>
 (()=>{
 const $=id=>document.getElementById(id),row=$('row');
-const FREEQ=/[?&]turns\b/.test(location.search)?'&turns':/[?&]free\b/.test(location.search)?'&free':'', /* /ui/?free simulates the free drawing version */_t=FREEQ&&document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('h1');if(h)h.textContent='Take the Line · '+(FREEQ==='&turns'?'asking, in turns':'free drawing')+' · full interface'}),room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/index.html';
+const FREEQ=(/[?&]turns\b/.test(location.search)?'&turns':/[?&]free\b/.test(location.search)?'&free':'')+(/[?&]debug\b/.test(location.search)?'&debug':''), /* /ui/?free simulates the free drawing version */_t=FREEQ&&document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('h1');if(h)h.textContent='Take the Line · '+(FREEQ.includes('turns')?'asking, in turns':'free drawing')+' · full interface'}),room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/index.html';
 let phones=[],sel=0,scale=.62;const T0=Date.now(); // join order = the order of the phones on this page
 function fit(){const n=Math.max(1,phones.length),w=Math.min(innerWidth-40,1500),per=(w-(n-1)*18)/n-18;scale=Math.max(.34,Math.min(.72,per/390,(innerHeight-(document.querySelector('header').offsetHeight+170))/844));
  phones.forEach(p=>{p.f.style.transform=`scale(${scale})`;p.clip.style.width=390*scale+'px';p.clip.style.height=844*scale+'px'})}
