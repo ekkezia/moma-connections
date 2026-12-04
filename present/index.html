@@ -189,7 +189,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 <!-- B: the phone senses how it moves, so it becomes a pen -->
 <section class="slide" data-title="Opening: the phone as a pen" data-notes="In this technological age, our smartphone is part of our life too. (pull out phone) As artists, we see it as an extension of our body, a drawing device, an ink pen!">
  <div class="vis"><svg id="pnSvg" viewBox="0 0 1600 840" role="img" aria-label="A person holds a phone in both hands and tilts it; on the phone's screen, shown enlarged, the tilt draws a line in ink, with shapes stamped along it.">
-  <defs><filter id="inkF" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
+  <defs><filter id="inkF" x="-5%" y="-5%" width="110%" height="110%" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
    <clipPath id="pnClip"><rect x="1015" y="135" width="290" height="530" rx="22"/></clipPath></defs>
   <g filter="url(#inkF)" fill="#f7f1e4" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
    <!-- legs and trousers -->
@@ -197,7 +197,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
    <path d="M353 772 L340 784 L393 784 L393 772 M407 772 L407 784 L460 784 L447 772" fill="none"/>
   </g>
   <g id="pnUpper">
-  <g filter="url(#inkF)" fill="#f7f1e4" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+  <g filter="url(#inkF)" style="will-change:transform" fill="#f7f1e4" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
    <!-- torso -->
    <path d="M388 190 C370 196 346 196 338 207 L343 300 L348 404 L452 404 L457 300 L462 207 C454 196 430 196 412 190 Z"/>
    <path d="M386 192 L400 214 L414 192" fill="none"/>
@@ -1019,7 +1019,7 @@ requestAnimationFrame(frame);
   const reset=t=>{pts=[];x=X0+W*.3;y=Y0+H*.25;lastS=t+.8;ks=0;tc=t;st.innerHTML=''};let tp=0;
   loop(sm,t=>{if(t<.05||t-tc>13)reset(t);const dt=Math.min(.05,Math.max(0,t-tp));tp=t;
    const shk=t-lastS<.35&&t>lastS?Math.sin((t-lastS)*60)*4:0,ax=16*Math.sin(t*.9)+7*Math.sin(t*2.1+1),ay=12*Math.sin(t*.7+2);
-   sm.setAttribute('transform',`rotate(${ax+shk} 400 297)`);$('pnUpper').setAttribute('transform',`rotate(${(ax*.22+shk*.4).toFixed(2)} 400 404) translate(${(ax*.35).toFixed(1)} 0)`);big.setAttribute('transform',`rotate(${(ax+shk)*.25} 1160 400)`);
+   sm.setAttribute('transform',`rotate(${ax+shk} 400 297)`);{const sw=4.5*Math.sin(t*.9)+1.2*Math.sin(t*.45+1);$('pnUpper').setAttribute('transform',`rotate(${sw.toFixed(3)} 400 404)`)}big.setAttribute('transform',`rotate(${(ax+shk)*.25} 1160 400)`);
    // the tip runs the way the phone leans, and turns at the edges
    x+=ax*dt*9;y+=(ay+9)*dt*7;if(x<X0+20||x>X0+W-20){x=Math.max(X0+20,Math.min(X0+W-20,x))}if(y>Y0+H-20)y=Y0+20,pts.push(null);if(y<Y0+20)y=Y0+20;
    pts.push([x,y]);let d='',pen=false;for(const q of pts){if(!q){pen=false;continue}d+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true}ink.setAttribute('d',d);
