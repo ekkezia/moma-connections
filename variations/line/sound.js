@@ -859,15 +859,15 @@ window.SND=SND; // handy for trying sounds from the console
  function show(){if(document.getElementById('sgate'))return;let soundOn=true;
   const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.42);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .35s;-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
 #sgate.out{opacity:0;pointer-events:none}
-#sgate .c{display:flex;flex-direction:column;align-items:center;gap:16px;width:min(82vw,320px);padding:26px 24px 22px;text-align:center;background:#f7f1e4;border-radius:24px;border:1.5px solid #141210;box-shadow:0 18px 50px rgba(0,0,0,.25);animation:sgIn .35s cubic-bezier(.2,.9,.3,1.2)}
+#sgate .c{display:flex;flex-direction:column;align-items:center;gap:11px;width:min(74vw,280px);padding:18px 18px 16px;text-align:center;background:#f7f1e4;border-radius:24px;border:1.5px solid #141210;box-shadow:0 18px 50px rgba(0,0,0,.25);animation:sgIn .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes sgIn{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
-#sgate h2{margin:2px 0 0;font-size:24px;font-weight:800;letter-spacing:-.01em}#sgate p{margin:0;font-size:15px;line-height:1.35;opacity:.7}
+#sgate h2{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.01em}#sgate p{margin:0;font-size:14px;line-height:1.35;opacity:.7}
 #sgate .row{display:flex;align-items:center;justify-content:space-between;align-self:stretch;gap:12px;padding:4px 2px 14px;border-bottom:1px solid rgba(20,18,16,.14);font-size:18px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none}
 #sgate .row .l{display:flex;align-items:center;gap:10px}
 #sgate .sec{display:flex;flex-direction:column;gap:12px;align-self:stretch}#sgate .hd{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:0 2px}
 #sgate .sw{width:52px;height:30px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;position:relative;transition:background .2s;flex:none;box-sizing:border-box}#sgate .sw i{position:absolute;top:3.5px;left:4px;width:20px;height:20px;border-radius:50%;background:#141210;transition:transform .2s}
 #sgate .on .sw{background:#f3c21f}#sgate .on .sw i{transform:translateX(21px)}
-#sgate button{font:600 20px 'Fira Sans Condensed',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;align-self:stretch;min-height:50px;padding:0 26px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;color:#141210;cursor:pointer} /* the same shape as the game's name field */
+#sgate button{font:600 18px 'Fira Sans Condensed',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;align-self:stretch;min-height:44px;padding:0 26px;border-radius:999px;border:1.5px solid #141210;background:#fff8ec;color:#141210;cursor:pointer} /* the same shape as the game's name field */
 #sgate button:active{transform:scale(.97)}
 #sgate .why{text-align:left;padding:0 2px}
 #sgate .ph{flex:none;width:52px;height:52px;overflow:visible}#sgate .ph.sm{width:36px;height:36px;margin:-6px -4px -6px -6px}#sgate .ph.sm rect{stroke-width:3.6}#sgate .ph.sm .sk{stroke-width:3}
