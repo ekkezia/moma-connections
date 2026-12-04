@@ -153,7 +153,7 @@ body.ended #photoB,body.afterEnd #photoB,body.finshow #photoB{bottom:auto;top:ca
 body.tut #helpB,body.ended #helpB,body.afterEnd #helpB,body.finshow #helpB{display:flex}body.ended #helpB,body.afterEnd #helpB,body.finshow #helpB{right:calc(env(safe-area-inset-right) + 56px)}body.photo #helpB{display:none!important} /* the ? is always there, except during the game (the pause button has its place) */
 body.ended #sndB,body.afterEnd #sndB,body.finshow #sndB{display:flex;right:calc(env(safe-area-inset-right) + 100px)} /* the end: sound on/off too, next to the ? */
 body.naming:not(.playing):not(.tut):not(.cover) #infoB{left:auto;right:calc(env(safe-area-inset-right) + 138px)} /* waiting room: the number badge has the top left */
-#difL{display:none!important} /* Sofi: no difficulty in Settings */
+#difL,#musL{display:none!important} /* Sofi: no difficulty in Settings */
 #dlWrap{position:relative;display:inline-flex}#dlMenu{display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#f7f1e4;border:1.5px solid #141210;border-radius:16px;padding:8px;gap:6px;flex-direction:column;box-shadow:0 8px 24px rgba(20,18,16,.18);z-index:60;min-width:190px}#dlMenu.on{display:flex}
 #dlMenu .btn{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;font-weight:700;font-size:16px;padding:6px 12px;min-height:46px}#dlMenu .btn svg{flex:none}
 </style>
@@ -285,8 +285,8 @@ let ch=null,room='miro';
    window.__inkS=()=>v; /* own ink (/o): seconds of ink each phone has, set by the leader before the game */
    window.__setInkS=(x,tell)=>{x=Math.max(4,Math.min(30,Math.round(+x)||10));v=x;try{localStorage.setItem('inks',x)}catch(_){}if(il){il.value=x;iv.textContent=x+' seconds'}if(tell){try{window.__sendInkS&&window.__sendInkS(x)}catch(_){}try{window.__lobbySend&&window.__lobbySend('mus',{s:x})}catch(_){}}};
    if(il){window.__setInkS(v);il.addEventListener('input',()=>window.__setInkS(il.value,true))}}
-  let mu='modal';try{mu=localStorage.getItem('mus')||'modal'}catch(_){}
-  window.__setMus=(v,tell)=>{if(!v)return;mu=v;window.__style=v;try{localStorage.setItem('mus',v)}catch(_){}document.querySelectorAll('input[name=mus]').forEach(e=>e.checked=e.value===v);if(tell&&window.__sendDif)window.__sendDif(null,v);if(tell&&window.__lobbySend)window.__lobbySend('mus',{v,d:window.__dif&&window.__dif()});if(tell)window.__preListen()}; /* the band's style (sound.js reads window.__style) */
+  let mu='modal'; /* Sofi: one music for everyone, the default (modal jazz); no choice in Settings */
+  window.__setMus=(v,tell)=>{if(!v)return;v='modal';mu=v;window.__style=v;try{localStorage.setItem('mus',v)}catch(_){}document.querySelectorAll('input[name=mus]').forEach(e=>e.checked=e.value===v);if(tell&&window.__sendDif)window.__sendDif(null,v);if(tell&&window.__lobbySend)window.__lobbySend('mus',{v,d:window.__dif&&window.__dif()});if(tell)window.__preListen()}; /* the band's style (sound.js reads window.__style) */
   let plT=0,plN=0;window.__preListen=()=>{const S=window.SND;if(!S||!S.band)return;try{S.unlock&&S.unlock()}catch(_){}if(!plN){try{plN=1;S.band.preview(4)}catch(_){}}window.__prelisten=performance.now()+12000;clearTimeout(plT);plT=setTimeout(()=>{plN=0;try{S.band.preview(+(new URLSearchParams(location.search).get('band'))||0)}catch(_){}},12000)}; /* pre-listen: the whole band (four parts) on this phone for 12 s */
   window.__mus=()=>mu;window.__setMus(mu);document.querySelectorAll('input[name=mus]').forEach(e=>e.addEventListener('change',()=>{if(e.checked)window.__setMus(e.value,true)}))}
  {const sp=document.getElementById('spd'),sv=document.getElementById('spdV');if(sp){const show=()=>{sv.textContent=(+sp.value).toFixed(1)+'× (default 1.5×)'};sp.value=lineSpeed();show();sp.addEventListener('input',()=>{try{localStorage.setItem('line-speed',sp.value)}catch(_){}show()})}}
