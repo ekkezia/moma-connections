@@ -57,11 +57,11 @@ function inkGive(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=3.2,ph=(t%
  const la=.7-(ph>.32?.06:0),lb=.32+(got?.3*ease((ph-.75)/.15):0);bottle(xa,py-90*s,.95*s,la);bottle(xb,py-90*s,.95*s,lb);
  /* the waiting phone shakes */
  if(ph>.3&&ph<.78){const x=xa+(xb-xa)*fly,y=py-96*s-Math.sin(fly*Math.PI)*26*s;g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9*s);g.quadraticCurveTo(x+7*s,y+2*s,x,y+6*s);g.quadraticCurveTo(x-7*s,y+2*s,x,y-9*s);g.fill()}
- if(got){g.save();g.globalAlpha=1-ease((ph-.75)/.25);txt('+20%',xb+34*s,py-104*s,15*s,{col:'#c99a00'});txt('−5%',xa-34*s,py-104*s,15*s,{col:'#d0281c'});g.restore()}
+ if(got){g.save();g.globalAlpha=1-ease((ph-.75)/.25);txt('+35%',xb+34*s,py-104*s,15*s,{col:'#c99a00'});txt('−5%',xa-34*s,py-104*s,15*s,{col:'#d0281c'});g.restore()}
  g.save();g.strokeStyle=INK;g.lineWidth=2*s;g.beginPath();for(let k=0;k<=40;k++){const u=k/40,x=xb-20*s+40*s*u,y=py+Math.sin(u*9+t*3)*12*s;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.restore();
  txt('you, waiting',xa,py+72*s,12*s,{weight:700,alpha:.65});txt('drawing',xb,py+72*s,12*s,{weight:700,alpha:.65});
  txt('Waiting? Shake your phone',cx,pad+336*s,23*s);txt('to give ink to',cx,pad+364*s,23*s);txt('whoever is drawing.',cx,pad+392*s,23*s);
- txt('They get 20%, you lose only 5%.',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('When anyone runs dry,',cx,pad+456*s,15*s,{weight:600,alpha:.75});txt('the drawing is complete.',cx,pad+476*s,15*s,{weight:600,alpha:.75})}
+ txt('They get 35%, you lose only 5%.',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('When anyone runs dry,',cx,pad+456*s,15*s,{weight:600,alpha:.75});txt('the drawing is complete.',cx,pad+476*s,15*s,{weight:600,alpha:.75})}
 function bottle(cx,cy,s,level,o={}){g.save();g.translate(cx,cy);g.scale(s,s);const body=()=>{g.beginPath();g.roundRect(-15,-12,30,36,8)};g.save();body();g.clip();const top=24-36*level;g.fillStyle=INK;g.fillRect(-20,top,40,40);g.restore();
  g.lineWidth=2;g.strokeStyle=INK;body();g.stroke();if(o.drop!=null){const d=o.drop;g.globalAlpha=1-d;g.fillStyle=INK;g.beginPath();const y=31+d*26;g.moveTo(0,y);g.quadraticCurveTo(5,y+8,0,y+11);g.quadraticCurveTo(-5,y+8,0,y);g.fill()}g.restore()}
 // ---------- the cover ----------
