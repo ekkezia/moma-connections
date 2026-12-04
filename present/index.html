@@ -186,11 +186,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 .qSlide.on.qGo .ul2 path{animation-delay:2.4s}
 .qSlide h2{max-width:22ch;font-size:clamp(38px,5vw,84px);line-height:1.05;margin:0 auto;text-align:center}
 </style>
-<style>/* the question: 'share' then 'creating together', written the same way, each underlined in full once written */
-.qSlide .hwS .uln{fill:none;stroke:#d6332a;stroke-width:6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
-.qSlide.on.qGo .ul1 .hwS text{animation:hwWrite 1.6s ease-out .4s forwards}.qSlide.on.qGo .ul1 .uln{animation:qDraw .8s ease-out 2s forwards}
-.qSlide.on.qGo .ul2 .hwS text{animation:hwWrite 2.4s ease-out 2.6s forwards}.qSlide.on.qGo .ul2 .uln{animation:qDraw 1.1s ease-out 5s forwards}
-.qSlide .ul1 .hwS text,.qSlide .ul2 .hwS text{stroke-dasharray:900;stroke-dashoffset:900}</style>
+<style>.qSlide .ul path{vector-effect:none!important} /* a stretched underline draws its whole length */ .qSlide .ul>svg{left:-2%!important;width:104%!important;right:auto!important}.qSlide.on.qGo .ul1 path{animation-delay:1.7s!important}.qSlide.on.qGo .ul2 path{animation-delay:4.7s!important}</style>
 </head>
 <body>
 
@@ -203,31 +199,90 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- A2: the Surrealists' exquisite corpse: drawing together without seeing the whole -->
-<section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists played a drawing game, the exquisite corpse: each person draws a part, folds it away and passes it on, so no one sees the whole until the end. One of the artists who played it was Joan Miró, and he became our inspiration: his shapes and lines are our visual language and our conceptual inspiration. We are also very much inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+<section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists invented and played a drawing game, the exquisite corpse, cadavre exquis: each person draws a part, folds it away and passes it on, so no one sees the whole until the end.">
  <style>
- #ecS{display:flex;flex-direction:column;align-items:center;gap:3vh;text-align:center}#ecS .miro{font:600 clamp(18px,1.8vw,28px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;color:#141210}#ecS .tx{flex:1;max-width:44vw}#ecS h2{font:600 clamp(20px,2vw,32px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;letter-spacing:.02em;color:#6f675b;margin:0;white-space:nowrap}#ecS .fr{font-style:italic;color:#6f675b;font-size:clamp(18px,1.8vw,28px)}
+ #ecS{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center}#ecS .miro{font:600 clamp(18px,1.8vw,28px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;color:#141210}#ecS .tx{flex:1;max-width:44vw}#ecS h2{font:600 clamp(20px,2vw,32px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;letter-spacing:.02em;color:#6f675b;margin:0;white-space:nowrap}#ecS .fr{font-style:italic;color:#6f675b;font-size:clamp(18px,1.8vw,28px)}
  #ecS .big{font:700 clamp(26px,2.8vw,44px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;margin-top:3vh}#ecS .cr{margin-top:4vh;font-size:clamp(13px,1.1vw,17px);color:#6f675b;line-height:1.4}
- #ecFold{position:relative;height:58vh;aspect-ratio:3/4.4}#ecFold svg{position:absolute;inset:0;width:100%;height:100%}
- #ecFold .flap{position:absolute;left:0;right:0;height:25%;background:#e6dfd0;border-top:1.5px dashed #b9ae99;transform-origin:top;transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .9s}
- .slide.on #ecFold .flap{animation:ecFold 7s ease-in-out infinite}
- #ecFold .f1{top:25%;animation-delay:0s!important}#ecFold .f2{top:50%}#ecFold .f3{top:75%}
- @keyframes ecFold{0%,8%{opacity:1}70%,92%{opacity:0}100%{opacity:1}}
- .slide.on #ecFold .f1{animation-delay:.0s}.slide.on #ecFold .f2{animation-delay:.35s}.slide.on #ecFold .f3{animation-delay:.7s}
- #ecFold .who{position:absolute;right:-5.5em;font:600 clamp(12px,1vw,16px) 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b}
+ #ecFold{position:relative;height:58vh;width:calc(58vh*3/4.4);flex:none;margin:0 auto;align-self:center}#ecS h2{width:100%;text-align:center}#ecFold svg{position:absolute;inset:0;width:100%;height:100%}
+ #ecFold .cov{position:absolute;left:-1px;right:-1px;top:-1px;height:0;background:#e6dfd0;border:1.5px solid #1c1a18;border-bottom:2px dashed #8f8574;box-shadow:0 6px 10px -4px rgba(40,30,20,.35);pointer-events:none}
+#ecFold .who{position:absolute;right:-5.5em;font:600 clamp(12px,1vw,16px) 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b}
  </style>
  <div id="ecS">
-  <h2>Exquisite corpse</h2>
+  <h2><i>Cadavre exquis</i> (exquisite corpse)</h2>
   <div id="ecFold" aria-label="A sheet folded in four: each person draws one part; unfolded, the parts make one figure">
    <svg viewBox="0 0 300 440" aria-hidden="true"><rect x="1" y="1" width="298" height="438" fill="#fbf8f1" stroke="#1c1a18" stroke-width="2"/>
     <g fill="none" stroke="#141210" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-     <circle cx="150" cy="58" r="34"/><circle cx="138" cy="52" r="5" fill="#141210"/><path d="M168 50 l14 -6"/><path d="M118 20 l-14 -16 M150 22 v-20 M182 20 l14 -16"/>
-     <path d="M126 110 C 90 130 80 170 104 200 M174 110 C 210 130 220 170 196 200"/><path d="M150 92 V 220"/><circle cx="150" cy="160" r="16" fill="#d6332a" stroke="none"/>
-     <path d="M104 230 C 120 260 180 260 196 230 C 210 270 190 310 150 330 C 110 310 90 270 104 230"/><path d="M60 250 l40 20 M240 250 l-40 20"/>
-     <path d="M126 330 C 120 370 100 400 80 420 M174 330 C 180 370 200 400 222 420"/><path d="M60 420 h40 M200 420 h44"/><circle cx="236" cy="380" r="10" fill="#e8b93a" stroke="none"/></g></svg>
-   <div class="flap f1"></div><div class="flap f2"></div><div class="flap f3"></div>
+     <g class="ecP"><path d="M184 58 A34 34 0 1 1 116 58 A34 34 0 1 1 184 58" pathLength="1"/><circle class="dot" cx="138" cy="52" r="5" fill="#141210" stroke="none"/><path d="M168 50 l14 -6" pathLength="1"/><path d="M118 20 l-14 -16" pathLength="1"/><path d="M150 22 v-20" pathLength="1"/><path d="M182 20 l14 -16" pathLength="1"/><path d="M150 92 V 106" pathLength="1"/></g>
+     <g class="ecP"><path d="M150 106 V 220" pathLength="1"/><path d="M126 110 C 90 130 80 170 104 200" pathLength="1"/><path d="M174 110 C 210 130 220 170 196 200" pathLength="1"/><circle class="dot" cx="150" cy="160" r="16" fill="#d6332a" stroke="none"/></g>
+     <g class="ecP"><path d="M104 230 C 120 260 180 260 196 230 C 210 270 190 310 150 330 C 110 310 90 270 104 230" pathLength="1"/><path d="M60 250 l40 20" pathLength="1"/><path d="M240 250 l-40 20" pathLength="1"/></g>
+     <g class="ecP"><path d="M126 330 C 120 370 100 400 80 420" pathLength="1"/><path d="M174 330 C 180 370 200 400 222 420" pathLength="1"/><path d="M60 420 h40" pathLength="1"/><path d="M200 420 h44" pathLength="1"/><circle class="dot" cx="236" cy="380" r="10" fill="#e8b93a" stroke="none"/></g></g></svg>
+   <div class="cov"></div>
+   <script>{ // exquisite corpse, step by step: one person draws a part, the sheet is folded over it (only the line ends peek out), the next draws on, ... then it unfolds into one figure
+    const F=document.getElementById('ecFold'),sl=F.closest('.slide'),parts=[...F.querySelectorAll('.ecP')],cov=F.querySelector('.cov'),D=1.5,FO=.9,ST=D+FO+.35,END=4*ST,UN=1.1,HOLD=2.6,LOOP=END+UN+HOLD;
+    const P=parts.map(g=>[...g.querySelectorAll('path')]),Q=parts.map(g=>[...g.querySelectorAll('.dot')]);P.flat().forEach(p=>p.style.strokeDasharray='1 1');
+    const ez=x=>x<0?0:x>1?1:x<.5?2*x*x:1-(-2*x+2)**2/2;let was=false,t0=0;
+    (function f(now){requestAnimationFrame(f);const on=sl.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;const t=((now-t0)/1000)%LOOP;
+     P.forEach((ps,i)=>{const a=(t-i*ST)/D;ps.forEach((p,k)=>{const u=Math.max(0,Math.min(1,a*ps.length-k));p.style.strokeDashoffset=1-u});Q[i].forEach(d=>{const u=Math.max(0,Math.min(1,(a-.75)/.25));d.style.opacity=u;d.style.transformOrigin=d.getAttribute('cx')+'px '+d.getAttribute('cy')+'px';d.style.transform='scale('+(.3+.7*u)+')'})});
+     let h=0;for(let i=0;i<3;i++){const u=ez((t-i*ST-D-.1)/FO);if(u>0)h=(i+u)*25-(u>0?2.2*u:0)}
+     if(t>END)h=(1-ez((t-END)/UN))*72.8;cov.style.height=Math.max(0,h)+'%';cov.style.display=h>.2?'block':'none'})(performance.now())}</script>
   </div>
-  <div class="miro">Joan Miró · visual language and inspiration</div>
  </div>
+</section>
+
+<!-- A3: Miró's work, full slide, credited (shown as it is: never cropped or altered) -->
+<section class="slide" data-title="Miró" data-notes="One of the artists who played it was Joan Miró; his shapes and lines became our visual language and our conceptual inspiration to draw the notion of connections.">
+ <div style="position:absolute;inset:3vh 3vw 11vh;display:flex;align-items:center;justify-content:center">
+  <img id="miroImg" src="media/miro-white.jpg" data-alt="" referrerpolicy="no-referrer" alt="Joan Miró" style="max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 10px 30px rgba(40,30,20,.15)" onerror="const L=(this.dataset.alt||'').split('|').filter(Boolean);if(L.length){this.dataset.alt=L.slice(1).join('|');this.src=L[0]}else{this.style.display='none';document.getElementById('miroMiss').style.display='block'}">
+  <div id="miroMiss" style="display:none;font:600 20px/1.4 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b;text-align:center;border:2px dashed #b9ae99;border-radius:14px;padding:40px 50px">The painting couldn&#x27;t load from the Thyssen museum site.<br>Save it as <b>present/media/miro-white.jpg</b></div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:3.5vh;text-align:center;font:500 clamp(13px,1.15vw,18px)/1.35 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b"><span id="miroCred">Joan Miró · © Successió Miró</span></div>
+</section>
+
+<!-- A4: everyday life: people walk around, meet and chat; one ink line keeps drawing itself through them (same ink people as the next slide) -->
+<section class="slide" data-title="Everyday lives" data-notes="We are also very much inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+ <div class="vis"><svg id="evSvg" viewBox="0 0 1600 840" role="img" aria-label="People walk around, stop to chat with each other and move on; a single ink line keeps drawing itself from one person to the next.">
+  <path d="M60 742 H1540" stroke="#141210" stroke-width="2" opacity=".18" filter="url(#inkF)"/>
+  <path id="evLine" d="" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#inkF)"/>
+  <g id="evPeople"></g></svg></div>
+ <script>{
+  const NS='http://www.w3.org/2000/svg',svg=document.getElementById('evSvg'),G=document.getElementById('evPeople'),L=document.getElementById('evLine'),sl=svg.closest('.slide');
+  const mk=(t,a,par)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(par||G).appendChild(e);return e};
+  const INK={fill:'#f7f1e4',stroke:'#141210','stroke-width':3.2,'stroke-linejoin':'round','stroke-linecap':'round'};
+  // one ink person, feet at (0,0), about 330 tall; legs and arms swing while walking
+  function person(hair,top){const g=mk('g',{filter:'url(#inkF)'}),b=mk('g',{},g);
+   const legs=[0,1].map(i=>{const l=mk('g',{},b);mk('path',{...INK,d:i?'M2 -150 L4 -8 L26 -8 L22 -150 Z':'M-22 -150 L-26 -8 L-4 -8 L-2 -150 Z'},l);mk('path',{...INK,fill:'#141210',d:i?'M4 -8 L4 0 L32 0 L26 -8 Z':'M-26 -8 L-32 0 L-4 0 L-4 -8 Z'},l);return l});
+   const arms=[0,1].map(i=>{const a=mk('g',{},b);mk('path',{...INK,d:i?'M24 -282 C34 -250 38 -220 38 -186 L26 -184 C24 -214 20 -240 16 -262 Z':'M-24 -282 C-34 -250 -38 -220 -38 -186 L-26 -184 C-24 -214 -20 -240 -16 -262 Z'},a);return a});
+   mk('path',{...INK,fill:top,d:'M-12 -292 C-20 -289 -28 -287 -31 -281 L-28 -150 L28 -150 L31 -281 C28 -287 20 -289 12 -292 Z'},b);
+   mk('path',{...INK,d:'M-5 -300 L-5 -290 M5 -300 L5 -290',fill:'none'},b);
+   mk('ellipse',{...INK,cx:0,cy:-322,rx:17,ry:22},b);mk('path',{...INK,fill:'#141210',d:hair},b);
+   const talk=mk('g',{opacity:0},g);mk('path',{...INK,d:'M-20 -384 h40 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-26 l-10 9 l2 -9 h-6 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8 Z'},talk);
+   [-10,0,10].forEach(dx=>mk('circle',{cx:dx,cy:-367,r:2.6,fill:'#141210'},talk));
+   return{g,b,legs,arms,talk}}
+  const HAIR=['M-18 -324 C-18 -342 -6 -346 4 -344 C14 -342 19 -334 18 -324 C10 -334 -2 -336 -18 -324 Z','M-19 -322 C-22 -346 -2 -352 10 -346 C22 -340 22 -320 20 -298 C16 -312 16 -326 8 -334 C0 -330 -10 -328 -19 -322 Z','M-18 -326 C-14 -346 14 -348 18 -326 C10 -338 -8 -338 -18 -326 Z M-6 -344 C-2 -356 8 -356 10 -346 Z'];
+  const TOPS=['#f7f1e4','#d6332a','#f7f1e4','#e8b93a','#f7f1e4','#f7f1e4'];
+  // pairs meet in the middle of their walk, chat, then walk on; times in seconds over a 12 s loop
+  const W=[{a:120,m:420,b:800,d:1,t0:0},{a:860,m:540,b:160,d:-1,t0:0},{a:1480,m:1200,b:820,d:-1,t0:1.2},{a:760,m:1080,b:1460,d:1,t0:1.2},{a:1040,m:850,b:640,d:-1,t0:2.4},{a:400,m:730,b:1000,d:1,t0:5.6}];
+  const P=W.map((w,i)=>{const p=person(HAIR[i%3],TOPS[i]);p.sc=.78+(i%3)*.06;return p});
+  const LOOP=12,WALK=3.4,CHAT=3.2,ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2;
+  function at(w,t){t=((t-w.t0)%LOOP+LOOP)%LOOP;const T=t;let x,mv=0,chat=0,dir=w.d;
+   if(T<WALK){x=w.a+(w.m-w.a)*ease(T/WALK);mv=1}else if(T<WALK+CHAT){x=w.m;chat=1}else if(T<WALK*2+CHAT){x=w.m+(w.b-w.m)*ease((T-WALK-CHAT)/WALK);mv=1}else{x=w.b;mv=0;dir=-w.d}
+   if(T>WALK*2+CHAT)x=w.b+(w.a-w.b)*ease(Math.min(1,(T-WALK*2-CHAT)/(LOOP-WALK*2-CHAT)));
+   if(T>WALK*2+CHAT){mv=1;dir=-w.d}
+   return{x,mv,chat,dir,T}}
+  let was=false,t0=0;
+  (function f(now){requestAnimationFrame(f);const on=sl.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;const t=(now-t0)/1000;
+   const hands=[];
+   W.forEach((w,i)=>{const p=P[i],s=at(w,t),sw=s.mv?Math.sin(t*7+i)*20:0,bob=s.mv?Math.abs(Math.sin(t*7+i))*-6:0;
+    p.g.setAttribute('transform',`translate(${s.x} ${742+bob}) scale(${s.dir*p.sc} ${p.sc})`);
+    p.legs[0].setAttribute('transform',`rotate(${sw} 0 -150)`);p.legs[1].setAttribute('transform',`rotate(${-sw} 0 -150)`);
+    const wave=s.chat?Math.max(0,Math.sin(t*4+i))*-35:0;
+    p.arms[0].setAttribute('transform',`rotate(${-sw*.8} -24 -282)`);p.arms[1].setAttribute('transform',`rotate(${sw*.8+wave} 24 -282)`);
+    const ct=s.T-WALK,bub=s.chat?Math.min(1,ct/.3,(CHAT-ct)/.3)*(((Math.floor(ct/.8)+i)%2)?1:.0):0;p.talk.setAttribute('opacity',Math.max(0,bub));
+    hands.push([s.x+s.dir*p.sc*36,742+bob-188*p.sc])});
+   // one ink line, drawn on through everyone's hands (left to right), then lifted and drawn again
+   hands.sort((a,b)=>a[0]-b[0]);const pts=[[60,600],...hands,[1540,560]];let d=`M${pts[0][0]} ${pts[0][1]}`;
+   for(let k=1;k<pts.length;k++){const [x0,y0]=pts[k-1],[x1,y1]=pts[k],mx=(x0+x1)/2,dy=(k%2?-1:1)*70;d+=` C${mx} ${y0+dy} ${mx} ${y1+dy} ${x1} ${y1}`}
+   L.setAttribute('d',d);L.setAttribute('pathLength',1);const c=t%7,u=c<5?ease(c/5):1;L.style.strokeDasharray='1 1';L.style.strokeDashoffset=1-u;L.style.opacity=c<6.2?1:1-(c-6.2)/.8})(performance.now())}</script>
 </section>
 
 <!-- B: the phone senses how it moves, so it becomes a pen -->
@@ -265,8 +320,8 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   <path d="M424 268 L1000 128 M424 330 L1000 672" stroke="#9b9385" stroke-width="2" stroke-dasharray="6 8" fill="none"/>
   <g id="pnBig"><rect x="1005" y="125" width="310" height="550" rx="34" fill="#f1eee6" stroke="#1c1a18" stroke-width="14"/>
    <g clip-path="url(#pnClip)"><svg id="pnReal" x="1015" y="135" width="290" height="530" viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice"><image href="media/rec/big.jpg" width="3000" height="5850"/></svg><path style="display:none" id="pnInk" d="" fill="none" stroke="#141210" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#inkF)"/><g id="pnStamps" style="display:none"></g><circle id="pnTip" r="0" fill="none"/></g></g>
-  <text x="400" y="832" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">it senses how it moves</text>
-  <text x="1160" y="740" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">so it becomes an ink pen</text></svg></div>
+  <text id="senseT" x="400" y="832" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">it senses how <tspan id="senseYou">you</tspan> move</text><path id="senseUl" d="" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/>
+  <text id="bodyT" x="1160" y="740" text-anchor="middle" font-size="34" font-weight="700" fill="#141210">mobile device as a bodily extension</text><path id="bodyUl" d="" fill="none" stroke="#d6332a" stroke-width="4" stroke-linecap="round"/><text x="1160" y="786" text-anchor="middle" font-size="30" font-weight="600" fill="#6f675b">a drawing device → ink pen!</text></svg></div>
 </section>
 
 <!-- C: how the ink is shared, in three slides: draw and pass, running low and giving, complete -->
@@ -412,12 +467,13 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- 11 demo -->
-<section class="slide" data-stage="demo" data-title="Demo" data-notes="PERFORMANCE: no narration. Planted player shouts &quot;I&#x27;ll give you some!&quot; early. If the judges look lost in the first 20 seconds, one quiet line: &quot;Each of you has only a little ink. Watch who&#x27;s running out.&quot; CLOSING (phones side by side, a beat of silence): Side by side, our phones, us, altogether form one drawing, just like the exquisite corpse. Every mark you see here could exist because someone chose to share. The connection that we have made in this drawing belongs to none of us alone, but to all of us together. (Photo mode, one photo, then next slide.) | TECH: The phones in a circle, live: every line as it is drawn, then Out of ink, the taps to reveal, and the row with the replay. The live camera beside it. J hides the join code; L changes the layout, C the camera shape; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
+<section class="slide" data-stage="demo" data-title="Demo" data-notes="Side by side, our phones, us, altogether form one drawing, just like the exquisite corpse. Every mark you see here could exist because someone chose to share. The connection that we have made in this drawing belongs to none of us alone, but to all of us together.">
 </section>
 
 <!-- right after the demo: the QR code, for everyone to join -->
 <section class="slide qSlide qGo" data-title="The question" data-notes="(after the photo, turn to the judges) What would you share, so that we could all keep creating together?">
- <h2>What would you <span class="ul ul1"><svg class="hwS" role="img" aria-label="share"><text x="4" y="0">share</text></svg></span>, so that we could all keep <span class="ul ul2"><svg class="hwS" role="img" aria-label="creating together"><text x="4" y="0">creating together</text></svg></span>?</h2>
+ <h2>What would you <span class="ul ul1"><canvas class="hwC" data-word="share" role="img" aria-label="share" style="width:3.35em;height:1.25em"></canvas><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path pathLength="1" d="M4 14 C 40 6, 80 20, 120 12 S 180 8, 196 13" stroke="#d6332a"/></svg></span>, so that we could all keep <span class="ul ul2"><canvas class="hwC" data-word="creating together" role="img" aria-label="creating together" style="width:9.2em;height:1.6em;vertical-align:-.62em"></canvas><svg viewBox="0 0 400 24" preserveAspectRatio="none"><path pathLength="1" d="M4 13 C 60 5, 120 21, 200 12 S 330 6, 396 14" stroke="#d6332a"/></svg></span>?</h2>
+ <div id="qQR" style="position:absolute;right:4vw;bottom:5vh;display:flex;align-items:center;gap:14px;font:600 clamp(14px,1.2vw,19px)/1.3 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b;text-align:right"><div><div style="color:#141210;font-weight:700">Play Share the Line</div><div id="qQRurl"></div></div><div style="background:#fff;border-radius:12px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.1)"><canvas id="qr4" style="width:min(15vh,150px);height:min(15vh,150px);image-rendering:pixelated;display:block"></canvas></div></div>
  <svg width="0" height="0" style="position:absolute"><filter id="qInk"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></svg>
 </section>
 <section class="slide" data-skip data-title="Join us" data-notes="Invite the room: scan, stand in a circle, the first one in is the leader and shakes to start.">
@@ -610,7 +666,15 @@ function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*s,(r+m)*s,s,s)}
 drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=shortJoin;
 // the join slide: the production address (the site's root opens the stable game, in this same room)
-{const prod=new URL('../'+(room!=='miro'?'?room='+room:''),location.href).href;drawQR($('qr3'),prod);$('joinBig').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'')}
+{const prod=new URL('../'+(room!=='miro'?'?room='+room:''),location.href).href;drawQR($('qr3'),prod);{ // the question's QR code is inked in as soon as the slide shows: a pen goes along the rows (back and forth), each square lands as a drop of ink that spreads, then settles square so it always scans
+  const cv=$('qr4'),q=qrcode(0,'M');q.addData(prod);q.make();const n=q.getModuleCount(),S=10,M=2;cv.width=cv.height=(n+M*2)*S;const g=cv.getContext('2d'),cells=[];let k=0;
+  for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++)if(q.isDark(r,c))row.push(c);if(r%2)row.reverse();row.forEach(c=>cells.push([r,c,k++,Math.random()]))}
+  const N=cells.length,slide=cv.closest('.slide');let was=false,t0=0;
+  (function f(now){requestAnimationFrame(f);const on=slide.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;
+   const t=(now-t0)/1000-.3,DUR=2.6;g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
+   for(const [r,c,idx,rnd] of cells){const at=idx/N*DUR,e=t-at;if(e<=0)continue;const x=(c+M)*S,y=(r+M)*S,cx=x+S/2,cy=y+S/2;
+    if(e<.35){const u=e/.35,rad=S*(.25+.5*Math.sin(Math.min(1,u)*Math.PI/2))*(1+.15*(rnd-.5));g.beginPath();g.ellipse(cx+(rnd-.5)*1.5,cy,rad,rad*(.85+.3*rnd),rnd*3,0,7);g.fill();if(u>.6){g.globalAlpha=(u-.6)/.4;g.fillRect(x,y,S,S);g.globalAlpha=1}}
+    else g.fillRect(x-.3,y-.3,S+.6,S+.6)}})(performance.now())}$('qQRurl').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'');$('joinBig').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'')}
 // ---------- the live painting: loaded once, kept alive ----------
 const paint=$('paint');paint.src='../variations/line/?screen&embed&room='+room+etch;
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
@@ -1215,7 +1279,9 @@ requestAnimationFrame(frame);
  const SHARE=TITLE.slice(0,6);
  function run(cv,strokes,ring,delay,dur){let was=false,t0=0;const s=cv.closest('.slide');s.addEventListener('replay',()=>{was=false});(function f(now){requestAnimationFrame(f);const on=s.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;write(cv,strokes,Math.max(0,(now-t0)/1000-delay)/dur,ring)})(performance.now())}
  run(document.getElementById('opTitle'),TITLE,true,4.2,2.6);
- document.querySelectorAll('.hwC').forEach(cv=>run(cv,SHARE,false,.4,1.2));
+ // the question's words, written in the game's own hand (its letters, with a lower-case s and g drawn to match): 'share', then 'creating together'
+ const HW={"share":[[[0,52],[6,58],[12,64],[12,58],[15,52],[18,46],[17,40],[13,36],[7,36],[3,38],[2,41]],[[13,36],[19,39],[22,42],[28,52]],[[28,52],[34,61],[43,76],[46,82],[49,91],[49,97],[46,100],[40,97],[37,91],[34,79],[31,61],[28,36]],[[28,36],[31,45],[34,52],[40,61],[46,64],[52,64],[55,61],[55,55],[52,45],[52,39],[55,36],[58,36],[64,39],[67,42],[73,52]],[[100,55],[97,61],[91,64],[85,64],[79,61],[76,58],[73,52],[73,45],[76,39],[82,36],[88,36],[94,39],[97,45],[103,64],[100,48],[100,39],[103,36],[106,36],[112,39],[115,42],[122,52]],[[122,52],[128,61],[131,67],[131,61],[140,61],[143,58],[143,52],[140,42],[140,39],[143,36],[146,36],[152,39],[155,42],[161,52]],[[164,42],[170,45],[173,48],[176,55],[176,61],[173,64],[170,64],[164,61],[161,55],[161,45],[164,39],[170,36],[176,36],[182,39],[185,42],[191,52]]],"creating together":[[[21,58],[21,61],[18,64],[12,64],[6,61],[3,58],[0,52],[0,45],[3,39],[9,36],[18,36],[27,42],[33,52]],[[33,52],[39,61],[42,67],[42,61],[51,61],[54,58],[54,52],[51,42],[51,39],[54,36],[57,36],[63,39],[66,42],[72,52]],[[75,42],[81,45],[84,48],[87,55],[87,61],[84,64],[81,64],[75,61],[72,55],[72,45],[75,39],[81,36],[87,36],[93,39],[96,42],[102,52]],[[129,55],[126,61],[120,64],[114,64],[108,61],[105,58],[102,52],[102,45],[105,39],[111,36],[117,36],[123,39],[126,45],[132,64],[129,48],[129,39],[132,36],[135,36],[141,39],[144,42],[151,52]],[[151,52],[157,61],[163,73]],[[172,100],[154,45],[154,39],[157,36],[163,36],[169,39],[172,42],[178,52]],[[154,76],[175,76]],[[187,79],[187,76],[190,76],[190,79],[187,79]],[[178,52],[184,64],[178,45],[178,39],[181,36],[184,36],[190,39],[193,42],[199,52]],[[199,52],[205,61],[211,64],[214,61],[214,58],[211,45],[208,36]],[[211,45],[214,52],[220,61],[226,64],[232,64],[235,61],[235,55],[232,45],[232,39],[235,36],[238,36],[244,39],[247,42],[254,52]],[[281,55],[278,61],[272,64],[266,64],[260,61],[257,58],[254,52],[254,45],[257,39],[263,36],[269,36],[275,39],[278,45],[284,64],[278,40],[272,16],[266,6],[260,2],[255,4],[255,10],[261,18],[272,26],[284,34],[294,42],[303,52]],[[337,52],[343,61],[349,73]],[[358,100],[340,45],[340,39],[343,36],[349,36],[355,39],[358,42],[364,52]],[[340,76],[361,76]],[[383,64],[377,64],[370,61],[367,58],[364,52],[364,45],[367,39],[373,36],[380,36],[386,39],[389,42],[392,48],[392,55],[389,61],[383,64],[380,61],[380,55],[383,48],[389,45],[398,45],[404,48],[407,52]],[[434,55],[431,61],[425,64],[419,64],[413,61],[410,58],[407,52],[407,45],[410,39],[416,36],[422,36],[428,39],[431,45],[437,64],[431,40],[425,16],[419,6],[413,2],[408,4],[408,10],[414,18],[425,26],[437,34],[447,42],[456,52]],[[459,42],[465,45],[468,48],[471,55],[471,61],[468,64],[465,64],[459,61],[456,55],[456,45],[459,39],[465,36],[471,36],[477,39],[480,42],[486,52]],[[486,52],[492,61],[498,73]],[[507,100],[489,45],[489,39],[492,36],[498,36],[504,39],[507,42],[513,52]],[[489,76],[510,76]],[[513,52],[519,61],[528,76],[531,82],[534,91],[534,97],[531,100],[525,97],[522,91],[519,79],[516,61],[513,36]],[[513,36],[516,45],[519,52],[525,61],[531,64],[537,64],[540,61],[540,55],[537,45],[537,39],[540,36],[543,36],[549,39],[552,42],[558,52]],[[561,42],[567,45],[570,48],[573,55],[573,61],[570,64],[567,64],[561,61],[558,55],[558,45],[561,39],[567,36],[573,36],[579,39],[582,42],[588,52]],[[588,52],[594,61],[597,67],[597,61],[606,61],[609,58],[609,52],[606,42],[606,39],[609,36],[612,36],[618,39],[621,42],[627,52]]]};
+ document.querySelectorAll('.hwC').forEach(cv=>{const w=cv.dataset.word;run(cv,HW[w]||SHARE,false,w==='share'?.4:2.2,w==='share'?1.2:2.4)});
 })();
 </script>
 
@@ -1225,5 +1291,6 @@ requestAnimationFrame(frame);
  // also when the slide is first shown (its size is unknown while hidden)
  new MutationObserver(fit).observe(document.querySelector('.qSlide'),{attributes:true,attributeFilter:['class']})})();
 </script>
+<script>/* 'you' and 'bodily extension' underlined in red on the phone-as-a-pen slide */(()=>{const ul=(tid,pid,word)=>{const t=document.getElementById(tid),u=document.getElementById(pid);if(!t||!u)return;try{const n=t.textContent.indexOf(word),a=t.getStartPositionOfChar(n).x,b=t.getEndPositionOfChar(n+word.length-1).x,yy=+t.getAttribute('y')+10;if(b>a)u.setAttribute('d',`M${a-2} ${yy} C ${a+(b-a)*.3} ${yy-3}, ${a+(b-a)*.7} ${yy+3}, ${b+2} ${yy}`)}catch(e){}};setInterval(()=>ul('bodyT','bodyUl','bodily extension'),400);const f=()=>{const t=document.getElementById('senseT'),y=document.getElementById('senseYou'),u=document.getElementById('senseUl');if(!t||!u)return;try{const n=t.textContent.indexOf('you'),a=t.getStartPositionOfChar(n).x,b=t.getEndPositionOfChar(n+2).x,yy=+t.getAttribute('y')+10;if(b>a)u.setAttribute('d',`M${a-2} ${yy} C ${a+(b-a)*.3} ${yy-3}, ${a+(b-a)*.7} ${yy+3}, ${b+2} ${yy}`)}catch(e){}};f();setInterval(f,400); /* measured again while the slide is showing (a hidden slide has no text size, so the line was empty) */(document.fonts&&document.fonts.ready||Promise.resolve()).then(f)})()</script>
 </body>
 </html>
