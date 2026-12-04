@@ -54,8 +54,10 @@ function makeCover(){const R=Math.random,lines=[],shapes=[],K=[['circle','red'],
  return{lines,shapes}}
 function coverDrawing(s){if(!COVER)COVER=makeCover();const y=H*.9;s*=.8;const now=performance.now(),t0=cover.t0||now,e=(now-t0)/1000,T=now/1000;
  const sm=p=>{const o=[];for(let i=0;i<p.length-1;i++){for(let t=0;t<1;t+=.08){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)],t2=t*t,t3=t2*t;o.push([.5*(2*b[0]+(-a[0]+c[0])*t+(2*a[0]-5*b[0]+4*c[0]-d[0])*t2+(-a[0]+3*b[0]-3*c[0]+d[0])*t3),.5*(2*b[1]+(-a[1]+c[1])*t+(2*a[1]-5*b[1]+4*c[1]-d[1])*t2+(-a[1]+3*b[1]-3*c[1]+d[1])*t3)])}}return o};
- COVER.lines.forEach((L,li)=>{if(!L.sm)L.sm=sm(L.pts);const u=(e-L.at)/L.dur,n=Math.floor(L.sm.length*Math.min(1,Math.max(0,u)));if(n<2)return;g.save();g.strokeStyle=`rgba(20,18,16,${L.al})`;g.lineWidth=L.w;g.lineCap=g.lineJoin='round';g.beginPath();
-  L.sm.slice(0,n).forEach(([x,yy],k)=>{const X=x*W/390+Math.sin(T*.9+k*.21+li)*1.2,Y=y+(yy-700)*s+Math.sin(T*1.1+k*.17+li*2)*1.4;k?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();g.restore()});
+ const TH=window.thickVal?window.thickVal():2.8;
+ COVER.lines.forEach((L,li)=>{if(!L.sm)L.sm=sm(L.pts);const u=(e-L.at)/L.dur,n=Math.floor(L.sm.length*Math.min(1,Math.max(0,u)));if(n<2)return;g.save();g.strokeStyle='rgba(20,18,16,.92)';g.lineCap=g.lineJoin='round'; // the game's own pen: black ink, thin when it runs fast, fuller when it slows
+  const P=k=>{const[x,yy]=L.sm[k];return[x*W/390+Math.sin(T*.9+k*.21+li)*1.2,y+(yy-700)*s+Math.sin(T*1.1+k*.17+li*2)*1.4]};let w=TH*.6,p0=P(0);
+  for(let k=1;k<n;k++){const p1=P(k),sp=.5+.5*Math.sin(k*.11+li*1.7)+.35*Math.sin(k*.37+li),kk=Math.max(0,Math.min(1,1-sp*.75)),tw=(.2+1.4*kk*kk)*TH;w+=(tw-w)*.2;g.lineWidth=w;g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke();p0=p1}g.restore()});
  COVER.shapes.forEach((S,i)=>{const u=(e-S.at)/.7;if(u<=0)return;const sc=u>=1?1:Math.max(0,(1-Math.pow(1-u,3))*(1+.3*Math.sin(u*Math.PI))),bob=Math.sin(T*1.2+i*1.3)*1.8;gshape(g,S.k,S.c,S.x*W/390,y+(S.y-700)*s+bob,S.r*s*sc,S.rot+Math.sin(T*.7+i)*.15)})}
 function cover(s,t){coverDrawing(s);const cx=W/2,cy=H*.42,tw=Math.min(W-70*s,270*s),p=(performance.now()-(cover.t0||(cover.t0=performance.now())))/3800; // the title writes itself, with one ink line, like "well done" and "nice"
  word('title',cx,cy,tw,p);txt('tap to play',cx,cy+96*s,17*s,{weight:600,alpha:p<1?0:.45+.25*Math.sin(t*3)})}
