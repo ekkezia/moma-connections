@@ -850,7 +850,7 @@ window.SND=SND; // handy for trying sounds from the console
 // sensors (iPhone needs a tap for both) without moving the cover on to the tutorial. Sound is on by default; the switch turns it off.
 // Not on the big screen, inside /ui or /sim, or with ?nogate.
 (()=>{const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
- if(qs.has('screen')||qs.has('nogate')||qs.has('embed')||window.__trySound||inFrame)return;
+ if(!qs.has('gate')||qs.has('screen')||qs.has('nogate')||qs.has('embed')||window.__trySound||inFrame)return; /* off since 4 Dec 09:40: the welcome screen's own tap starts the sound and asks for motion (iPhone shows its own box); ?gate brings the card back */
  function show(){if(document.getElementById('sgate'))return;let soundOn=true;
   const st=document.createElement('style');st.textContent=`#sgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.42);font-family:'Fira Sans Condensed',system-ui,sans-serif;color:#141210;transition:opacity .35s;-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
 #sgate.out{opacity:0;pointer-events:none}

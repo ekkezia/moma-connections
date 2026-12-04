@@ -138,6 +138,8 @@ body.screen #edgeFx{display:none}
 </style>
 </head>
 <body>
+<script>/* no flash of the old start sheet before the welcome screen: hide the page until the tutorial's welcome overlay is in (onboard.js lifts this), at most 6 s */(function(){if(!/[?&](screen|classic|retired|embed)\b/.test(location.search)){var h=document.documentElement;h.classList.add('obpre');setTimeout(function(){h.classList.remove('obpre')},6000)}})()</script>
+<style>html.obpre body>*{visibility:hidden}html.obpre body>#ob,html.obpre body>#sgate{visibility:visible}</style>
 <canvas id="tela" aria-label="The shared painting"></canvas>
 <div id="edgeFx" aria-hidden="true"></div>
 <div id="phone">

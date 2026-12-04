@@ -13,7 +13,7 @@ const css=document.createElement('style');css.textContent=`
 #obName::placeholder{color:rgba(20,18,16,.35)}
 #obLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;document.head.appendChild(css);
 const ob=document.createElement('div');ob.id='ob';ob.innerHTML='<canvas aria-hidden="true"></canvas><div id="obLive" aria-live="polite"></div><input id="obName" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="your name" aria-label="Your name"><button id="obSkip" type="button">Skip tutorial</button><button id="obNext" type="button" style="display:none"></button>';
-document.body.appendChild(ob);const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive'),nameIn=ob.querySelector('#obName'),skip=ob.querySelector('#obSkip');
+document.body.appendChild(ob);document.documentElement.classList.remove('obpre'); /* the welcome overlay is in: show the page (index.html hides it until now, so the old start sheet never flashes) */const cv=ob.querySelector('canvas'),g=cv.getContext('2d'),live=ob.querySelector('#obLive'),nameIn=ob.querySelector('#obName'),skip=ob.querySelector('#obSkip');
 const INK='#141210',PAPER='#f7f1e4',RED='#d0281c',YEL='#f3c21f',BLUE='#1d4aa6',GREEN='#2e9e5b',KINDS=['circle','triangle','eye','star'];
 const hap=p=>{try{(window.__haptic||(()=>{}))(p)}catch(e){}},snd=(f,...a)=>{try{window.SND&&window.SND[f]&&window.SND[f](...a)}catch(e){}};
 const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
