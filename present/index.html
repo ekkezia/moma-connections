@@ -154,17 +154,52 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 .btsStops text{font-family:'Fira Sans Condensed',sans-serif;font-size:19px;font-weight:600;fill:var(--ink)}.btsStops .when{font-size:14px;font-weight:400;fill:var(--mute)}
 .btsStops g{opacity:0}.slide.on .btsStops g{animation:btsIn .5s ease forwards}@keyframes btsIn{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.btsPath{stroke-dashoffset:0}.slide.on .btsPath,.slide.on .btsStops g{animation:none}.btsStops g{opacity:1}}
+
+/* 4 Dec: the new opening, three animated slides with almost no text */
+.vis{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4vh 4vw}
+.vis svg{width:100%;height:100%;display:block;overflow:visible}
+.vis text{font-family:'Fira Sans Condensed',system-ui,sans-serif}
+#opTitle{position:absolute;left:50%;top:36%;height:clamp(80px,16vh,190px);width:auto;transform:translate(-50%,-50%) scale(.96);opacity:0;transition:opacity 1.2s ease,transform 1.6s ease;filter:drop-shadow(0 0 18px #f3ecdd) drop-shadow(0 0 30px #f3ecdd)}
+#opTitle.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.qSlide h2{max-width:22ch;font-size:clamp(38px,5vw,84px);line-height:1.05;margin:0 auto;text-align:center}
 </style>
 </head>
 <body>
 
 <!-- 1 -->
+
+<!-- 4 Dec: the opening. A: the line draws itself, then the title -->
+<section class="slide" data-title="Opening: the line" data-notes="Hi everyone, today we will be sharing our lines. We are inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+ <div class="vis"><svg id="opSvg" viewBox="0 0 1600 800" aria-hidden="true"><g id="opStamps"></g><path id="opLine" d="M-30 640 C 110 580 190 700 330 660 S 470 500 610 540 S 690 700 830 680 S 960 480 1090 510 S 1170 690 1300 660 S 1460 500 1640 560" fill="none" stroke="#141210" stroke-width="5" stroke-linecap="round"/><circle id="opTip" r="9" fill="#141210"/></svg></div>
+ <img id="opTitle" src="media/title-share.png" alt="Share the Line">
+</section>
+
+<!-- B: the phone senses how it moves, so it becomes a pen -->
+<section class="slide" data-title="Opening: the phone as a pen" data-notes="In this technological age, our smartphone is part of our life too. (pull out phone) As artists, we see it as an extension of our body, a drawing device, an ink pen!">
+ <div class="vis"><svg id="pnSvg" viewBox="0 0 1600 800" role="img" aria-label="A hand holds a phone that tilts; its motion sensor turns the movement into a line of ink that flows out and draws, with shapes stamped along it."><path id="pnTrail" d="" fill="none" stroke="#141210" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g id="pnStamps"></g>
+  <path d="M300 150 Q420 95 540 150" fill="none" stroke="#9b9385" stroke-width="4" stroke-linecap="round"/><path d="M526 134 L542 152 L520 160" fill="none" stroke="#9b9385" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M314 134 L298 152 L320 160" fill="none" stroke="#9b9385" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="pnPhone"><path d="M372 505 L364 680 L486 680 L476 505 Z" fill="#f7f1e4" stroke="#141210" stroke-width="5" stroke-linejoin="round"/>
+   <rect x="345" y="250" width="150" height="270" rx="26" fill="#f1eee6" stroke="#1c1a18" stroke-width="12"/>
+   <g id="pnWaves" fill="none" stroke="#6d9bd1" stroke-width="4" stroke-linecap="round"><path d="M405 335 a20 20 0 0 1 30 0"/><path d="M393 322 a36 36 0 0 1 54 0"/><path d="M381 309 a52 52 0 0 1 78 0"/></g><circle cx="420" cy="352" r="7" fill="#6d9bd1"/>
+   <rect x="322" y="420" width="44" height="26" rx="13" fill="#f7f1e4" stroke="#141210" stroke-width="5"/><rect x="318" y="452" width="46" height="26" rx="13" fill="#f7f1e4" stroke="#141210" stroke-width="5"/><rect x="322" y="484" width="42" height="26" rx="13" fill="#f7f1e4" stroke="#141210" stroke-width="5"/>
+   <path d="M492 470 C 520 455 548 470 540 500 C 532 520 510 520 496 512" fill="#f7f1e4" stroke="#141210" stroke-width="5" stroke-linejoin="round"/></g>
+  <path id="pnFlow" d="" fill="none" stroke="#141210" stroke-width="5" stroke-linecap="round"/>
+  <text x="420" y="785" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">it senses how it moves</text>
+  <text x="1150" y="785" text-anchor="middle" font-size="34" font-weight="600" fill="#6f675b">so it becomes an ink pen</text></svg></div>
+</section>
+
+<!-- C: how the ink is shared, as a loop: draw, pass, share, complete -->
+<section class="slide" data-title="Opening: sharing the ink" data-notes="Imagine this scenario: each of us has some ink. To draw, you move your phone. When someone runs low, you have the choice whether to share some of yours. As in real life, giving costs you a little, but what you give is what keeps someone else creating. And when anyone in the circle runs dry, the drawing is complete, for all of us. → (shout) Hey everyone, let&#x27;s share the line! Players come up and form the circle; you shake. Go to the next slide.">
+ <div class="vis"><svg id="shSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones in a circle, each with its own ink. The line passes around the circle; when one phone runs low, another taps to give it some ink; when one runs dry, the drawing is complete."><g id="shArcs"></g><g id="shFx"></g><g id="shPh"></g>
+  <text id="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
+</section>
+
 <!-- 0: the hook, on black, so the room looks at the speaker -->
 <div id="credit">Elizabeth Kezia Widjaja &amp; Sofía Bernasconi</div>
-<section class="slide" data-title="Hook (black)" style="background:#000" data-notes="In the smartphone era, we've never been more connected. Right now, almost everyone in this room is connected to someone who isn't in this room. But that connection is mediated by a screen, not felt through our bodies."></section>
+<section class="slide" data-skip data-title="Hook (black)" style="background:#000" data-notes="In the smartphone era, we've never been more connected. Right now, almost everyone in this room is connected to someone who isn't in this room. But that connection is mediated by a screen, not felt through our bodies."></section>
 
 <!-- 0b: the approach, as pictures (one per → press): play + the phone we carry = a line that only moves if you talk -->
-<section class="slide" data-title="Approach (pictures)" data-notes="So we built this from two things we already have: one within us as humans, and one in our pockets. (pull out phone) → Play comes naturally to us. And most of us now carry the technology of our time: a phone. But it's more than a screen. → It can sense how you move it. (tilt it) → So your phone becomes an extension of your body: an ink pen in your hand. And when we pass it between us, it becomes one pen we all share, making a drawing we can only make TOGETHER, by moving, talking and playing.">
+<section class="slide" data-skip data-title="Approach (pictures)" data-notes="So we built this from two things we already have: one within us as humans, and one in our pockets. (pull out phone) → Play comes naturally to us. And most of us now carry the technology of our time: a phone. But it's more than a screen. → It can sense how you move it. (tilt it) → So your phone becomes an extension of your body: an ink pen in your hand. And when we pass it between us, it becomes one pen we all share, making a drawing we can only make TOGETHER, by moving, talking and playing.">
  <svg id="apSvg" viewBox="0 0 1500 600" role="img" aria-label="Play, plus the phone we carry, makes a line that only moves if you talk."><g class="frag" aria-label="Play: people in a ring, passing something between them">
   <circle class="dr" pathLength="1" cx="250" cy="290" r="125" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round"/>
   <circle class="dr dr2" pathLength="1" cx="250.0" cy="165.0" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="368.9" cy="251.4" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="323.5" cy="391.1" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="176.5" cy="391.1" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/><circle class="dr dr2" pathLength="1" cx="131.1" cy="251.4" r="24" fill="#f3ecdd" stroke="#141210" stroke-width="4"/>
@@ -188,7 +223,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   <text x="1250" y="540">it only moves if you talk</text></g></svg>
 </section>
 
-<section class="slide" data-title="Share the Line" data-notes="Hey everyone, let's share the line! Players come up from the audience and form the circle; the leader shakes. Next slide: the live painting.">
+<section class="slide" data-skip data-title="Share the Line" data-notes="Hey everyone, let's share the line! Players come up from the audience and form the circle; the leader shakes. Next slide: the live painting.">
  <div class="kick">MoMA × Anthropic Creative Sprint · Create Connections</div>
  <h1 style="margin:0"><img src="media/title-share.png" alt="Share the Line" style="height:clamp(70px,13vh,150px);width:auto;display:block"></h1>
  <p class="big" style="font-size:clamp(22px,2.4vw,36px);font-weight:600;margin:1vh 0 2vh">It brings us closer.</p>
@@ -287,11 +322,14 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- 11 demo -->
-<section class="slide" data-stage="demo" data-title="Demo" data-notes="The phones in a circle, live: every line as it is drawn, then Out of ink, the taps to reveal, and the row with the replay. The live camera beside it. J hides the join code; L changes the layout, C the camera shape; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
+<section class="slide" data-stage="demo" data-title="Demo" data-notes="ROUND: no narration. Planted player shouts &quot;I&#x27;ll give you some!&quot; early. CLOSE (phones side by side, a beat of silence): Side by side, our phones, us, altogether become one drawing. Every mark you see here exists because someone chose to give. It belongs to none of us alone, and to all of us together. (Photo mode, one photo, then next slide.) | TECH: The phones in a circle, live: every line as it is drawn, then Out of ink, the taps to reveal, and the row with the replay. The live camera beside it. J hides the join code; L changes the layout, C the camera shape; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
 </section>
 
 <!-- right after the demo: the QR code, for everyone to join -->
-<section class="slide" data-title="Join us" data-notes="Invite the room: scan, stand in a circle, the first one in is the leader and shakes to start.">
+<section class="slide qSlide" data-title="The question" data-notes="(after the photo, turn to the judges) What would you share, so that we could all keep creating together?">
+ <h2>What would you share, so that we could all keep creating together?</h2>
+</section>
+<section class="slide" data-skip data-title="Join us" data-notes="Invite the room: scan, stand in a circle, the first one in is the leader and shakes to start.">
  <div style="display:flex;align-items:center;gap:6vw">
   <div style="flex:1"><div class="kick">Your turn</div><h2>Share the line with us.</h2><p>Scan with your phone camera, stand in a circle, and the first one in shakes to start.</p><p id="joinBig" style="font-size:28px;font-weight:700;margin-top:2vh"></p></div>
   <div style="background:#fff;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.12)"><canvas id="qr3" style="width:min(36vh,420px);height:min(36vh,420px);image-rendering:pixelated;display:block"></canvas></div>
@@ -317,7 +355,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- 14 ending -->
-<section class="slide" data-stage="ending" data-title="What we made" data-notes="The painting we just made replays with the music it made. Then the invitation.">
+<section class="slide" data-skip data-stage="ending" data-title="What we made" data-notes="The painting we just made replays with the music it made. Then the invitation.">
 </section>
 
 <!-- 15 appendix: the meta simulation -->
@@ -902,5 +940,65 @@ requestAnimationFrame(frame);
  requestAnimationFrame(frame)})();
 </script>
 <script>(()=>{let t=0;const wake=()=>{document.body.classList.remove('idle');clearTimeout(t);t=setTimeout(()=>{if(!document.querySelector('#ctl:hover'))document.body.classList.add('idle')},2500)};['mousemove','mousedown','touchstart'].forEach(e=>addEventListener(e,wake,{passive:true}));wake()})();</script>
+
+<script>
+// 4 Dec: the three opening animations (each restarts when its slide comes on)
+(()=>{const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ const shown=x=>{const s=x&&x.closest('.slide');return s&&s.classList.contains('on')};
+ const SH=(k,r)=>{const g=el('g',{});
+  if(k==='circle')g.append(el('circle',{r,fill:'#6d9bd1'}));
+  else if(k==='triangle')g.append(el('path',{d:`M0 ${-r} L${r*.95} ${r*.7} L${-r*.95} ${r*.7}Z`,fill:'#e8b93a',stroke:'#141210','stroke-width':3}));
+  else if(k==='eye')g.append(el('path',{d:`M${-r} 0 Q0 ${-r*.9} ${r} 0 Q0 ${r*.9} ${-r} 0Z`,fill:'#f1eee6',stroke:'#141210','stroke-width':3}),el('circle',{r:r*.32,fill:'#141210'}));
+  else g.append(el('path',{d:[0,1,2,3].map(i=>{const a=i*Math.PI/4;return`M${-Math.cos(a)*r} ${-Math.sin(a)*r}L${Math.cos(a)*r} ${Math.sin(a)*r}`}).join(''),stroke:'#141210','stroke-width':4,fill:'none'}));
+  return g};
+ const loop=(node,fn)=>{let was=false,t0=0;function f(now){requestAnimationFrame(f);const on=shown(node);if(on&&!was)t0=now;was=on;if(on)fn((now-t0)/1000,!was)}requestAnimationFrame(f)};
+ const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+
+ // A · the line draws itself across the screen, shapes pop along it, then the title appears
+ {const ln=$('opLine'),tip=$('opTip'),st=$('opStamps'),ti=$('opTitle'),L=ln.getTotalLength(),D=5.5,marks=[[.17,'circle'],[.38,'triangle'],[.62,'eye'],[.83,'cross']];let put=[];
+  ln.style.strokeDasharray=L;
+  loop(ln,t=>{if(t<.05){put=[];st.innerHTML='';ti.classList.remove('on')}
+   const u=ease(t/D);ln.style.strokeDashoffset=L*(1-u);const a=ln.getPointAtLength(L*u);tip.setAttribute('cx',a.x);tip.setAttribute('cy',a.y);tip.style.opacity=u<1?1:0;
+   marks.forEach(([m,k],i)=>{if(u>=m&&!put[i]){put[i]=1;const q=ln.getPointAtLength(L*m),g=SH(k,30);g.setAttribute('transform',`translate(${q.x+(i%2?36:-36)} ${q.y-44}) scale(.1)`);g.style.transition='transform .4s cubic-bezier(.3,1.6,.5,1)';st.append(g);requestAnimationFrame(()=>requestAnimationFrame(()=>g.setAttribute('transform',`translate(${q.x+(i%2?36:-36)} ${q.y-44})`)))}});
+   if(t>D*.75)ti.classList.add('on')})}
+
+ // B · the phone tilts in a hand; its sensor turns the tilt into a line of ink that flows out to the right
+ {const ph=$('pnPhone'),tr=$('pnTrail'),fl=$('pnFlow'),st=$('pnStamps'),wv=[...$('pnWaves').children],C={x:420,y:470},V=150,X0=660,kinds=['triangle','circle','eye','cross'];let pts=[],stamps=[],lastS=0,ks=0;
+  loop(ph,(t,first)=>{if(t<.05){pts=[];stamps=[];st.innerHTML='';lastS=1.2;ks=0}
+   const shk=t-lastS<.35?Math.sin((t-lastS)*60)*5:0,a=15*Math.sin(t*1.25)+6*Math.sin(t*.55+1)+shk;
+   ph.setAttribute('transform',`rotate(${a} ${C.x} ${C.y})`);
+   wv.forEach((w,i)=>w.style.opacity=.25+.75*Math.max(0,Math.sin(t*4-i*.9)));
+   // the pen tip: the top of the phone, turned with it
+   const r=a*Math.PI/180,tx=C.x+Math.sin(r)*235,ty=C.y-Math.cos(r)*235;
+   const sm=15*Math.sin(t*1.25)+6*Math.sin(t*.55+1);pts.push({t,y:430+sm*9});pts=pts.filter(p=>X0+(t-p.t)*V<1640);
+   tr.setAttribute('d',pts.map((p,i)=>(i?'L':'M')+(X0+(t-p.t)*V).toFixed(1)+' '+p.y.toFixed(1)).reverse().join(' ').replace(/^L/,'M'));
+   const h=pts[pts.length-1];fl.setAttribute('d',h?`M${tx.toFixed(1)} ${ty.toFixed(1)} C ${(tx+70).toFixed(1)} ${ty.toFixed(1)} ${X0-70} ${h.y.toFixed(1)} ${X0} ${h.y.toFixed(1)}`:'');
+   if(t-lastS>2.6){lastS=t;const g=SH(kinds[ks++%4],30);st.append(g);stamps.push({t,y:430+sm*9-50,g})}
+   stamps=stamps.filter(s=>{const x=X0+(t-s.t)*V;if(x>1640){s.g.remove();return false}const k=Math.min(1,(t-s.t)/.35);s.g.setAttribute('transform',`translate(${x} ${s.y}) scale(${.2+.8*(1-Math.pow(1-k,3))})`);return true})})}
+
+ // C · five phones in a circle, each with its own ink: draw and pass, share, complete
+ {const sv=$('shSvg'),N=5,R=255,cx=800,cy=370,P=[...Array(N)].map((_,i)=>{const a=(-90+i*72)*Math.PI/180;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}}),T=15;
+  const lv=[[[0,.7],[2.6,.36]],[[0,.5],[3.3,.5],[5.0,.13],[5.6,.13],[6.4,.38],[7.4,.3]],[[0,.8],[8.1,.8],[10.4,.46]],[[0,.6],[5.6,.6],[6.4,.47],[11.1,.47],[12.9,0]],[[0,.75]]];
+  const at=(k,t)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<=k[i][0]){const[a,b]=[k[i-1],k[i]];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return k[k.length-1][1]};
+  const passes=[[0,2.6,3.3],[1,7.4,8.1],[2,10.4,11.1],[3,12.9,13.4],[4,13.4,13.9]];
+  const arcs=passes.map(([i])=>{const a=P[i].a,b=P[(i+1)%N].a+(i===N-1?2*Math.PI:0),p=el('path',{d:`M${cx+Math.cos(a)*R} ${cy+Math.sin(a)*R} A${R} ${R} 0 0 1 ${cx+Math.cos(b)*R} ${cy+Math.sin(b)*R}`,fill:'none',stroke:'#141210','stroke-width':6,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1});$('shArcs').append(p);return p});
+  const W=84,H=150,ph=P.map(p=>{const g=el('g',{transform:`translate(${p.x} ${p.y})`}),fr=el('rect',{x:-W/2,y:-H/2,width:W,height:H,rx:16,fill:'#f1eee6',stroke:'#1c1a18','stroke-width':7}),
+    clip=el('clipPath',{id:'shc'+Math.random().toString(36).slice(2)}),cr=el('rect',{x:-W/2+5,y:-H/2+5,width:W-10,height:H-10,rx:11});clip.append(cr);
+    const ink=el('rect',{x:-W/2,y:0,width:W,height:H,fill:'#141210','clip-path':`url(#${clip.id})`,opacity:.82});g.append(clip,fr,ink);$('shPh').append(g);return{g,fr,ink}});
+  const drop=el('circle',{r:12,fill:'#141210',opacity:0}),tap=el('circle',{r:10,fill:'none',stroke:'#d6332a','stroke-width':4,opacity:0});$('shFx').append(tap,drop);
+  const cap=$('shCap');
+  loop(sv,t0=>{const t=t0%T,done=t>=12.9;
+   const holder=t<2.95?0:t<7.75?1:t<10.75?2:3;
+   ph.forEach((o,i)=>{const v=at(lv[i],t),low=v<.2&&!done;o.ink.setAttribute('y',(H/2-5-(H-10)*v).toFixed(1));o.ink.setAttribute('fill',low?'#d6332a':'#141210');
+    const hold=i===holder&&!done,pulse=low?.5+.5*Math.sin(t*12):0;
+    o.fr.setAttribute('stroke',done?'#e8b93a':low?`rgba(214,51,42,${.6+.4*pulse})`:hold?'#141210':'#9b9385');o.fr.setAttribute('stroke-width',hold||done?9:6);
+    o.g.setAttribute('transform',`translate(${P[i].x} ${P[i].y}) scale(${hold?1.12:done?1+.05*Math.sin((t-12.9)*6+i):1})`)});
+   passes.forEach(([i,a,b],k)=>arcs[k].setAttribute('stroke-dashoffset',(1-ease((t-a)/(b-a))).toFixed(3)));
+   // phone #4 taps, a drop of ink flies to phone #2
+   const tp=(t-5.2)/.5;tap.setAttribute('opacity',tp>0&&tp<1?1-tp:0);tap.setAttribute('cx',P[3].x);tap.setAttribute('cy',P[3].y);tap.setAttribute('r',10+tp*60);
+   const dp=(t-5.6)/.8;if(dp>0&&dp<1){const e=ease(dp),mx=(P[3].x+P[1].x)/2,my=(P[3].y+P[1].y)/2-40,x=(1-e)*(1-e)*P[3].x+2*(1-e)*e*mx+e*e*P[1].x,y=(1-e)*(1-e)*P[3].y+2*(1-e)*e*my+e*e*P[1].y;drop.setAttribute('cx',x);drop.setAttribute('cy',y);drop.setAttribute('opacity',1)}else drop.setAttribute('opacity',0);
+   cap.textContent=done?'one runs dry: the drawing is complete':t>4.6&&t<7.4?'share your ink':'draw, then pass the line'})}
+})();
+</script>
 </body>
 </html>
