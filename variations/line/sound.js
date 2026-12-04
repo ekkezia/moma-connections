@@ -668,6 +668,9 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
  const CALLS=[[0,1,2,3],[1,0,2,4],[2,'b2',2,3],[0,2,1,3]],ANSWERS=[[3,2,1,0],[4,'b3',2,0],[2,1,'b0',0],[3,4,2,1,0]];
  // duet(kind, seat, chord): seat and chord are optional (the simulation passes them; on a phone they come from the room)
  const feel=(t,p)=>{if(!window.__haptic||window.__sim)return;setTimeout(()=>{try{window.__haptic(p)}catch(e){}},Math.max(0,(t-A.currentTime)*1000))};
+ // the end's celebration: each stamped shape that pops plays the next note of one chord, climbing (1, 3, 5, 7, 9, then the same an octave up), no chord changes under it
+ function endArp(i){if(!ctx())return;if(A.state==='suspended')A.resume();const c=sym(song().ch[0]),v=c.v.map(m=>m),r0=v[0];let b=r0;while(b<58)b+=12;while(b>69)b-=12;const L=[0,v[1]-r0,v[2]-r0,v[3]-r0,14],oc=Math.floor(i/5)%3,m=b+L[i%5]+12*oc,t=A.currentTime+.02;
+  bus=FX;try{note('vibraphone',m,t,.2,{lp:4200,dur:1.6,rel:1.2,exact:1});chime(m+12,t,.05,{short:1})}finally{bus=null}}
  function duet(kind,si,ci){if(!SFX)return;if(!ctx())return;if(A.state==='suspended')A.resume();bus=FX;try{duetIn(kind,si,ci)}finally{bus=null}}
  // Three ways to sound a pass (window.__passMode or ?pass=…, while we choose):
  //  'duet'   – question and answer: the passer's instrument asks, the receiver's answers (the first version)
@@ -748,7 +751,7 @@ let BEAT=60/BPM; // BEAT changes only in the game, on the leader's phone // swin
    if(role==='guitar')note(inst,m-12,at(i),vol*.6,{dur:d,rel:last?.35:.06,lp,pan:.1})}); // guitar plays in octaves
   if(kind==='answer'&&(role==='piano'||role==='guitar'))c.v.forEach((m,j)=>note(inst,fold(m,lo,hi)-(role==='guitar'?12:0),at(T.length)+j*.01,vol*.45,{dur:bl*1.2,rel:.4,lp})) // and lands with a soft chord
  }
- return{pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,dot,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
+ return{endArp,pure:!SFX,offset:()=>off,rtt:()=>bestRtt,keeper:()=>keeper,roomTime:()=>nowS(),tryOn:TRY,start,step,lobbyShake,seat,roleOf,bump,duet,ornament,dot,getHk:()=>hk,setHk(k){if(k!=null&&isFinite(k))hk=k|0},resetHarmony(){hk=0},chordName:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):hk).n,chordNow:()=>hchord(INTIME()&&clock0!=null?Math.floor(beatAt(nowS()).b/4):TRY?Math.floor(nowS()/(60/BPM)/4):hk),songName:()=>song().name,songs:()=>Object.entries(SONGS).map(([k,v])=>[k,v.name]),bpm:()=>Math.round(curBpm),preview(n){preview=n|0;start()}};
 })();
 function PURE_MODE(){return BAND.pure}
 const BASE=qs.get('sound')==='chunghwa'?SND_CHUNGHWA:qs.get('sound')==='tape'?SND_TAPE:SND_OLD2;

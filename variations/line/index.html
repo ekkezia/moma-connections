@@ -951,8 +951,8 @@ function celebrateEnd(){if(!ENDED||!FIN)return;const mine=myN-1,stamps=[];recEv.
  fireworks()}
 function fireworks(){const L=FIN&&FIN.live;if(!ENDED||!L)return;const stamps=L.stamps;L.t=performance.now();bursts=[];
  const SH=SHAPES.filter(k=>k!=='mix'),CO=['red','blue','yellow'];FIN.live.rain=qs.has('confetti')&&[...Array(110)].map(()=>({x:Math.random()*TW,y:-40-Math.random()*TH*2.4,v:.9+Math.random()*1.4,k:SH[Math.random()*3|0],c:CO[Math.random()*3|0],r:6+Math.random()*10,rot:Math.random()*6,sp:(Math.random()-.5)*4,ph:Math.random()*6}));
- const boom=(o,big)=>{if(ENDED&&FIN&&FIN.live){if(qs.has('confetti'))burstAt(o.x,o.y,o.shape,o.color,big);try{SND.shape(o.r,o.shape,o.color)}catch(_){}}};
- stamps.forEach((o,i)=>setTimeout(()=>boom(o,true),250+i*140)); /* first wave: every stamp explodes big */
+ const boom=(o,big,i)=>{if(ENDED&&FIN&&FIN.live){if(qs.has('confetti'))burstAt(o.x,o.y,o.shape,o.color,big);try{SND.band.endArp(i)}catch(_){}}}; /* one chord, note by note */
+ stamps.forEach((o,i)=>setTimeout(()=>boom(o,true,i),250+i*140)); /* first wave: every stamp explodes big */
  haptic([40,60,40,60,40,60,240])} // one long celebration; shake the phone to set it off again // the end: the drawing comes alive and stays alive
 function drawFinish(g,f){const L=FIN&&FIN.live;if(!L||!f)return;const now=performance.now(),e=(now-L.t)/1000,a=myN-1,amp=1.6*Math.min(1,e*2)+7*Math.exp(-e/3)*Math.min(1,e*3),N=48,sh=TH/N;
  if(e<.7){g.save();g.globalAlpha=.55*(1-e/.7);g.fillStyle='#fff';g.fillRect(f.ox,f.oy,TW*f.s,TH*f.s);g.restore()} /* a flash as it comes alive */
