@@ -98,6 +98,7 @@ function saveName(){const v=nameIn.value.trim().slice(0,14);try{localStorage.set
 async function wake(){if(step!==0)return;snd('unlock');
  try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen);if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
  try{const a=[];if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)a.push(DeviceMotionEvent.requestPermission());if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)a.push(DeviceOrientationEvent.requestPermission());await Promise.all(a.map(p=>p.catch(()=>{})))}catch(e){}
+ let ag=false;try{ag=sessionStorage.getItem('line-again')==='1';sessionStorage.removeItem('line-again')}catch(e){}if(ag&&myName()){begin();return} /* Play again: straight to the waiting room */
  go(1)}
 function begin(){if(done)return;if(step===1)saveName();done=true;document.body.classList.remove('cover','tut');cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  hap([40,40,80]);ob.remove();startBtn.click()}
