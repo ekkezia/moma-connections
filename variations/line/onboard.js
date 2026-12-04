@@ -114,11 +114,12 @@ function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin(
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n>=3&&n<=5){ok[n]=false;if(n===4&&from>4)clearPaper()} /* coming back to a lesson: do it again (the outline is back, and you can stamp) */
- if(n>=7)clearPaper();if(n===6)ok[6]=true;if(n>=7)ok[n]=true;if(n===1||n===2)ok[n]=true;
- nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
+ if(n>=7)clearPaper();if(n===6)ok[6]=true;if(n>=7)ok[n]=true;if(n===2)ok[n]=true;if(n===1)ok[1]=!!nameIn.value.trim(); /* the name: join shows once something is written */
+ nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();ok[1]=!!nameIn.value.trim();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
 window.__obTutorial=()=>{if(done){try{sessionStorage.setItem('line-tut','1')}catch(e){}location.reload();return}if(step===0){wake(null,'tut');return}tutFirst=true;go(LESSON)}; // How to play -> Go to tutorial (from the circle: back to the welcome screen, whose first tap opens the tutorial)
 function autoNext(st){setTimeout(()=>{if(!done&&step===st&&ok[st])nav(1)},1600)} // a lesson done: on to the next one by itself, after the 'well done'
+nameIn.addEventListener('input',()=>{if(step===1)ok[1]=!!nameIn.value.trim()});
 function saveName(){const v=nameIn.value.trim().slice(0,14);try{localStorage.setItem('line-name',v)}catch(e){}try{window.__setName&&window.__setName(v)}catch(e){}}
 async function wake(ev,force){if(step!==0)return;snd('unlock');let wantTut=force==='tut';try{if(sessionStorage.getItem('line-tut')==='1'){wantTut=true;sessionStorage.removeItem('line-tut')}}catch(e){}const RC=document.documentElement.classList,lx=ev?(RC.contains('fp90')?innerHeight-ev.clientY:RC.contains('fp270')?ev.clientY:ev.clientX):0,now=!wantTut&&!QUICK&&ev&&lx>W/2; /* 'play now' (right half): no tutorial */
  try{const de=document.documentElement,rf=window.parent===window&&(de.requestFullscreen||de.webkitRequestFullscreen);if(rf&&matchMedia('(pointer:coarse)').matches)Promise.resolve(rf.call(de,{navigationUI:'hide'})).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
@@ -195,7 +196,7 @@ function frame(){raf=requestAnimationFrame(frame);const t=performance.now()/1000
   g.save();g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4;g.beginPath();g.arc(brush.x,brush.y,23,0,7);g.stroke();if(step===5){g.strokeStyle=q.left<.3?RED:'rgba(20,18,16,.7)';g.beginPath();g.arc(brush.x,brush.y,23,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke()}g.restore()}
  // back and next, at the sides, halfway down (tap the side, or roll the line off the right edge in the passing lesson)
  {const f=tapFx?Math.max(0,1-(now-tapFx.t)/450):0;if(f>0){g.save();const Lf=tapFx.side<0,gr=g.createLinearGradient(Lf?0:W,0,Lf?W*.3:W*.7,0),tc=tapFx.no?'20,18,16':Lf?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${(tapFx.no?.1:.42)*f})`);gr.addColorStop(1,`rgba(${tc},0)`);g.fillStyle=gr;g.fillRect(Lf?0:W*.7,0,W*.3,H);g.restore()}
-  const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?26*s:W-26*s,col=join?GREEN:INK;const al=join?1:.6;const SY=Math.max(H/2,pad+400*s);txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
+  const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?26*s:W-26*s,col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.max(H/2,pad+400*s); /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
   side(-1,'back',step>=1);side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
 }
 size();announce();addEventListener('resize',size);frame();
