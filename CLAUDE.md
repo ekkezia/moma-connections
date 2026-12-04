@@ -41,6 +41,8 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
   - (how the clock works:) The tune moves at its own tempo (112, building to about 140 over the game) whatever people do; every phone works out where it is from the same start (the first shared bar line after the game begins), so no messages are needed. A stamp or pass plays the chord of the bar the song is in, on the next swung eighth, and the leader's drums keep that time.
   - **the ending:** when `body.ended` appears, every phone plays one chorus of the song on its own instrument, in time from the clock, then the last chord rings (`?noend` turns it off). The old `SND.end()` lick is silenced on phones for this.
 
+- **Since 4 Dec, 01:00: music styles** (`sound.js`, `STYLES`): the leader picks one in Settings → Music, and it is sent to every phone (`cfg` with `mus`, read as `window.__style`; `?style=house` forces one). `kezia` is the arranged quartet with the standards, exactly as before 4 Dec 00:45; `raw`, `modal` (default), `free` and `ballad` are jazz variations (tempo, swing and song set); `house` and `electro` are synthesized (`PART_HOUSE`, `PART_ELEC`). The music still fades out during the tutorial and the game.
+
 ## The simulation has sound (`/sim/?v=8` and later)
 
 **Kezia's order of work for sound:** every new sound is tried in `/sim` first (Sound on, or From the welcome), and only then reaches the game. So `/sim` should always be able to play everything `sound.js` does.
