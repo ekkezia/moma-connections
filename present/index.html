@@ -290,7 +290,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
  <div class="vis"><svg id="rowSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones side by side; one ink line runs across all of them, crossing from screen to screen.">
   <defs><clipPath id="rowClip"></clipPath></defs>
   <g id="rowPh"></g>
-  <g clip-path="url(#rowClip)"><path id="rowLine" pathLength="1" d="M70 470 C 200 330, 300 300, 380 420 S 560 600, 690 430 S 860 220, 990 380 S 1160 600, 1290 420 S 1450 300, 1540 360" fill="none" stroke="#141210" stroke-width="7" stroke-linecap="round" filter="url(#inkF)"/>
+  <g clip-path="url(#rowClip)" style="display:none"><path id="rowLine" pathLength="1" d="M70 470 C 200 330, 300 300, 380 420 S 560 600, 690 430 S 860 220, 990 380 S 1160 600, 1290 420 S 1450 300, 1540 360" fill="none" stroke="#141210" stroke-width="7" stroke-linecap="round" filter="url(#inkF)"/>
    <g id="rowStamps"><circle r="26" fill="#d6332a"/><path d="M0 -30 l32 52 h-64 z" fill="#e8b93a"/><circle r="20" fill="#3f5fb0"/><path d="M0 -25 v50 M-25 0 h50 M-18 -18 l36 36 M18 -18 l-36 36" stroke="#141210" stroke-width="5" stroke-linecap="round"/></g></g>
  </svg></div>
  <script>{const NS='http://www.w3.org/2000/svg',sv=document.getElementById('rowSvg'),G=document.getElementById('rowPh'),C=document.getElementById('rowClip'),L=document.getElementById('rowLine'),st=[...document.querySelectorAll('#rowStamps>*')],sl=sv.closest('.slide');
