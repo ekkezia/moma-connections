@@ -114,7 +114,7 @@ function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin(
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===6||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n>=3&&n<=5){ok[n]=false;if(n===4&&from>4)clearPaper()} /* coming back to a lesson: do it again (the outline is back, and you can stamp) */
- if(n>=7)clearPaper();if(n===6)ok[6]=true;if(n>=7)ok[n]=true;if(n===2)ok[n]=true;if(n===1)ok[1]=!!nameIn.value.trim(); /* the name: join shows once something is written */
+ if(n>=7)clearPaper();if(n===6)ok[6]=false; /* the passing lesson: no next; you have to roll the line off the right edge */if(n>=7)ok[n]=true;if(n===2)ok[n]=true;if(n===1)ok[1]=!!nameIn.value.trim(); /* the name: join shows once something is written */
  nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();ok[1]=!!nameIn.value.trim();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
 window.__obTutorial=()=>{if(done){try{sessionStorage.setItem('line-tut','1')}catch(e){}location.reload();return}if(step===0){wake(null,'tut');return}tutFirst=true;go(LESSON)}; // How to play -> Go to tutorial (from the circle: back to the welcome screen, whose first tap opens the tutorial)
@@ -160,7 +160,7 @@ function move(){if(step<3||step===7)return;let tx=keys.ArrowLeft?-.6:keys.ArrowR
  let nx=brush.x+brush.vx,ny=Math.max(top,Math.min(bot,brush.y+brush.vy));nx=open?Math.max(16,nx):Math.max(16,Math.min(W-16,nx))
  if(sp>.35){const len=Math.hypot(nx-brush.x,ny-brush.y),TH=window.thickVal?window.thickVal():2.8,pen=window.penName?window.penName():'pen',kk=Math.max(0,1-len/4.6),tw=(.2+1.4*kk*kk)*TH;mv.w=(mv.w??TH*.4)+(tw-(mv.w??TH*.4))*.16;
   pg.save();pg.setTransform(D,0,0,D,0,0);pg.globalCompositeOperation='destination-over';pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=pen==='pen'?mv.w:pen==='fine'?1.6:TH;pg.lineCap=pg.lineJoin='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=len}
- if(open&&nx>W+6){brush.x=W-16;nav(1);return}
+ if(open&&nx>W+6){brush.x=W-16;ok[6]=true;nav(1);return}
  if(nx===16||nx===W-16)brush.vx*=-.3;if(ny===top||ny===bot)brush.vy*=-.3;brush.x=nx;brush.y=ny;
  if(step===3&&!ok[3]&&drawn>Math.min(W,H)*1.2){ok[3]=true;autoNext(3);fx={k:'well',t:performance.now()};hap([30,40,60]);snd('right')}}
 // ---------- each frame ----------
@@ -198,7 +198,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  // back and next, at the sides, halfway down (tap the side, or roll the line off the right edge in the passing lesson)
  {const f=tapFx?Math.max(0,1-(now-tapFx.t)/450):0;if(f>0){g.save();const Lf=tapFx.side<0,gr=g.createLinearGradient(Lf?0:W,0,Lf?W*.3:W*.7,0),tc=tapFx.no?'20,18,16':Lf?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${(tapFx.no?.1:.42)*f})`);gr.addColorStop(1,`rgba(${tc},0)`);g.fillStyle=gr;g.fillRect(Lf?0:W*.7,0,W*.3,H);g.restore()}
   const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?30*s:W-(join?36:30)*s, /* room for 'join' at the right edge */col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.min(H-150*s,Math.max(H/2,pad+400*s)); /* never below the bottom of the visible screen */ /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
-  side(-1,'back',step>=1);side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
+  side(-1,'back',step>=1);if(step===6){const k=(now/700)%1,ax=W-46*s+k*24*s,ay=Math.max(H/2,pad+400*s);g.save();for(let j=0;j<3;j++){const a=Math.max(0,Math.sin(Math.PI*((k+j/3)%1)));g.globalAlpha=.25+.75*a;txt('›',W-58*s+j*16*s,Math.min(H-150*s,ay)-6*s,40*s,{weight:800,col:GREEN})}g.restore();txt('this way',W-40*s,Math.min(H-150*s,ay)+26*s,13*s,{weight:700,col:GREEN})} /* the passing lesson: arrows that run to the right edge */side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
 }
 size();announce();addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);frame();
 })();
