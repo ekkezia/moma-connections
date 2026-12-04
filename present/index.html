@@ -177,6 +177,11 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 .qSlide.on.qGo .hw2{animation-delay:1.9s;animation-duration:1.6s}
 @keyframes qWrite{to{clip-path:inset(-30% -10% -30% 0)}}
 .qSlide.on.qGo .ul path{animation-delay:1.3s}
+.qSlide .hwS{display:inline-block;height:1.25em;width:6em;vertical-align:-.3em;overflow:visible;position:static!important;left:auto!important;bottom:auto!important}
+.qSlide .hwS text{font-family:'Cedarville Cursive',cursive;font-weight:400;fill:transparent;stroke:#141210;stroke-width:1.4;stroke-dasharray:900;stroke-dashoffset:900}
+.qSlide.on.qGo .hwS text{animation:hwWrite 2.4s ease-out 1.8s forwards}
+@keyframes hwWrite{75%{stroke-dashoffset:0;fill:transparent}100%{stroke-dashoffset:0;fill:#141210}}
+.qSlide.on.qGo .ul2 path{animation-delay:3.6s}
 .qSlide .hwC{display:inline-block;width:3.1em;height:1.25em;vertical-align:-.32em}
 .qSlide.on.qGo .ul2 path{animation-delay:2.4s}
 .qSlide h2{max-width:22ch;font-size:clamp(38px,5vw,84px);line-height:1.05;margin:0 auto;text-align:center}
@@ -379,7 +384,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 
 <!-- right after the demo: the QR code, for everyone to join -->
 <section class="slide qSlide qGo" data-title="The question" data-notes="(after the photo, turn to the judges) What would you share, so that we could all keep creating together?">
- <h2>What would you <span class="ul"><canvas class="hwC" data-word="share" role="img" aria-label="share"></canvas><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path pathLength="1" d="M4 14 C 40 6, 80 20, 120 12 S 180 8, 196 13" stroke="#d6332a"/></svg></span>, so that we could all keep <span class="ul ul2">creating together<svg viewBox="0 0 400 24" preserveAspectRatio="none"><defs><linearGradient id="qGrad" x1="0" x2="1"><stop offset="0" stop-color="#d0281c"/><stop offset=".5" stop-color="#f3c21f"/><stop offset="1" stop-color="#1d4aa6"/></linearGradient></defs><path pathLength="1" d="M4 13 C 60 5, 120 21, 200 12 S 330 6, 396 14" stroke="url(#qGrad)"/></svg></span>?</h2>
+ <h2>What would you <span class="ul"><canvas class="hwC" data-word="share" role="img" aria-label="share"></canvas><svg viewBox="0 0 200 24" preserveAspectRatio="none"><path pathLength="1" d="M4 14 C 40 6, 80 20, 120 12 S 180 8, 196 13" stroke="#d6332a"/></svg></span>, so that we could all keep <span class="ul ul2"><svg class="hwS" role="img" aria-label="creating together"><text x="4" y="0">creating together</text></svg><svg viewBox="0 0 400 24" preserveAspectRatio="none"><path pathLength="1" d="M4 13 C 60 5, 120 21, 200 12 S 330 6, 396 14" stroke="#d6332a"/></svg></span>?</h2>
  <svg width="0" height="0" style="position:absolute"><filter id="qInk"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></svg>
 </section>
 <section class="slide" data-skip data-title="Join us" data-notes="Invite the room: scan, stand in a circle, the first one in is the leader and shakes to start.">
@@ -1136,6 +1141,13 @@ requestAnimationFrame(frame);
  run(document.getElementById('opTitle'),TITLE,true,4.2,2.6);
  document.querySelectorAll('.hwC').forEach(cv=>run(cv,SHARE,false,.4,1.2));
 })();
+</script>
+
+<script>
+(()=>{const fit=()=>document.querySelectorAll('.hwS').forEach(sv=>{const t=sv.querySelector('text'),fs=parseFloat(getComputedStyle(sv.closest('h2')).fontSize)*1.15;t.setAttribute('font-size',fs);t.setAttribute('y',fs*.95);const w=t.getComputedTextLength();if(w>0){sv.style.width=(w+10)+'px';sv.style.height=(fs*1.25)+'px';sv.setAttribute('viewBox',`0 0 ${w+10} ${fs*1.25}`)}});
+ (document.fonts&&document.fonts.ready||Promise.resolve()).then(fit);addEventListener('resize',fit);setTimeout(fit,1500);
+ // also when the slide is first shown (its size is unknown while hidden)
+ new MutationObserver(fit).observe(document.querySelector('.qSlide'),{attributes:true,attributeFilter:['class']})})();
 </script>
 </body>
 </html>
