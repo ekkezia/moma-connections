@@ -199,7 +199,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- A2: the Surrealists' exquisite corpse: drawing together without seeing the whole -->
-<section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists invented and played a drawing game, the exquisite corpse, cadavre exquis: each person draws a part, folds it away and passes it on, so no one sees the whole until the end. One of the artists who played it was Joan Miró; his shapes and lines became our visual language and our conceptual inspiration to draw the notion of connections.">
+<section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists invented and played a drawing game, the exquisite corpse, cadavre exquis: each person draws a part, folds it away and passes it on, so no one sees the whole until the end. One of the artists who played it was Joan Miró; his shapes and lines became the inspiration for our visual language, to draw the notion of connections.">
  <style>
  #ecS{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center}#ecS .miro{font:600 clamp(18px,1.8vw,28px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;color:#141210}#ecS .tx{flex:1;max-width:44vw}#ecS h2{font:600 clamp(20px,2vw,32px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;letter-spacing:.02em;color:#6f675b;margin:0;white-space:nowrap}#ecS .fr{font-style:italic;color:#6f675b;font-size:clamp(18px,1.8vw,28px)}
  #ecS .big{font:700 clamp(26px,2.8vw,44px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;margin-top:3vh}#ecS .cr{margin-top:4vh;font-size:clamp(13px,1.1vw,17px);color:#6f675b;line-height:1.4}
@@ -239,7 +239,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- A4: everyday life: people walk around, meet and chat; one ink line keeps drawing itself through them (same ink people as the next slide) -->
-<section class="slide" data-title="Everyday lives" data-notes="We are also very much inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+<section class="slide" data-title="Everyday lives" data-notes="But hey, let&#x27;s also take inspiration from ourselves as humans. We live with each other, and it takes time, attention and care. And it isn&#x27;t always easy: connection also means dealing with borders, agreeing and talking things through.">
  <div class="vis"><svg id="evSvg" viewBox="0 0 1600 840" role="img" aria-label="People walk around, stop to chat with each other and move on; a single ink line keeps drawing itself from one person to the next.">
   <path d="M60 742 H1540" stroke="#141210" stroke-width="2" opacity=".18" filter="url(#inkF)"/>
   <path id="evLine" d="" fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#inkF)"/>
@@ -285,8 +285,26 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
    L.setAttribute('d',d);L.setAttribute('pathLength',1);const c=t%7,u=c<5?ease(c/5):1;L.style.strokeDasharray='1 1';L.style.strokeDashoffset=1-u;L.style.opacity=c<6.2?1:1-(c-6.2)/.8})(performance.now())}</script>
 </section>
 
+<!-- A5: many screens, one canvas: a row of phones side by side, one ink line crossing every border -->
+<section class="slide" data-title="Screens in a row" data-notes="In this technological age, our smartphone is part of our life too. As artists, we don&#x27;t see the screen as a fixed, closed canvas, but as an expanded possibility to connect with others, across the border of each screen.">
+ <div class="vis"><svg id="rowSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones side by side; one ink line runs across all of them, crossing from screen to screen.">
+  <defs><clipPath id="rowClip"></clipPath></defs>
+  <g id="rowPh"></g>
+  <g clip-path="url(#rowClip)"><path id="rowLine" pathLength="1" d="M70 470 C 200 330, 300 300, 380 420 S 560 600, 690 430 S 860 220, 990 380 S 1160 600, 1290 420 S 1450 300, 1540 360" fill="none" stroke="#141210" stroke-width="7" stroke-linecap="round" filter="url(#inkF)"/>
+   <g id="rowStamps"><circle r="26" fill="#d6332a"/><path d="M0 -30 l32 52 h-64 z" fill="#e8b93a"/><circle r="20" fill="#3f5fb0"/><path d="M0 -25 v50 M-25 0 h50 M-18 -18 l36 36 M18 -18 l-36 36" stroke="#141210" stroke-width="5" stroke-linecap="round"/></g></g>
+ </svg></div>
+ <script>{const NS='http://www.w3.org/2000/svg',sv=document.getElementById('rowSvg'),G=document.getElementById('rowPh'),C=document.getElementById('rowClip'),L=document.getElementById('rowLine'),st=[...document.querySelectorAll('#rowStamps>*')],sl=sv.closest('.slide');
+  const N=5,W=238,H=500,gap=34,x0=800-(N*W+(N-1)*gap)/2,y0=150;
+  for(let i=0;i<N;i++){const x=x0+i*(W+gap),r=document.createElementNS(NS,'rect');Object.entries({x,y:y0,width:W,height:H,rx:34,fill:'#f1eee6',stroke:'#1c1a18','stroke-width':12}).forEach(([k,v])=>r.setAttribute(k,v));G.appendChild(r);
+   const c=document.createElementNS(NS,'rect');Object.entries({x:x+6,y:y0+6,width:W-12,height:H-12,rx:28}).forEach(([k,v])=>c.setAttribute(k,v));C.appendChild(c)}
+  const TL=L.getTotalLength(),cxs=[0,1,3,4].map(i=>x0+i*(W+gap)+W/2),AT=cxs.map((cx,k)=>{let lo=0,hi=TL;for(let j=0;j<30;j++){const m=(lo+hi)/2;L.getPointAtLength(m).x<cx?lo=m:hi=m}const q=L.getPointAtLength(lo);st[k].setAttribute('transform',`translate(${q.x} ${q.y})`);return lo/TL}); /* one stamp in the middle of four of the screens, on the line */
+  L.style.strokeDasharray='1 1';let was=false,t0=0;const ez=u=>u<0?0:u>1?1:u<.5?2*u*u:1-(-2*u+2)**2/2;
+  (function f(now){requestAnimationFrame(f);const on=sl.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;const t=((now-t0)/1000)%9,u=ez(t/5);
+   L.style.strokeDashoffset=1-u;L.style.opacity=t<8.2?1:1-(t-8.2)/.8;st.forEach((e,k)=>{const at=AT[k],v=Math.max(0,Math.min(1,(u-at+.04)/.06));e.style.opacity=v*(t<8.2?1:1-(t-8.2)/.8)})})(performance.now())}</script>
+</section>
+
 <!-- B: the phone senses how it moves, so it becomes a pen -->
-<section class="slide" data-title="Opening: the phone as a pen" data-notes="In this technological age, our smartphone is part of our life too. As artists, we don&#x27;t see the screen as a fixed, closed canvas, but as an expanded possibility to connect with others. In a way, it is also an extension of our body, a drawing device, an ink pen!">
+<section class="slide" data-title="Opening: the phone as a pen" data-notes="In a way, the phone is also an extension of our body: a drawing device, an ink pen!">
  <div class="vis"><svg id="pnSvg" viewBox="0 0 1600 840" role="img" aria-label="A person holds a phone in both hands and tilts it; on the phone's screen, shown enlarged, the tilt draws a line in ink, with shapes stamped along it.">
   <defs><filter id="inkF" x="-5%" y="-5%" width="110%" height="110%" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
    <clipPath id="pnClip"><rect x="1015" y="135" width="290" height="530" rx="22"/></clipPath></defs>
