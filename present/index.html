@@ -197,9 +197,39 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 <!-- 1 -->
 
 <!-- 4 Dec: the opening. A: the line draws itself, then the title -->
-<section class="slide" data-title="Opening: the line" data-notes="Hi everyone, today we will be sharing our lines. We are inspired by what&#x27;s already part of our everyday lives: the way we live with each other, sharing our time, attention and care.">
+<section class="slide" data-title="Opening: the line" data-notes="Hi everyone, today we will be sharing our lines.">
  <div class="vis"><canvas id="opInk" style="position:absolute;inset:4vh 4vw;width:calc(100% - 8vw);height:calc(100% - 8vh)"></canvas><svg id="opSvg" style="position:relative" viewBox="0 0 1600 800" aria-hidden="true"><g id="opStamps"></g><path id="opLine" d="M-30 640 C 110 580 190 700 330 660 S 470 500 610 540 S 690 700 830 680 S 960 480 1090 510 S 1170 690 1300 660 S 1460 500 1640 560" fill="none" stroke="none" stroke-width="5"/><circle id="opTip" r="0" fill="none"/></svg></div>
  <canvas id="opTitle" role="img" aria-label="Share the Line" style="width:min(62vw,1000px);height:clamp(90px,17vh,200px)"></canvas>
+</section>
+
+<!-- A2: the Surrealists' exquisite corpse: drawing together without seeing the whole -->
+<section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists played a drawing game, the exquisite corpse: each person draws a part, folds the paper so the next can&#x27;t see it, and passes it on. You draw together without seeing the whole, and only unfold it at the end. MoMA keeps one from 1927, and Joan Miró drew part of it. So we work in Miró&#x27;s visual language, because of how he connects shapes, just as Share the Line connects us. From the Surrealists we take the game. And we reflect it on our daily life in communities: the way we live with each other, sharing our time, attention and care.">
+ <style>
+ #ecS{display:flex;align-items:center;gap:5vw}#ecS .tx{flex:1;max-width:44vw}#ecS h2{font-size:clamp(44px,6vw,96px);line-height:1;margin:.1em 0 .2em}#ecS .fr{font-style:italic;color:#6f675b;font-size:clamp(18px,1.8vw,28px)}
+ #ecS .big{font:700 clamp(26px,2.8vw,44px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;margin-top:3vh}#ecS .cr{margin-top:4vh;font-size:clamp(13px,1.1vw,17px);color:#6f675b;line-height:1.4}
+ #ecFold{position:relative;width:min(30vw,420px);aspect-ratio:3/4.4}#ecFold svg{position:absolute;inset:0;width:100%;height:100%}
+ #ecFold .flap{position:absolute;left:0;right:0;height:25%;background:#e6dfd0;border-top:1.5px dashed #b9ae99;transform-origin:top;transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .9s}
+ .slide.on #ecFold .flap{animation:ecFold 7s ease-in-out infinite}
+ #ecFold .f1{top:25%;animation-delay:0s!important}#ecFold .f2{top:50%}#ecFold .f3{top:75%}
+ @keyframes ecFold{0%,8%{opacity:1}70%,92%{opacity:0}100%{opacity:1}}
+ .slide.on #ecFold .f1{animation-delay:.0s}.slide.on #ecFold .f2{animation-delay:.35s}.slide.on #ecFold .f3{animation-delay:.7s}
+ #ecFold .who{position:absolute;right:-5.5em;font:600 clamp(12px,1vw,16px) 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b}
+ </style>
+ <div id="ecS">
+  <div class="tx"><div class="kick">Paris, 1920s · the Surrealists' game</div><h2>Exquisite corpse</h2><div class="fr">cadavre exquis</div>
+   <div class="big">Draw a part, fold it away, pass it on.<br>Draw together without seeing the whole.</div>
+   <div class="three" style="margin-top:3.5vh;display:flex;gap:1.6vw;flex-wrap:wrap;font:600 clamp(15px,1.4vw,22px)/1.3 'Fira Sans Condensed',system-ui,sans-serif"><span>● Miró: shapes connected by one line</span><span>▲ the Surrealists: drawing without seeing the whole</span><span>◆ our lives in community: sharing time, attention, care</span></div>
+   <div class="cr">In MoMA's collection: Yves Tanguy, Joan Miró, Max Morise, Man Ray, <i>Nude</i> (cadavre exquis), 1927.</div></div>
+  <div id="ecFold" aria-label="A sheet folded in four: each person draws one part; unfolded, the parts make one figure">
+   <svg viewBox="0 0 300 440" aria-hidden="true"><rect x="1" y="1" width="298" height="438" fill="#fbf8f1" stroke="#1c1a18" stroke-width="2"/>
+    <g fill="none" stroke="#141210" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+     <circle cx="150" cy="58" r="34"/><circle cx="138" cy="52" r="5" fill="#141210"/><path d="M168 50 l14 -6"/><path d="M118 20 l-14 -16 M150 22 v-20 M182 20 l14 -16"/>
+     <path d="M126 110 C 90 130 80 170 104 200 M174 110 C 210 130 220 170 196 200"/><path d="M150 92 V 220"/><circle cx="150" cy="160" r="16" fill="#d6332a" stroke="none"/>
+     <path d="M104 230 C 120 260 180 260 196 230 C 210 270 190 310 150 330 C 110 310 90 270 104 230"/><path d="M60 250 l40 20 M240 250 l-40 20"/>
+     <path d="M126 330 C 120 370 100 400 80 420 M174 330 C 180 370 200 400 222 420"/><path d="M60 420 h40 M200 420 h44"/><circle cx="236" cy="380" r="10" fill="#e8b93a" stroke="none"/></g></svg>
+   <div class="flap f1"></div><div class="flap f2"></div><div class="flap f3"></div>
+  </div>
+ </div>
 </section>
 
 <!-- B: the phone senses how it moves, so it becomes a pen -->
@@ -384,7 +414,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- 11 demo -->
-<section class="slide" data-stage="demo" data-title="Demo" data-notes="ROUND: no narration. Planted player shouts &quot;I&#x27;ll give you some!&quot; early. CLOSE (phones side by side, a beat of silence): Side by side, our phones, us, altogether become one drawing. Every mark you see here exists because someone chose to give. It belongs to none of us alone, and to all of us together. (Photo mode, one photo, then next slide.) | TECH: The phones in a circle, live: every line as it is drawn, then Out of ink, the taps to reveal, and the row with the replay. The live camera beside it. J hides the join code; L changes the layout, C the camera shape; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
+<section class="slide" data-stage="demo" data-title="Demo" data-notes="ROUND: no narration. Planted player shouts &quot;I&#x27;ll give you some!&quot; early. CLOSE (phones side by side, a beat of silence): Side by side, one drawing. None of us could have made it alone. (Photo mode, one photo, then next slide.) | TECH: The phones in a circle, live: every line as it is drawn, then Out of ink, the taps to reveal, and the row with the replay. The live camera beside it. J hides the join code; L changes the layout, C the camera shape; controls appear at the bottom on hover (Row now, Back to circle, Live painting).">
 </section>
 
 <!-- right after the demo: the QR code, for everyone to join -->
