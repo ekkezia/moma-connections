@@ -181,6 +181,11 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 .qSlide.on.qGo .ul2 path{animation-delay:2.4s}
 .qSlide h2{max-width:22ch;font-size:clamp(38px,5vw,84px);line-height:1.05;margin:0 auto;text-align:center}
 </style>
+<style>/* the ink slides show the real game (screenshots of /o), not drawings */
+.realui{display:flex;flex-direction:column;align-items:center;gap:3vh}.realui .row2{display:flex;gap:3vw;align-items:flex-end;justify-content:center}
+.realui figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}.realui img{height:62vh;aspect-ratio:520/1126;border:10px solid #1c1a18;border-radius:34px;box-shadow:0 14px 34px rgba(40,30,20,.18);background:#f1eee6}
+.realui figcaption{font:600 clamp(14px,1.3vw,20px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;color:#6f675b}.realui .cap{font:700 clamp(22px,2.4vw,38px)/1.2 'Fira Sans Condensed',system-ui,sans-serif;color:#141210;text-align:center}
+.realui.four img{height:52vh;border-width:8px;border-radius:28px}.realui.four .row2{gap:1.2vw}.vis.real .shSvg{display:none}</style>
 </head>
 <body>
 
@@ -233,15 +238,15 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 
 <!-- C: how the ink is shared, in three slides: draw and pass, running low and giving, complete -->
 <section class="slide" data-title="Mechanism 1: draw and pass" data-notes="Imagine this scenario: each of us has some ink. To draw, you move your phone.">
- <div class="vis"><svg id="shSvg1" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones in a circle; the line passes from one to the next as each draws."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
+ <div class="vis real"><div class="realui "><div class="row2"><figure><img src="media/ui/draw.jpg" alt="Ana draws: tilt the phone"><figcaption>Ana draws: tilt the phone</figcaption></figure><figure><img src="media/ui/wait.jpg" alt="Leo waits: “Ana has the line”"><figcaption>Leo waits: “Ana has the line”</figcaption></figure></div><div class="cap">tilt to draw, then pass the line on</div></div><svg id="shSvg1" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="Five phones in a circle; the line passes from one to the next as each draws."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
   <text class="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
 </section>
 <section class="slide" data-title="Mechanism 2: running low, giving" data-notes="When someone runs low, you have the choice whether to share some of yours. As in real life, giving costs you a little, but what you give is what keeps someone else creating.">
- <div class="vis"><svg id="shSvg2" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="One phone runs low on ink; another taps and gives it some of theirs."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
+ <div class="vis real"><div class="realui "><div class="row2"><figure><img src="media/ui/low.jpg" alt="Sam: “Running out of ink: pass the line!”"><figcaption>Sam: “Running out of ink: pass the line!”</figcaption></figure><figure><img src="media/ui/need.jpg" alt="Leo: “Sam needs ink! shake to give”"><figcaption>Leo: “Sam needs ink! shake to give”</figcaption></figure><figure><img src="media/ui/give.jpg" alt="Mia shakes: “+ ink for Sam!”"><figcaption>Mia shakes: “+ ink for Sam!”</figcaption></figure></div><div class="cap">when one phone runs low, others can give it some of their ink</div></div><svg id="shSvg2" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="One phone runs low on ink; another taps and gives it some of theirs."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
   <text class="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
 </section>
 <section class="slide" data-title="Mechanism 3: complete" data-notes="And when anyone in the circle runs dry, the drawing is complete, for all of us. → (shout) Hey everyone, let's share the line! Players come up and form the circle; you shake. Go to the next slide.">
- <div class="vis"><svg id="shSvg3" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="One phone runs dry, and the drawing is complete for everyone."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
+ <div class="vis real"><div class="realui four"><div class="row2"><figure><img src="media/ui/done1.jpg" alt="#1"><figcaption>#1</figcaption></figure><figure><img src="media/ui/done2.jpg" alt="#2"><figcaption>#2</figcaption></figure><figure><img src="media/ui/done3.jpg" alt="#3"><figcaption>#3</figcaption></figure><figure><img src="media/ui/done4.jpg" alt="#4"><figcaption>#4</figcaption></figure></div><div class="cap">when one phone runs out of ink, the drawing will be completed for everyone</div></div><svg id="shSvg3" class="shSvg" viewBox="0 0 1600 800" role="img" aria-label="One phone runs dry, and the drawing is complete for everyone."><g class="shArcs"></g><g class="shFx"></g><g class="shPh"></g>
   <text class="shCap" x="800" y="770" text-anchor="middle" font-size="38" font-weight="700" fill="#141210"></text></svg></div>
 </section>
 
