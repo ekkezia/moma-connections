@@ -71,7 +71,7 @@ function HWT(x,y,width){const S=HW_T,all=S.flat(),x0=Math.min(...all.map(q=>q[0]
  const tot=S.reduce((a,s)=>a+s.length,0);let left=Math.floor(tot*p);g.save();g.translate(x,y);g.strokeStyle='#141210';g.lineWidth=Math.max(2.6,width/150);g.lineCap=g.lineJoin='round';
  for(const s of S){if(left<=1)break;g.beginPath();s.slice(0,left).forEach(([px,py],i)=>{const X=(px-(x0+x1)/2)*k,Y=-(py-(y0+y1)/2)*k;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();left-=s.length}
  if(p>=1){g.strokeStyle='#d6332a';g.lineWidth=Math.max(2.2,width/170);g.beginPath();g.arc((x1-x0)/2*k+width/40,0,width/80,0,7);g.stroke()}g.restore()}
-const SHOWIC=/[?&]icons/.test(location.search); // the phones' buttons are not drawn on the mirror (Kezia, 4 Dec); ?icons brings them back
+const SHOWIC=!/[?&]noicons/.test(location.search); // the phones' own buttons, rebuilt from the game's CSS (Sofi, 4 Dec: the mirror should look exactly like the phones); ?noicons hides them (Kezia's demo-slide look)
 function frame(){requestAnimationFrame(frame);
  const d=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
  const L=get(),now=Date.now(),pn=performance.now();for(const id in HO)HO[id].el.style.display='none';
@@ -107,7 +107,8 @@ function frame(){requestAnimationFrame(frame);
     (F.stamps||[]).filter(s=>(s.t!=null?s.t:Math.floor(s.x/L.TW))===i).forEach((s,q)=>{const dd=Math.max(0,e-.25-q*.14),spin=(1-Math.pow(1-Math.min(1,dd/1.1),3))*Math.PI*2,pop=dd>0&&dd<.5?1+.25*Math.sin(dd/.5*Math.PI):1;
      g.save();g.translate(-w/2+(s.x-i*L.TW)*sc,-h/2+s.y*sc);g.rotate((s.rot||0)+spin);try{L.stamp(g,{...s,x:0,y:0,rot:0,r:s.r*sc*pop,lw:L.LW*sc})}catch(_){}g.restore()});
     if(e<.7){g.globalAlpha=.55*(1-e/.7);g.fillStyle='#fff';g.fillRect(-w/2,-h/2,w,h);g.globalAlpha=1}}
-   else if(fresh(o.id)&&FR[o.id].img.complete&&FR[o.id].img.naturalWidth&&!(L.holder||FR[o.id].m.ph==='playing')){ /* during play the line comes from the big screen's own painting (every stroke as it arrives, smooth), not the phone's 3-a-second picture */const im=FR[o.id].img,ar=im.naturalHeight/im.naturalWidth,hh=w*ar;fat(im,0,0,im.naturalWidth,im.naturalHeight,-w/2,-h/2+(h-hh)/2,w,hh,Math.max(.3,w/420));SHOWIC&&icons(FR[o.id].m.ic,-w/2,-h/2+(h-hh)/2,w,hh,S)}
+   else if(fresh(o.id)&&FR[o.id].img.complete&&FR[o.id].img.naturalWidth){ /* the phone's own picture: the waiting circle, the shape the line carries, low ink, gifts, exactly as on the phone */const im=FR[o.id].img,ar=im.naturalHeight/im.naturalWidth,hh=w*ar;fat(im,0,0,im.naturalWidth,im.naturalHeight,-w/2,-h/2+(h-hh)/2,w,hh,Math.max(.3,w/420));
+    if(L.holder||FR[o.id].m.ph==='playing'){const o2=g.globalCompositeOperation;g.globalCompositeOperation='darken';g.drawImage(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h);g.globalCompositeOperation=o2} /* during play the big screen's painting goes on top, so the line itself draws smoothly (Kezia) */}
    else fat(L.paint,i*L.TW,0,L.TW,L.TH,-w/2,-h/2,w,h,Math.min(1.4,Math.max(.5,w/300)))}catch(_){}}
   // the game: each phone's own bottle at the top; who needs ink glows red, a gift glows gold
   if(!L.ended){
@@ -119,8 +120,8 @@ function frame(){requestAnimationFrame(frame);
   g.restore();
   g.lineWidth=bd;g.strokeStyle=hold?'#2a9d5c':'#1c1a18';rr(-w/2,-h/2,w,h,rad);g.stroke();
   g.restore();
-  {const im=fm&&FR[o.id].img,ar=im&&im.naturalWidth?im.naturalHeight/im.naturalWidth:h/w,hh=Math.min(h,w*ar);placeIcons(o.id,fm,x0,y0,rot*(1-k),w,h,hh,!!fm&&!(revT&&now-revT>i*STEP&&!replayAsked))}
-  if(k===0&&!L.ended&&!o.pre&&L.holder){const bx=w/2+30*S,c=Math.cos(rot),s2=Math.sin(rot),X=x0+bx*c,Y=y0+bx*s2;bottle(X,Y,1.15*S*1.6,Math.max(0,Math.min(1,ik)),hold&&ik<.3,now)} /* each phone's ink, outside, beside it */
+  {const im=fm&&FR[o.id].img,ar=im&&im.naturalWidth?im.naturalHeight/im.naturalWidth:h/w,hh=Math.min(h,w*ar);placeIcons(o.id,fm,x0,y0,rot*(1-k),w,h,hh,SHOWIC&&!!fm&&!(revT&&now-revT>i*STEP&&!replayAsked))}
+  if(k===0&&!L.ended&&!o.pre&&L.holder){const bx=w/2+22*S,c=Math.cos(rot),s2=Math.sin(rot),X=x0+bx*c,Y=y0+bx*s2;bottle(X,Y,.75*S*1.6,Math.max(0,Math.min(1,ik)),hold&&ik<.3,now)} /* each phone's ink, outside, beside it */
   if(k<.5){const lr=R+phh/2+26*S,lx=n<=1?cx:cx+Math.cos(a)*lr,ly=n<=1?cy+phh/2+26*S:cy+Math.sin(a)*lr;g.globalAlpha=1-k*2;const m=fresh(o.id)?FR[o.id].m:null,sub=!m?'':m.ph==='cover'?'welcome':m.ph==='tut'?'tutorial':m.pause?'paused':m.ph==='playing'?'':m.ph==='wait'?'in the circle':'';
    T((o.name||(o.n?'#'+o.n:'…')),lx,ly-(sub?9*S:0),22*S,{w:700,c:hold?'#2a9d5c':'#5d564b'});if(sub)T(sub,lx,ly+13*S,15*S,{w:600,a:.5});g.globalAlpha=1} /* the names stay upright, just outside each phone */});
  const posOf=id=>{const i=ring.findIndex(o=>o.id===id);if(i<0)return null;const a=Math.PI/2+i/n*Math.PI*2;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a}};
