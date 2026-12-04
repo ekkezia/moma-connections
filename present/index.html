@@ -222,7 +222,6 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
      <path d="M126 330 C 120 370 100 400 80 420 M174 330 C 180 370 200 400 222 420"/><path d="M60 420 h40 M200 420 h44"/><circle cx="236" cy="380" r="10" fill="#e8b93a" stroke="none"/></g></svg>
    <div class="flap f1"></div><div class="flap f2"></div><div class="flap f3"></div>
   </div>
-  <div class="miro">Joan Miró · visual language and inspiration</div>
  </div>
 </section>
 
@@ -616,12 +615,15 @@ function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*s,(r+m)*s,s,s)}
 drawQR($('qr1'),joinURL);drawQR($('qr2'),joinURL);$('joinUrl').textContent=shortJoin;
 // the join slide: the production address (the site's root opens the stable game, in this same room)
-{const prod=new URL('../'+(room!=='miro'?'?room='+room:''),location.href).href;drawQR($('qr3'),prod);{ // the question's QR code draws itself, module by module in a sweep from the top-left, once the words are written
-  const cv=$('qr4'),q=qrcode(0,'M');q.addData(prod);q.make();const n=q.getModuleCount(),S=8,M=2;cv.width=cv.height=(n+M*2)*S;const g=cv.getContext('2d'),cells=[];
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))cells.push([r,c,(r+c)/(2*n)+Math.random()*.12]);
-  const slide=cv.closest('.slide');let was=false,t0=0;(function f(now){requestAnimationFrame(f);const on=slide.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;
-   const e=((now-t0)/1000-6.2)/1.8;g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
-   for(const [r,c,d] of cells){const k=Math.max(0,Math.min(1,(e*1.12-d)/.12));if(k>0){const z=S*k,o=(S-z)/2;g.fillRect((c+M)*S+o,(r+M)*S+o,z,z)}}})(performance.now())}$('qQRurl').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'');$('joinBig').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'')}
+{const prod=new URL('../'+(room!=='miro'?'?room='+room:''),location.href).href;drawQR($('qr3'),prod);{ // the question's QR code is inked in as soon as the slide shows: a pen goes along the rows (back and forth), each square lands as a drop of ink that spreads, then settles square so it always scans
+  const cv=$('qr4'),q=qrcode(0,'M');q.addData(prod);q.make();const n=q.getModuleCount(),S=10,M=2;cv.width=cv.height=(n+M*2)*S;const g=cv.getContext('2d'),cells=[];let k=0;
+  for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++)if(q.isDark(r,c))row.push(c);if(r%2)row.reverse();row.forEach(c=>cells.push([r,c,k++,Math.random()]))}
+  const N=cells.length,slide=cv.closest('.slide');let was=false,t0=0;
+  (function f(now){requestAnimationFrame(f);const on=slide.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;
+   const t=(now-t0)/1000-.3,DUR=2.6;g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141210';
+   for(const [r,c,idx,rnd] of cells){const at=idx/N*DUR,e=t-at;if(e<=0)continue;const x=(c+M)*S,y=(r+M)*S,cx=x+S/2,cy=y+S/2;
+    if(e<.35){const u=e/.35,rad=S*(.25+.5*Math.sin(Math.min(1,u)*Math.PI/2))*(1+.15*(rnd-.5));g.beginPath();g.ellipse(cx+(rnd-.5)*1.5,cy,rad,rad*(.85+.3*rnd),rnd*3,0,7);g.fill();if(u>.6){g.globalAlpha=(u-.6)/.4;g.fillRect(x,y,S,S);g.globalAlpha=1}}
+    else g.fillRect(x-.3,y-.3,S+.6,S+.6)}})(performance.now())}$('qQRurl').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'');$('joinBig').textContent=prod.replace(/^https?:\/\//,'').replace(/\/$/,'')}
 // ---------- the live painting: loaded once, kept alive ----------
 const paint=$('paint');paint.src='../variations/line/?screen&embed&room='+room+etch;
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
