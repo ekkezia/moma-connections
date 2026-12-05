@@ -53,7 +53,7 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--panel);border:1px soli
 const $=id=>document.getElementById(id),row=$('row');
 const AUTO=/[?&]auto\b/.test(location.search); /* ?auto (short link /osim): the phones play by themselves */
 const FREEQ=(AUTO?'&debug&nogate':'')+((location.search.match(/[?&](ink|life)=[\d.]+/g)||[]).map(x=>'&'+x.slice(1)).join(''))+(/[?&]own\b/.test(location.search)?'&own':/[?&]turns\b/.test(location.search)?'&turns':/[?&]free\b/.test(location.search)?'&free':'')+(/[?&]debug\b/.test(location.search)?'&debug':''), /* /ui/?free simulates the free drawing version */_t=FREEQ&&document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('h1');if(h)h.textContent='Take the Line · '+(FREEQ.includes('turns')?'asking, in turns':'free drawing')+' · full interface'}),room='ui-'+Math.random().toString(36).slice(2,7),APP='../variations/line/index.html';
-let phones=[],sel=0,scale=.62;const T0=Date.now(); // join order = the order of the phones on this page
+let phones=[],sel=0,scale=.62;const T0=Date.now();window.__ph=()=>phones; // join order = the order of the phones on this page
 function fit(){const n=Math.max(1,phones.length),w=Math.min(innerWidth-40,1500),per=(w-(n-1)*18)/n-18;scale=Math.max(.34,Math.min(.72,per/390,(innerHeight-(document.querySelector('header').offsetHeight+170))/844));
  phones.forEach(p=>{p.f.style.transform=`scale(${scale})`;p.clip.style.width=390*scale+'px';p.clip.style.height=844*scale+'px'})}
 function lean(i,x,y){const p=phones[i];if(p)p.el.querySelector('.frame').style.transform=x||y?`perspective(900px) rotateY(${x*45}deg) rotateX(${-y*45}deg)`:''}
@@ -62,7 +62,7 @@ function shudder(i){const p=phones[i];if(!p)return;const fr=p.el.querySelector('
 function circle(on){const row=$('row');if(!phones.length)return;if(!on){row.classList.remove('circle');row.style.height='';phones.forEach(p=>{p.el.style.left=p.el.style.top=p.el.style.transform=p.el.style.transformOrigin=''});return}
  const fr=phones[0].el.querySelector('.frame'),pw0=fr.offsetWidth,ph0=fr.offsetHeight,n=phones.length,W=row.clientWidth||innerWidth,k=n<=3?.8:n===4?.88:.98,avail=Math.max(320,Math.min(innerHeight-row.getBoundingClientRect().top+scrollY-24,W*.95)),sc=Math.min(1,avail/((2*k+1)*ph0)),pw=pw0*sc,ph=ph0*sc,R=k*ph;
  const tops=phones.map(p=>p.el.getBoundingClientRect());row.classList.add('circle');row.style.height=(2*R+ph+20)+'px';
- phones.forEach((p,i)=>{const a=Math.PI/2+i/n*Math.PI*2,cx=W/2+Math.cos(a)*R,cy=R+ph/2+10+Math.sin(a)*R;p.el.style.left=(cx-pw0/2)+'px';p.el.style.top=(cy-ph0/2)+'px';p.el.style.transformOrigin=`50% ${ph0/2}px`;p.el.style.transform=`rotate(${a-Math.PI/2}rad) scale(${sc})`})}
+ phones.forEach((p,i)=>{const a=Math.PI/2-i/n*Math.PI*2, /* #1 at the bottom, then the others going round to its right: the way the line passes (off the right edge) */cx=W/2+Math.cos(a)*R,cy=R+ph/2+10+Math.sin(a)*R;p.el.style.left=(cx-pw0/2)+'px';p.el.style.top=(cy-ph0/2)+'px';p.el.style.transformOrigin=`50% ${ph0/2}px`;p.el.style.transform=`rotate(${a-Math.PI/2}rad) scale(${sc})`})}
 addEventListener('resize',()=>{if($('row').classList.contains('circle'))circle(true)});
 function select(i){sel=i;phones.forEach((p,k)=>p.el.classList.toggle('sel',k===i))}
 // the keyboard is the hand: keys go to the phone you are holding
@@ -74,7 +74,7 @@ function add(){if(phones.length>=5)return;const i=phones.length,el=document.crea
  row.appendChild(el);const f=el.querySelector('iframe'),clip=el.querySelector('.clip');phones.push({el,f,clip});
  el.querySelector('.frame').addEventListener('pointerdown',()=>select(i),true);
  f.addEventListener('load',()=>{try{f.contentWindow.addEventListener('pointerdown',()=>select(i),true)}catch(e){}});
- el.querySelectorAll('.pad button').forEach(b=>{const k=b.dataset.k,down=e=>{e.preventDefault();select(i);key(i,'keydown',k)},up=()=>key(i,'keyup',k);
+ el.querySelectorAll('.pad button').forEach(b=>{const k=b.dataset.k,down=e=>{e.preventDefault();select(i);key(i,'keydown',k);if(k===' ')try{const dd=k2=>phones[k2].f.contentWindow.__dbg;if(dd(i)&&!dd(i).holding()&&dd(i).st().roundOn&&!dd(i).st().ENDED){const to=phones.findIndex((q,k2)=>{try{return dd(k2).holding()}catch(_){return false}});if(to>=0&&window.__inkFly)window.__inkFly(i,to)}}catch(_){}},up=()=>key(i,'keyup',k);
   b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);
   b.addEventListener('keydown',e=>{if(e.key==='Enter'){key(i,'keydown',k);setTimeout(()=>key(i,'keyup',k),k===' '?60:400)}})});
  // the joystick: drag the knob, the phone tilts that way; let go and it lies flat again
@@ -112,7 +112,7 @@ if(AUTO){document.body.classList.add('auto');const NAMES=['Ana','Leo','Mia','Sam
       if(now>me.sh){me.sh=now+1500+Math.random()*2000;try{d.shake()}catch(e){}shudder(i)}}
      else{ /* off to the next phone: the heading bends smoothly towards the right edge */const want=Math.atan2(((me.ey||.5)*TH-y)/TH*.8,1);let df=Math.atan2(Math.sin(want-me.ang),Math.cos(want-me.ang));me.ang+=df*2.2*dt+Math.sin((now-me.t)/600+me.ph)*.04}
      const sp=now-me.t<me.hold?.26:.36;me.tx=(me.tx||0)+(Math.cos(me.ang)*sp-(me.tx||0))*.18;me.ty=(me.ty||0)+(Math.sin(me.ang)*sp-(me.ty||0))*.18;tx=me.tx;ty=me.ty}
-    else if(!st.ENDED&&st.roundOn){if(!me.g)me.g=now+3000+Math.random()*4000;if(now>me.g){me.g=now+4000+Math.random()*5000;try{d.shake()}catch(e){}shudder(i);say(NAMES[i]+' shakes to give some ink')}} // someone waiting gives ink to whoever is drawing // time to pass: roll the line off the right edge, to the next phone
+    else if(!st.ENDED&&st.roundOn){if(!me.g)me.g=now+3000+Math.random()*4000;if(now>me.g){me.g=now+4000+Math.random()*5000;try{d.shake()}catch(e){}shudder(i);{const to=phones.findIndex((q,k)=>{try{return D(k).holding()}catch(e){return false}});if(to>=0)window.__inkFly&&window.__inkFly(i,to)}say(NAMES[i]+' shakes to give some ink')}} // someone waiting gives ink to whoever is drawing // time to pass: roll the line off the right edge, to the next phone
     try{w.__setTilt(tx,ty)}catch(e){}lean(i,tx,ty)});
    if(ended&&phones.length){phase='end';endT=now;circle(false);say('out of ink! everyone puts their phones side by side')}}
   else if(phase==='end'&&revealed<phones.length&&now-endT>3500+revealed*1200){const i=revealed++,w=W(i);try{const el=w.document.elementFromPoint(195,420)||w.document.body;['pointerdown','pointerup','click'].forEach(k=>el.dispatchEvent(new w.PointerEvent(k,{bubbles:true,clientX:195,clientY:420})))}catch(e){}
@@ -130,6 +130,21 @@ if(AUTO){document.body.classList.add('auto');const NAMES=['Ana','Leo','Mia','Sam
  const paint=()=>{b.querySelector('.wv').style.display=m?'none':'';b.querySelector('.sl').style.display=m?'':'none';b.style.opacity=m?.6:1};
  const apply=()=>document.querySelectorAll('iframe').forEach(f=>{try{const w=f.contentWindow;if(w&&w.__setMute&&!!w.__muted!==m)w.__setMute(m);else if(w&&!w.__setMute)w.__muted=m}catch(_){}});
  b.addEventListener('click',()=>{m=!m;try{localStorage.setItem('sim-mute',m?'1':'0')}catch(_){}paint();apply()});paint();setInterval(apply,500)})();
+</script>
+<canvas id="inkfly" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50"></canvas>
+<script>
+// A gift of ink, seen outside the screens: drops leave the giver's phone and arc through the room to the phone that has the line, then splash. 5 Dec, Sofi.
+(()=>{const cv=document.getElementById('inkfly'),g=cv.getContext('2d'),F=[];
+ const ctr=el=>{const r=el.querySelector('.frame').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+ window.__inkFly=(from,to)=>{try{if(from===to||!window.__ph()[from]||!window.__ph()[to])return;F.push({a:from,b:to,t:performance.now()})}catch(_){}};
+ const drop=(x,y,R)=>{g.beginPath();g.moveTo(x,y-R*1.5);g.quadraticCurveTo(x+R,y,x,y+R*.9);g.quadraticCurveTo(x-R,y,x,y-R*1.5);g.fill()};
+ (function loop(){requestAnimationFrame(loop);const d=devicePixelRatio||1;if(cv.width!==innerWidth*d||cv.height!==innerHeight*d){cv.width=innerWidth*d;cv.height=innerHeight*d}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,innerWidth,innerHeight);
+  const now=performance.now();for(let q=F.length-1;q>=0;q--){const f=F[q],e=(now-f.t)/1400;if(e>1.4){F.splice(q,1);continue}const A=ctr(window.__ph()[f.a].el),B=ctr(window.__ph()[f.b].el);
+   const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,C={x:mx-dy/L*L*.35,y:my+dx/L*L*.35-60};
+   const at=u=>({x:(1-u)*(1-u)*A.x+2*u*(1-u)*C.x+u*u*B.x,y:(1-u)*(1-u)*A.y+2*u*(1-u)*C.y+u*u*B.y});g.fillStyle='#141210';
+   for(let k=0;k<10;k++){const u=e*1.15-k*.035;if(u<=0||u>=1)continue;const P=at(u);drop(P.x,P.y,10-k*.7)}
+   if(e>.85){const z=(e-.85)/.55;g.save();g.strokeStyle='#141210';g.globalAlpha=Math.max(0,1-z);g.lineWidth=4;g.beginPath();g.arc(B.x,B.y,20+z*110,0,Math.PI*2);g.stroke();g.restore()}}})();
+})();
 </script>
 </body>
 </html>
