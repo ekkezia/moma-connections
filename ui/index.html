@@ -137,13 +137,18 @@ if(AUTO){document.body.classList.add('auto');const NAMES=['Ana','Leo','Mia','Sam
 (()=>{const cv=document.getElementById('inkfly'),g=cv.getContext('2d'),F=[];
  const ctr=el=>{const r=el.querySelector('.frame').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
  window.__inkFly=(from,to)=>{try{if(from===to||!window.__ph()[from]||!window.__ph()[to])return;F.push({a:from,b:to,t:performance.now()})}catch(_){}};
- const drop=(x,y,R)=>{g.beginPath();g.moveTo(x,y-R*1.5);g.quadraticCurveTo(x+R,y,x,y+R*.9);g.quadraticCurveTo(x-R,y,x,y-R*1.5);g.fill()};
+ const blob=(x,y,R,sd)=>{g.fillStyle='#141210';g.beginPath();const N=16;for(let k=0;k<=N;k++){const an=k/N*Math.PI*2,r=R*(1+.16*Math.sin(an*3+sd)+.09*Math.sin(an*5+sd*1.7));const X=x+Math.cos(an)*r,Y=y+Math.sin(an)*r;k?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath();g.fill()};
  (function loop(){requestAnimationFrame(loop);const d=devicePixelRatio||1;if(cv.width!==innerWidth*d||cv.height!==innerHeight*d){cv.width=innerWidth*d;cv.height=innerHeight*d}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,innerWidth,innerHeight);
   const now=performance.now();for(let q=F.length-1;q>=0;q--){const f=F[q],e=(now-f.t)/1400;if(e>1.4){F.splice(q,1);continue}const A=ctr(window.__ph()[f.a].el),B=ctr(window.__ph()[f.b].el);
    const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,C={x:mx-dy/L*L*.35,y:my+dx/L*L*.35-60};
    const at=u=>({x:(1-u)*(1-u)*A.x+2*u*(1-u)*C.x+u*u*B.x,y:(1-u)*(1-u)*A.y+2*u*(1-u)*C.y+u*u*B.y});g.fillStyle='#141210';
-   for(let k=0;k<10;k++){const u=e*1.15-k*.035;if(u<=0||u>=1)continue;const P=at(u);drop(P.x,P.y,10-k*.7)}
-   if(e>.85){const z=(e-.85)/.55;g.save();g.strokeStyle='#141210';g.globalAlpha=Math.max(0,1-z);g.lineWidth=4;g.beginPath();g.arc(B.x,B.y,20+z*110,0,Math.PI*2);g.stroke();g.restore()}}})();
+   // ink, not a drop: a stream that thickens towards a wobbling blob, a few flecks around it, and a splat where it lands
+   const h=Math.min(1,e*1.15),seed=f.t%97;
+   if(h<1){g.strokeStyle='#141210';g.lineCap='round';let P0=at(Math.max(0,h-.28));for(let k=1;k<=16;k++){const u=Math.max(0,h-.28+.28*k/16),P=at(u);g.lineWidth=1+k*.5;g.beginPath();g.moveTo(P0.x,P0.y);g.lineTo(P.x,P.y);g.stroke();P0=P}
+    const H=at(h);blob(H.x,H.y,9,seed+e*6);for(let k=0;k<5;k++){const u=Math.max(0,h-.05-k*.045),P=at(u);const o=Math.sin(seed+k*2.3)*12;blob(P.x+o,P.y-o*.6,2+((k*7+seed)%3),seed+k)}}
+   if(e>.8){const z=Math.min(1,(e-.8)/.25),fade=Math.max(0,1-(e-1.05)/.35);g.save();g.globalAlpha=fade;blob(B.x,B.y,8+z*16,seed);blob(B.x+6*z,B.y-4*z,5+z*8,seed+3);
+    for(let k=0;k<12;k++){const an=k*2.39+seed,dist=(16+((k*13+seed)%7)*6)*z+8,rr=1.5+((k*5+seed)%4)*1.1;blob(B.x+Math.cos(an)*dist,B.y+Math.sin(an)*dist,rr*(.6+.4*z),k)} /* flecks thrown around the splat, not spikes */
+    g.restore()}}})();
 })();
 </script>
 </body>
