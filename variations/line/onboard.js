@@ -133,7 +133,7 @@ async function wake(ev,force){if(step!==0)return;snd('unlock');let wantTut=force
  let ag=false;try{ag=sessionStorage.getItem('line-again')==='1';sessionStorage.removeItem('line-again')}catch(e){}if(ag&&myName()){begin();return} /* Play again: straight to the waiting room */
  if(now){playNow=true;go(1);return}tutFirst=true;go(LESSON)} /* play now: your name, then the circle. tutorial: the lessons first, your name at the end */
 let playNow=false,tutFirst=false,fromTut=false; // 'play now' without a name yet: ask the name, then straight into the circle
-function begin(){if(done)return;if(step===1)saveName();done=true;document.body.classList.remove('cover','tut');cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
+function begin(){if(done)return;if(step===1)saveName();if(window.__needRoom&&window.__needRoom()&&window.__roomScreen){window.__roomScreen('own',null);return} /* no room in the link: choose one first (room.js), which reloads into it */done=true;document.body.classList.remove('cover','tut');cancelAnimationFrame(raf);removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOri);removeEventListener('keydown',onKey,true);removeEventListener('keyup',onKeyUp,true);
  hap([40,40,80]);ob.remove();startBtn.click()}
 function nav(d){if(d>0&&!ok[step])return false;if(d<0&&step<1)return false;if(step===1&&d>0)saveName();tapFx={side:d,t:performance.now()};go(step+d);return true}
 // what the line carries: a circle, and in lesson 5 a shape that changes every few seconds (circle first, as in lesson 4)
