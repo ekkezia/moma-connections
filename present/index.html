@@ -199,44 +199,47 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- A1b: how the idea was found, as a drive: every junction is a person who gave us a direction; branches we followed for a while, then backed out of -->
-<section class="slide" data-title="The idea route" data-notes="We didn&#x27;t get here in a straight line. It was more like a drive: every person we met pointed us down a new street. Some we followed for days, like the satellites, which even got us selected, until it didn&#x27;t feel right and we backed out. Sofi&#x27;s childhood game kept us on the road; Antonia told us to be specific with our images, which led us to Miró; and Guy showed us that the waiting is the chance to talk. That road led here.">
- <div class="vis"><svg id="rtSvg" viewBox="30 30 1540 820" role="img" aria-label="A map of roads. A small car drives along the main road; at each junction a person's pin gives an idea; the car follows some side streets for a while, backs out of them, and finally reaches Share the Line.">
+<section class="slide" data-title="The idea route" data-notes="We didn&#x27;t get here in a straight line. It was more like a drive: every person we met pointed us down a new street. Some we followed for days, like the satellites, which even got us selected, until it didn&#x27;t feel right and we backed out. James gave each person a colour channel, but it was too much to see. Sofi&#x27;s childhood game kept us on the road; Antonia told us to be specific with our images, which led us to Miró; Guy showed us that the waiting is the chance to talk. Nikolai and Devan asked where our agency was, and suggested roles; we made it one role everyone can take: sharing ink. And one street is still open: what if the game were a society, sharing resources in different ways?">
+ <div class="vis"><svg id="rtSvg" viewBox="30 20 1540 900" role="img" aria-label="A map of roads. A small car drives along the main road; at each junction a person's pin gives an idea; the car follows some side streets for a while, backs out of them, and finally reaches Share the Line.">
   <g id="rtRoads"></g><g id="rtTrails"></g><g id="rtPins"></g><g id="rtCar"></g>
-  <g id="rtSearch" transform="translate(60 52)"><rect width="520" height="58" rx="29" fill="#fbf8f1" stroke="rgba(20,18,16,.55)" stroke-width="1.5"/><circle cx="34" cy="29" r="9" fill="none" stroke="#141210" stroke-width="2.4"/><path d="M41 36l8 8" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/><text x="62" y="37" font-family="'Fira Sans Condensed',system-ui,sans-serif" font-size="22" font-weight="600" fill="#141210">an idea about connection  →  <tspan fill="#d6332a">?</tspan></text></g>
+  <g id="rtSearch" transform="translate(1010 40)"><rect width="520" height="58" rx="29" fill="#fbf8f1" stroke="rgba(20,18,16,.55)" stroke-width="1.5"/><circle cx="34" cy="29" r="9" fill="none" stroke="#141210" stroke-width="2.4"/><path d="M41 36l8 8" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/><text x="62" y="37" font-family="'Fira Sans Condensed',system-ui,sans-serif" font-size="22" font-weight="600" fill="#141210">an idea about connection  →  <tspan fill="#d6332a">?</tspan></text></g>
  </svg></div>
  <script>{
   const NS='http://www.w3.org/2000/svg',sv=document.getElementById('rtSvg'),sl=sv.closest('.slide'),F="'Fira Sans Condensed',system-ui,sans-serif";
   const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
   const R=document.getElementById('rtRoads'),TR=document.getElementById('rtTrails'),PN=document.getElementById('rtPins'),CAR=document.getElementById('rtCar');
   // the main road, left to right, and the side streets (each starts on the main road): who pointed us there, the idea, and how far we followed it (f)
-  const MAIN='M70 520 C 220 470, 330 560, 470 520 S 720 470, 860 520 S 1100 560, 1230 500 S 1430 470, 1520 510';
+  const MAIN='M80 290 C 300 250, 500 330, 700 290 S 1100 250, 1330 290 C 1560 320, 1560 650, 1330 680 S 900 720, 700 680 S 330 640, 170 680'; /* top row left to right, a U-turn, the bottom row back to the left */
   const B=[
-   {who:'Kezia',col:'#f2c230',idea:'then & now: rephotography',at:.08,d:[0,-1],len:170,bend:-50,f:.45},
-   {who:'Sofi',col:'#1f4fa8',idea:'a new pantheon: satellites',at:.2,d:[0,1],len:290,bend:-110,f:1,mid:'selected!',end:'“it doesn’t feel right”'},
-   {who:'us',col:'#2f8a4e',idea:'our own work: bodies that merge',at:.34,d:[0,-1],len:230,bend:-70,f:.7},
-   {who:'Sofi',col:'#d6332a',idea:'Corre el anillo: pass the ring',at:.47,main:true,side:-1},
-   {who:'Claude',col:'#141210',idea:'develop: a drop of developer',at:.6,d:[0,-1],len:200,bend:-80,f:.55},
-   {who:'Antonia',col:'#f2c230',idea:'“be specific with your images”',idea2:'→ Miró',at:.72,main:true,side:-1},
-   {who:'Guy',col:'#1f4fa8',idea:'“the wait is the chance to talk”',at:.86,main:true,side:1}];
+   {who:'Kezia',col:'#f2c230',idea:'then & now photos',at:.03,d:[0,-1],len:120,bend:-40,f:.45,s:1,t:1},
+   {who:'Sofi',col:'#1f4fa8',idea:'satellites as a new pantheon',at:.11,d:[0,-1],len:200,bend:60,f:1,mid:'selected!',end:'“it doesn’t feel right”',s:1,t:0},
+   {who:'us',col:'#2f8a4e',idea:'bodies that merge',at:.2,d:[0,-1],len:160,bend:-50,f:.7,s:1,t:1},
+   {who:'Sofi',col:'#d6332a',idea:'Corre el anillo: pass the ring',at:.29,main:true,s:1,t:0},
+   {who:'Claude',col:'#141210',idea:'develop: a drop of developer',at:.38,d:[0,-1],len:130,bend:-50,f:.55,s:1,t:1},
+   {who:'James',col:'#d6332a',idea:'R, G, B: a colour channel each',at:.585,d:[0,-1],len:100,bend:60,f:.5,end:'too much to see',s:1,t:0},
+   {who:'Antonia',col:'#f2c230',idea:'“be specific with your images”',idea2:'→ Miró',at:.665,main:true,s:1,t:1},
+   {who:'Guy',col:'#1f4fa8',idea:'“the wait is the chance to talk”',at:.745,main:true,s:1,t:0},
+   {who:'Nikolai & Devan',col:'#2f8a4e',idea:'“where’s our agency?” roles',idea2:'→ everyone can share ink',at:.83,main:true,s:1,t:1},
+   {who:'us',col:'#141210',idea:'a society: socialism,',idea2:'communism, feudalism…',at:.915,d:[0,-1],len:100,bend:-50,f:.4,open:'later?',s:1,t:1}];
   const road=(d,w)=>{el('path',{d,fill:'none',stroke:'rgba(20,18,16,.16)','stroke-width':w+10,'stroke-linecap':'round'},R);el('path',{d,fill:'none',stroke:'#ece6d9','stroke-width':w,'stroke-linecap':'round'},R);el('path',{d,fill:'none',stroke:'rgba(20,18,16,.22)','stroke-width':2,'stroke-dasharray':'10 12'},R)};
   road(MAIN,34);const mainP=el('path',{d:MAIN,fill:'none'},R),ML=mainP.getTotalLength();
   B.forEach(b=>{const p=mainP.getPointAtLength(ML*b.at);b.p=p;if(b.main)return;const ex=p.x+b.bend,ey=p.y+b.d[1]*b.len;b.dd=`M${p.x} ${p.y} C ${p.x} ${p.y+b.d[1]*b.len*.45}, ${ex} ${ey-b.d[1]*b.len*.5}, ${ex} ${ey}`;road(b.dd,24);b.path=el('path',{d:b.dd,fill:'none'},R);b.L=b.path.getTotalLength()});
   // trails: the route we kept (red) and the streets we backed out of (grey, dashed, an x where we turned round)
   const mainT=el('path',{d:MAIN,fill:'none',stroke:'#d6332a','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1},TR);
   B.forEach(b=>{if(b.main)return;b.t=el('path',{d:b.dd,fill:'none',stroke:'rgba(20,18,16,.5)','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'2 12',opacity:0},TR);
-   const q=b.path.getPointAtLength(b.L*b.f);b.x=el('g',{opacity:0},TR);el('path',{d:`M${q.x-11} ${q.y-11}l22 22M${q.x+11} ${q.y-11}l-22 22`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},b.x);
+   const q=b.path.getPointAtLength(b.L*b.f);b.x=el('g',{opacity:0},TR);if(b.open){el('text',{x:q.x+16,y:q.y+7,'font-family':F,'font-size':22,'font-weight':700,fill:'#1f4fa8'},b.x).textContent=b.open}else el('path',{d:`M${q.x-11} ${q.y-11}l22 22M${q.x+11} ${q.y-11}l-22 22`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},b.x);
    if(b.mid){const m=b.path.getPointAtLength(b.L*.5);b.m=el('g',{opacity:0},TR);el('path',{d:`M${m.x} ${m.y-16}l4.7 10 11 1.2-8.2 7.4 2.3 10.8-9.8-5.6-9.8 5.6 2.3-10.8-8.2-7.4 11-1.2z`,fill:'#f2c230',stroke:'#141210','stroke-width':2},b.m);el('text',{x:m.x+22,y:m.y+7,'font-family':F,'font-size':23,'font-weight':700,fill:'#141210'},b.m).textContent=b.mid}
-   if(b.end){b.e=el('text',{x:q.x+24,y:q.y+8,'text-anchor':'start','font-family':F,'font-size':22,'font-weight':600,fill:'#d6332a',opacity:0},TR);b.e.textContent=b.end}});
+   if(b.end){b.e=el('text',{x:q.x+(q.x>1200?-24:24),y:q.y+8,'text-anchor':q.x>1200?'end':'start','font-family':F,'font-size':22,'font-weight':600,fill:'#d6332a',opacity:0},TR);b.e.textContent=b.end}});
   // pins: one per person, at the junction; the idea shows when the car reaches it
-  B.forEach((b,i)=>{const up=b.main?b.side:-b.d[1],x=b.p.x,y=b.p.y,g=el('g',{},PN);b.g=g;
+  B.forEach((b,i)=>{const up=b.s,x=b.p.x,y=b.p.y,g=el('g',{},PN);b.g=g;
    el('path',{d:`M${x} ${y-6} c-14 -18,-22 -26,-22 -40 a22 22 0 1 1 44 0 c0 14,-8 22,-22 40z`,fill:b.col,stroke:'#141210','stroke-width':2.2,transform:up>0?`rotate(180 ${x} ${y})`:''},g);
    const cy=up>0?y+46:y-46;el('circle',{cx:x,cy,r:8,fill:'#fbf8f1'},g);
-   const ny=up>0?y+108:y-136-(b.idea2?27:0),lab=el('g',{opacity:0},g);b.lab=lab;
-   el('text',{x,y:ny,'text-anchor':'middle','font-family':F,'font-size':27,'font-weight':800,fill:'#141210'},lab).textContent=b.who;
-   el('text',{x,y:ny+29,'text-anchor':'middle','font-family':F,'font-size':21,'font-weight':500,fill:'rgba(20,18,16,.72)'},lab).textContent=b.idea;if(b.idea2)el('text',{x,y:ny+56,'text-anchor':'middle','font-family':F,'font-size':21,'font-weight':700,fill:'#141210'},lab).textContent=b.idea2});
+   const tier=b.t?56:0,ny=up>0?y+104+tier:y-128-tier-(b.idea2?25:0),lab=el('g',{opacity:0},g);b.lab=lab;
+   el('text',{x,y:ny,'text-anchor':'middle','font-family':F,'font-size':24,'font-weight':800,fill:'#141210'},lab).textContent=b.who;
+   el('text',{x,y:ny+25,'text-anchor':'middle','font-family':F,'font-size':18,'font-weight':500,fill:'rgba(20,18,16,.72)'},lab).textContent=b.idea;if(b.idea2)el('text',{x,y:ny+48,'text-anchor':'middle','font-family':F,'font-size':18,'font-weight':700,fill:'#141210'},lab).textContent=b.idea2});
   // the destination
   const E=mainP.getPointAtLength(ML),fl=el('g',{opacity:0},PN);el('path',{d:`M${E.x} ${E.y} v-70`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},fl);el('path',{d:`M${E.x} ${E.y-70} l44 12 -44 12z`,fill:'#d6332a',stroke:'#141210','stroke-width':2},fl);
-  el('text',{x:E.x+40,y:E.y-92,'text-anchor':'end','font-family':F,'font-size':34,'font-weight':800,fill:'#141210'},fl).textContent='Share the Line';
+  el('text',{x:E.x+20,y:E.y-90,'text-anchor':'middle','font-family':F,'font-size':34,'font-weight':800,fill:'#141210'},fl).textContent='Share the Line';
   // the car, seen from above
   const car=el('g',{},CAR);el('rect',{x:-21,y:-12,width:42,height:24,rx:8,fill:'#d6332a',stroke:'#141210','stroke-width':2.4},car);el('rect',{x:2,y:-9,width:10,height:18,rx:3,fill:'#fbf8f1',stroke:'#141210','stroke-width':1.6},car);el('rect',{x:-15,y:-9,width:7,height:18,rx:2.5,fill:'#fbf8f1',stroke:'#141210','stroke-width':1.6},car);
   // the drive: main road to each junction, into a side street as far as we followed it, a pause, back out in reverse, on
