@@ -198,6 +198,72 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
  <canvas id="opTitle" role="img" aria-label="Share the Line" style="display:none;width:min(62vw,1000px);height:clamp(90px,17vh,200px)"></canvas>
 </section>
 
+<!-- A1b: how the idea was found, as a drive: every junction is a person who gave us a direction; branches we followed for a while, then backed out of -->
+<section class="slide" data-title="The idea route" data-notes="We didn&#x27;t get here in a straight line. It was more like a drive: every person we met pointed us down a new street. Some we followed for days, like the satellites, which even got us selected, until it didn&#x27;t feel right and we backed out. Sofi&#x27;s childhood game kept us on the road; Antonia told us to be specific with our images, which led us to Miró; and Guy showed us that the waiting is the chance to talk. That road led here.">
+ <div class="vis"><svg id="rtSvg" viewBox="30 30 1540 820" role="img" aria-label="A map of roads. A small car drives along the main road; at each junction a person's pin gives an idea; the car follows some side streets for a while, backs out of them, and finally reaches Share the Line.">
+  <g id="rtRoads"></g><g id="rtTrails"></g><g id="rtPins"></g><g id="rtCar"></g>
+  <g id="rtSearch" transform="translate(60 52)"><rect width="520" height="58" rx="29" fill="#fbf8f1" stroke="rgba(20,18,16,.55)" stroke-width="1.5"/><circle cx="34" cy="29" r="9" fill="none" stroke="#141210" stroke-width="2.4"/><path d="M41 36l8 8" stroke="#141210" stroke-width="2.4" stroke-linecap="round"/><text x="62" y="37" font-family="'Fira Sans Condensed',system-ui,sans-serif" font-size="22" font-weight="600" fill="#141210">an idea about connection  →  <tspan fill="#d6332a">?</tspan></text></g>
+ </svg></div>
+ <script>{
+  const NS='http://www.w3.org/2000/svg',sv=document.getElementById('rtSvg'),sl=sv.closest('.slide'),F="'Fira Sans Condensed',system-ui,sans-serif";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+  const R=document.getElementById('rtRoads'),TR=document.getElementById('rtTrails'),PN=document.getElementById('rtPins'),CAR=document.getElementById('rtCar');
+  // the main road, left to right, and the side streets (each starts on the main road): who pointed us there, the idea, and how far we followed it (f)
+  const MAIN='M70 520 C 220 470, 330 560, 470 520 S 720 470, 860 520 S 1100 560, 1230 500 S 1430 470, 1520 510';
+  const B=[
+   {who:'Kezia',col:'#f2c230',idea:'then & now: rephotography',at:.08,d:[0,-1],len:170,bend:-50,f:.45},
+   {who:'Sofi',col:'#1f4fa8',idea:'a new pantheon: satellites',at:.2,d:[0,1],len:290,bend:-110,f:1,mid:'selected!',end:'“it doesn’t feel right”'},
+   {who:'us',col:'#2f8a4e',idea:'our own work: bodies that merge',at:.34,d:[0,-1],len:230,bend:-70,f:.7},
+   {who:'Sofi',col:'#d6332a',idea:'Corre el anillo: pass the ring',at:.47,main:true,side:-1},
+   {who:'Claude',col:'#141210',idea:'develop: a drop of developer',at:.6,d:[0,-1],len:200,bend:-80,f:.55},
+   {who:'Antonia',col:'#f2c230',idea:'“be specific with your images”',idea2:'→ Miró',at:.72,main:true,side:-1},
+   {who:'Guy',col:'#1f4fa8',idea:'“the wait is the chance to talk”',at:.86,main:true,side:1}];
+  const road=(d,w)=>{el('path',{d,fill:'none',stroke:'rgba(20,18,16,.16)','stroke-width':w+10,'stroke-linecap':'round'},R);el('path',{d,fill:'none',stroke:'#ece6d9','stroke-width':w,'stroke-linecap':'round'},R);el('path',{d,fill:'none',stroke:'rgba(20,18,16,.22)','stroke-width':2,'stroke-dasharray':'10 12'},R)};
+  road(MAIN,34);const mainP=el('path',{d:MAIN,fill:'none'},R),ML=mainP.getTotalLength();
+  B.forEach(b=>{const p=mainP.getPointAtLength(ML*b.at);b.p=p;if(b.main)return;const ex=p.x+b.bend,ey=p.y+b.d[1]*b.len;b.dd=`M${p.x} ${p.y} C ${p.x} ${p.y+b.d[1]*b.len*.45}, ${ex} ${ey-b.d[1]*b.len*.5}, ${ex} ${ey}`;road(b.dd,24);b.path=el('path',{d:b.dd,fill:'none'},R);b.L=b.path.getTotalLength()});
+  // trails: the route we kept (red) and the streets we backed out of (grey, dashed, an x where we turned round)
+  const mainT=el('path',{d:MAIN,fill:'none',stroke:'#d6332a','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1},TR);
+  B.forEach(b=>{if(b.main)return;b.t=el('path',{d:b.dd,fill:'none',stroke:'rgba(20,18,16,.5)','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'2 12',opacity:0},TR);
+   const q=b.path.getPointAtLength(b.L*b.f);b.x=el('g',{opacity:0},TR);el('path',{d:`M${q.x-11} ${q.y-11}l22 22M${q.x+11} ${q.y-11}l-22 22`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},b.x);
+   if(b.mid){const m=b.path.getPointAtLength(b.L*.5);b.m=el('g',{opacity:0},TR);el('path',{d:`M${m.x} ${m.y-16}l4.7 10 11 1.2-8.2 7.4 2.3 10.8-9.8-5.6-9.8 5.6 2.3-10.8-8.2-7.4 11-1.2z`,fill:'#f2c230',stroke:'#141210','stroke-width':2},b.m);el('text',{x:m.x+22,y:m.y+7,'font-family':F,'font-size':23,'font-weight':700,fill:'#141210'},b.m).textContent=b.mid}
+   if(b.end){b.e=el('text',{x:q.x+24,y:q.y+8,'text-anchor':'start','font-family':F,'font-size':22,'font-weight':600,fill:'#d6332a',opacity:0},TR);b.e.textContent=b.end}});
+  // pins: one per person, at the junction; the idea shows when the car reaches it
+  B.forEach((b,i)=>{const up=b.main?b.side:-b.d[1],x=b.p.x,y=b.p.y,g=el('g',{},PN);b.g=g;
+   el('path',{d:`M${x} ${y-6} c-14 -18,-22 -26,-22 -40 a22 22 0 1 1 44 0 c0 14,-8 22,-22 40z`,fill:b.col,stroke:'#141210','stroke-width':2.2,transform:up>0?`rotate(180 ${x} ${y})`:''},g);
+   const cy=up>0?y+46:y-46;el('circle',{cx:x,cy,r:8,fill:'#fbf8f1'},g);
+   const ny=up>0?y+108:y-136-(b.idea2?27:0),lab=el('g',{opacity:0},g);b.lab=lab;
+   el('text',{x,y:ny,'text-anchor':'middle','font-family':F,'font-size':27,'font-weight':800,fill:'#141210'},lab).textContent=b.who;
+   el('text',{x,y:ny+29,'text-anchor':'middle','font-family':F,'font-size':21,'font-weight':500,fill:'rgba(20,18,16,.72)'},lab).textContent=b.idea;if(b.idea2)el('text',{x,y:ny+56,'text-anchor':'middle','font-family':F,'font-size':21,'font-weight':700,fill:'#141210'},lab).textContent=b.idea2});
+  // the destination
+  const E=mainP.getPointAtLength(ML),fl=el('g',{opacity:0},PN);el('path',{d:`M${E.x} ${E.y} v-70`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},fl);el('path',{d:`M${E.x} ${E.y-70} l44 12 -44 12z`,fill:'#d6332a',stroke:'#141210','stroke-width':2},fl);
+  el('text',{x:E.x+40,y:E.y-92,'text-anchor':'end','font-family':F,'font-size':34,'font-weight':800,fill:'#141210'},fl).textContent='Share the Line';
+  // the car, seen from above
+  const car=el('g',{},CAR);el('rect',{x:-21,y:-12,width:42,height:24,rx:8,fill:'#d6332a',stroke:'#141210','stroke-width':2.4},car);el('rect',{x:2,y:-9,width:10,height:18,rx:3,fill:'#fbf8f1',stroke:'#141210','stroke-width':1.6},car);el('rect',{x:-15,y:-9,width:7,height:18,rx:2.5,fill:'#fbf8f1',stroke:'#141210','stroke-width':1.6},car);
+  // the drive: main road to each junction, into a side street as far as we followed it, a pause, back out in reverse, on
+  const SP=380,steps=[];let pos=0;
+  B.forEach(b=>{steps.push({k:'main',a:pos,b:b.at,b0:b});pos=b.at;if(!b.main){steps.push({k:'in',b0:b});steps.push({k:'wait',b0:b,t:b.mid?1.2:.6});steps.push({k:'out',b0:b})}else steps.push({k:'wait',b0:b,t:.7})});
+  steps.push({k:'main',a:pos,b:1});steps.push({k:'end'});
+  steps.forEach(s=>{if(s.k==='main')s.dur=(s.b-s.a)*ML/SP;else if(s.k==='in'||s.k==='out')s.dur=s.b0.L*s.b0.f/SP*1.15;else if(s.k==='wait')s.dur=s.t;else s.dur=4});
+  const TOT=steps.reduce((a,s)=>a+s.dur,0);
+  const put=(P,l,back)=>{const L=P.getTotalLength(),q=P.getPointAtLength(Math.max(0,Math.min(L,l))),q2=P.getPointAtLength(Math.max(0,Math.min(L,l+1)));const ang=Math.atan2(q2.y-q.y,q2.x-q.x)*180/Math.PI;car.setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${ang})`)};
+  let was=false,t0=0;
+  (function f(now){requestAnimationFrame(f);const on=sl.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;let t=(now-t0)/1000;if(t>TOT+.5)t=TOT+.5;
+   let mainMax=0;B.forEach(b=>{b.seen=0;b.depth=0;b.done=false});let acc=0;
+   for(const s of steps){const u=Math.max(0,Math.min(1,(t-acc)/s.dur));const b=s.b0;
+    if(t<acc){break}
+    if(s.k==='main'){const l=(s.a+(s.b-s.a)*u)*ML;mainMax=l;put(mainP,l)}
+    else if(s.k==='in'){b.seen=1;const l=b.L*b.f*u;b.depth=Math.max(b.depth,u);put(b.path,l)}
+    else if(s.k==='wait'){b.seen=1;if(!b.main){put(b.path,b.L*b.f)}else put(mainP,b.at*ML)}
+    else if(s.k==='out'){b.done=u>0;const l=b.L*b.f*(1-u);const P=b.path,L=b.L,q=P.getPointAtLength(l),q2=P.getPointAtLength(Math.min(L,l+1));car.setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${Math.atan2(q2.y-q.y,q2.x-q.x)*180/Math.PI})`)}
+    acc+=s.dur}
+   mainT.setAttribute('stroke-dashoffset',1-mainMax/ML);
+   B.forEach(b=>{b.lab.setAttribute('opacity',b.seen?1:0);b.g.style.opacity=b.seen?1:.5;if(b.main)return;
+    const vis=b.L*b.f*b.depth,n=Math.floor(vis/14);b.t.setAttribute('opacity',vis>0?1:0);b.t.setAttribute('stroke-dasharray',(n>0?Array(n).fill('2 12').join(' ')+' ':'')+'0 100000');b.t.setAttribute('stroke',b.done?'rgba(20,18,16,.38)':'rgba(20,18,16,.65)');
+    b.x.setAttribute('opacity',b.done?1:0);if(b.m)b.m.setAttribute('opacity',b.depth>.5?1:0);if(b.e)b.e.setAttribute('opacity',b.depth>=1?1:0)});
+   fl.setAttribute('opacity',t>=TOT-4?1:0)})(performance.now());
+ }</script>
+</section>
+
 <!-- A2: the Surrealists' exquisite corpse: drawing together without seeing the whole -->
 <section class="slide" data-title="Exquisite corpse" data-notes="A hundred years ago, the Surrealists invented and played a drawing game, the exquisite corpse, cadavre exquis: each person draws a part, folds it away and passes it on, so no one sees the whole until the end. One of its players was Joan Miró; his shapes and lines inspired our visual language for drawing connections.">
  <style>
