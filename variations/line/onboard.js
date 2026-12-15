@@ -110,7 +110,7 @@ addEventListener('pagehide',()=>{try{lch&&lch.untrack()}catch(e){}});
 function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=null}
 // ---------- the steps ----------
 // 0 cover · 1 your name · 2 hello · 3 tilt · 4 shake · 5 the right shape · 6 passing · 7 the shared ink
-const OWNI=qs.has('own'),DOTSI=qs.has('dots') /* /dots: the stamp lessons come back, with points */,LESSON=3,LAST=OWNI?8:7,SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw',DOTSI?'Shake to stamp on the dotted shape. Right on it: 10 points':'Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge',OWNI?'Your ink does not last forever. No one’s does':'You share one ink with everyone in the circle','Waiting? Shake your phone to give ink to whoever is drawing'];
+const OWNI=qs.has('own'),DOTSI=qs.has('dots') /* /dots: the stamp lessons come back, with points */,LESSON=3,LAST=OWNI?9:7, /* own ink: a last page, 'Remember to share the line!', passed on by rolling the line off the edge */SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw',DOTSI?'Shake to stamp on the dotted shape. Right on it: 10 points':'Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge',OWNI?'Your ink does not last forever. No one’s does':'You share one ink with everyone in the circle','Waiting? Shake your phone to give ink to whoever is drawing','Remember to share the line! Roll it off the right edge'];
 let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={},tutPts=0,tutPtsT=0; // dots: the points you make in the stamp lessons
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
@@ -120,9 +120,9 @@ function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin(
  if(tutFirst&&n>LAST){tutFirst=false;playNow=true;fromTut=true;n=1} /* the lessons are done: now your name */if(tutFirst&&n<LESSON)n=0;if(n===0){tutFirst=false;playNow=false;fromTut=false}if(OWNI&&!DOTSI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
- if(n===8)tGives=0;if(n===7)ink7=1;if(n===6||(OWNI&&n===7)||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
+ if(n===8)tGives=0;if(n===7)ink7=1;if(n===6||(OWNI&&(n===7||n===9))||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5)n5=0;if(n>=3&&n<=5){ok[n]=false;if(n===4&&from>4)clearPaper()} /* coming back to a lesson: do it again (the outline is back, and you can stamp) */
- if(n>=7)clearPaper();if(n===6)ok[6]=false; /* the passing lesson: no next; you have to roll the line off the right edge */if(n>=7)ok[n]=true;if(n===2)ok[n]=true;if(n===1)ok[1]=!!nameIn.value.trim(); /* the name: join shows once something is written */
+ if(n>=7)clearPaper();if(n===6)ok[6]=false; /* the passing lesson: no next; you have to roll the line off the right edge */if(n>=7)ok[n]=n!==9; /* page 9: no next, you pass the line */if(n===2)ok[n]=true;if(n===1)ok[1]=!!nameIn.value.trim(); /* the name: join shows once something is written */
  nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();ok[1]=!!nameIn.value.trim();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
 window.__obTutorial=()=>{if(done){try{sessionStorage.setItem('line-tut','1')}catch(e){}location.reload();return}if(step===0){wake(null,'tut');return}tutFirst=true;go(LESSON)}; // How to play -> Go to tutorial (from the circle: back to the welcome screen, whose first tap opens the tutorial)
@@ -163,9 +163,9 @@ try{if(sessionStorage.getItem('line-again')==='1'&&myName()){sessionStorage.remo
 skip.onclick=()=>{snd('unlock');if(tutFirst){tutFirst=false;playNow=true;fromTut=true;go(1);return}begin()}; // skipping the lessons still asks your name
 // ---------- the line of the lessons ----------
 let ink7=1; // own ink, lesson 7: your ink, running down while you draw
-function move(){if(step<3||step>=(OWNI?8:7))return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
+function move(){if(step<3||step>=(OWNI?8:7)&&!(OWNI&&step===9))return;let tx=keys.ArrowLeft?-.6:keys.ArrowRight?.6:tilt.x,ty=keys.ArrowUp?-.6:keys.ArrowDown?.6:tilt.y;if(Math.abs(tx)<.08)tx=0;if(Math.abs(ty)<.08)ty=0;
  const SPD=Math.min(1.5,window.lineSpeed?window.lineSpeed():1.5);brush.vx=(brush.vx+tx*.26*SPD)*.9;brush.vy=(brush.vy+ty*.26*SPD)*.9;const sp=Math.hypot(brush.vx,brush.vy);
- const top=OWNI&&step===7?H*.68:H*.47, /* lesson 7: the line stays below the words */bot=H-90,open=step===6||(OWNI&&step===7); /* only the passing lesson lets the line leave, by the right edge */
+ const top=OWNI&&step===7?H*.68:H*.47, /* lesson 7: the line stays below the words */bot=H-90,open=step===6||(OWNI&&(step===7||step===9)); /* only the passing lesson lets the line leave, by the right edge */
  let nx=brush.x+brush.vx,ny=Math.max(top,Math.min(bot,brush.y+brush.vy));nx=open?Math.max(16,nx):Math.max(16,Math.min(W-16,nx))
  if(sp>.35){const len=Math.hypot(nx-brush.x,ny-brush.y),TH=window.thickVal?window.thickVal():2.8,pen=window.penName?window.penName():'pen',kk=Math.max(0,1-len/4.6),tw=(.2+1.4*kk*kk)*TH;mv.w=(mv.w??TH*.4)+(tw-(mv.w??TH*.4))*.16;
   pg.save();pg.setTransform(D,0,0,D,0,0);pg.globalCompositeOperation='destination-over';pg.strokeStyle='rgba(20,18,16,.92)';pg.lineWidth=pen==='pen'?mv.w:pen==='fine'?1.6:TH;pg.lineCap=pg.lineJoin='round';pg.beginPath();pg.moveTo(brush.x,brush.y);pg.lineTo(nx,ny);pg.stroke();pg.restore();drawn+=len}
@@ -181,7 +181,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  if(step===0){cover(s,t);return}
  g.drawImage(paper,0,0,W,H);
  // the progress dots of the five lessons
- if(step>=LESSON){const n=DOTSI?6:5,c=step-LESSON-(OWNI&&!DOTSI&&step>5?1:0),y=pad+56*s,gap=30*s,x0=W/2-(n-1)/2*gap;txt('tutorial',W/2,pad+30*s,12*s,{weight:600,alpha:.55});g.save();g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(n-1)*gap,y);g.stroke();
+ if(step>=LESSON){const n=(DOTSI?6:5)+(OWNI?1:0),c=step-LESSON-(OWNI&&!DOTSI&&step>5?1:0),y=pad+56*s,gap=30*s,x0=W/2-(n-1)/2*gap;txt('tutorial',W/2,pad+30*s,12*s,{weight:600,alpha:.55});g.save();g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(n-1)*gap,y);g.stroke();
   for(let i=0;i<n;i++){const x=x0+i*gap;g.beginPath();g.arc(x,y,(i===c?7:4.5)*s,0,7);g.fillStyle=i<c?INK:'#f1eee6';g.fill();g.lineWidth=1.6;g.strokeStyle=INK;g.stroke();if(i===c){g.strokeStyle=RED;g.lineWidth=1.4;g.beginPath();g.arc(x,y,10*s+Math.sin(t*4)*1.2,0,7);g.stroke()}}g.restore()}
  const cx=W/2,py=pad+170*s,ty=pad+300*s;
  if(step===1){txt('How should the other',cx,H*.5-96*s,26*s);txt('players call you?',cx,H*.5-64*s,26*s)}
@@ -197,6 +197,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
   if(lw){g.save();g.strokeStyle=RED;g.globalAlpha=.25+.5*pu;g.lineWidth=10*s;g.strokeRect(0,0,W,H);g.restore();txt(ink7<.12?'Almost empty: pass it now!':'Running out of ink: pass the line!',cx,H-104*s,17*s,{col:RED,alpha:.7+.3*pu})}
   else txt('Draw with the line: watch your ink',cx,H-104*s,14*s,{weight:700,alpha:.6})}}
  else if(OWNI&&step===8){inkGive(cx,pad,s,t);tryBottle(cx,s)}
+ else if(OWNI&&step===9){txt('Remember to',cx,pad+170*s,30*s);txt('share the line!',cx,pad+212*s,40*s,{col:GREEN});txt('Pass it on: roll it off the right edge.',cx,pad+262*s,16*s,{weight:600,alpha:.8})} /* the last page: you pass the line to go on */
  else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});if(OWNI){txt('Your phone has its own ink.',cx,pad+300*s,26*s);txt('It runs out while you draw.',cx,pad+332*s,26*s);txt('Pass the line before it’s empty.',cx,pad+390*s,18*s,{weight:600,alpha:.75});txt('Waiting? Tap to give some of your ink.',cx,pad+414*s,18*s,{weight:600,alpha:.75});txt('When someone runs dry, the drawing is complete.',cx,pad+438*s,18*s,{weight:600,alpha:.75})}else{txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
   txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
@@ -208,12 +209,12 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
   word('nice',cx,SPOT()[1]+RAD+70*s,110*s,(now-fx.t)/700)}
  if(fx&&fx.k==='well')word('welldone',cx,H*.72,190*s,(now-fx.t)/1000);
  // the line's tip, wearing its shape (shaking when it is ready to stamp)
- if(step>=3&&(step<7||(OWNI&&step===7))){const q=cur(),rd=(step===4||step===5)&&!ok[step]&&near()&&q.kind===want(),jx=rd?Math.sin(now/35)*2.5:0;g.save();g.translate(brush.x+jx,brush.y);g.rotate(rd?Math.sin(now/45)*.2:0);gshape(g,q.kind,q.col,0,0,15+(now-flash<400?4:0));g.restore();
+ if(step>=3&&(step<7||(OWNI&&(step===7||step===9)))){const q=cur(),rd=(step===4||step===5)&&!ok[step]&&near()&&q.kind===want(),jx=rd?Math.sin(now/35)*2.5:0;g.save();g.translate(brush.x+jx,brush.y);g.rotate(rd?Math.sin(now/45)*.2:0);gshape(g,q.kind,q.col,0,0,15+(now-flash<400?4:0));g.restore();
   g.save();g.strokeStyle='rgba(20,18,16,.18)';g.lineWidth=4;g.beginPath();g.arc(brush.x,brush.y,23,0,7);g.stroke();if(step===5){g.strokeStyle=q.left<.3?RED:'rgba(20,18,16,.7)';g.beginPath();g.arc(brush.x,brush.y,23,-Math.PI/2,-Math.PI/2+q.left*Math.PI*2);g.stroke()}g.restore()}
  // back and next, at the sides, halfway down (tap the side, or roll the line off the right edge in the passing lesson)
  {const f=tapFx?Math.max(0,1-(now-tapFx.t)/450):0;if(f>0){g.save();const Lf=tapFx.side<0,gr=g.createLinearGradient(Lf?0:W,0,Lf?W*.3:W*.7,0),tc=tapFx.no?'20,18,16':Lf?'127,196,234':'31,158,74';gr.addColorStop(0,`rgba(${tc},${(tapFx.no?.1:.42)*f})`);gr.addColorStop(1,`rgba(${tc},0)`);g.fillStyle=gr;g.fillRect(Lf?0:W*.7,0,W*.3,H);g.restore()}
   const side=(d,label,on,join)=>{if(!on)return;const pul=join?1+.08*Math.sin(now/260):1,X=d<0?30*s:W-(join?36:30)*s, /* room for 'join' at the right edge */col=join?GREEN:INK;const al=join?1:.6;const SY=step===1?H/2+12*s:Math.min(H-150*s,Math.max(H/2,pad+400*s)); /* never below the bottom of the visible screen */ /* on the name screen, the arrow sits level with the middle of the name box */txt(d<0?'‹':'›',X,SY-12*s,(join?44:32)*s*pul,{weight:join?800:600,col,alpha:al});txt(label,X,SY+20*s,(join?20:14)*s*pul,{weight:join?800:600,col,alpha:al})};
-  side(-1,'back',step>=1);if(step===6||(OWNI&&step===7&&ink7<.3)){const k=(now/700)%1,ax=W-46*s+k*24*s,ay=Math.max(H/2,pad+400*s);g.save();for(let j=0;j<3;j++){const a=Math.max(0,Math.sin(Math.PI*((k+j/3)%1)));g.globalAlpha=.25+.75*a;txt('›',W-58*s+j*16*s,Math.min(H-150*s,ay)-6*s,40*s,{weight:800,col:GREEN})}g.restore();txt('this way',W-40*s,Math.min(H-150*s,ay)+26*s,13*s,{weight:700,col:GREEN})} /* the passing lesson: arrows that run to the right edge */side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
+  side(-1,'back',step>=1);if(step===6||(OWNI&&(step===7&&ink7<.3||step===9))){const k=(now/700)%1,ax=W-46*s+k*24*s,ay=Math.max(H/2,pad+400*s);g.save();for(let j=0;j<3;j++){const a=Math.max(0,Math.sin(Math.PI*((k+j/3)%1)));g.globalAlpha=.25+.75*a;txt('›',W-58*s+j*16*s,Math.min(H-150*s,ay)-6*s,40*s,{weight:800,col:GREEN})}g.restore();txt('this way',W-40*s,Math.min(H-150*s,ay)+26*s,13*s,{weight:700,col:GREEN})} /* the passing lesson: arrows that run to the right edge */side(1,step===LAST||(step===1&&playNow)?'join':'next',!!ok[step],step===LAST||step===1)} /* the name: a green arrow, like join */
 }
 size();announce();addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);frame();
 })();
