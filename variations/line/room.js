@@ -1,6 +1,6 @@
 /* Room codes (Kezia, 8 Dec): every circle has its own 4-digit room, so people playing in different places never end up in the same circle.
    - A link without a room (plain /o, the production address): after your name, a "Your room" screen shows a new code; "next" goes in,
-     "join another room" turns the four boxes into an input for a friend's code.
+     under it, four empty boxes: type a friend's code and the fourth digit takes you into their room (15 Dec, Sofi: one screen, no extra tap).
    - A link with a room (?room=4827, e.g. from a QR code): straight to that waiting room, no room screen.
    - In the waiting room: the code under WAITING ROOM, a QR button (a popup with a QR for this room) and "join another room" at the bottom.
    Going into a room reloads the page with ?room=CODE and skips the welcome (like Draw again).
@@ -25,6 +25,11 @@
 #rmS .nv b{font:300 34px/1 system-ui;color:#141210}#rmS .nv[disabled]{opacity:.3;cursor:default}
 #rmS .lk,#rmJ{white-space:nowrap;background:none;border:0;font:600 16px ${FONT};color:rgba(20,18,16,.6);text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:8px}
 #rmS .lk{position:absolute;top:calc(36% + 200px);left:50%;transform:translateX(-50%)}
+#rmS .or{position:absolute;top:calc(36% + 196px);width:100%;text-align:center;font:600 16px ${FONT};color:rgba(20,18,16,.6)}
+#rmS .row2{position:absolute;top:calc(36% + 228px);left:0;right:0;display:flex;justify-content:center;gap:9px;cursor:text}
+#rmS .row2 .d{width:min(11vw,46px);height:min(15vw,62px);font-size:min(8vw,32px);border-style:dashed;border-color:rgba(20,18,16,.45);background:transparent}
+#rmS .row2 .d.c{border-style:solid;border-color:#2e9e5b}#rmS .row2 .d.f{border-style:solid;border-color:#141210;background:#f7f1e4}
+#rmS .row2.go .d{border-color:#2e9e5b;background:#e3f2e8}
 #rmS input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 #rmW{position:fixed;left:0;right:0;z-index:5;display:none;justify-content:center;align-items:center;gap:8px;pointer-events:none}
 body.naming:not(.playing):not(.ended):not(.afterEnd):not(.cover) #rmW.ok{display:flex}
@@ -45,18 +50,19 @@ body.naming:not(.playing):not(.ended):not(.afterEnd):not(.cover) #rmJ{display:bl
  const mini=c=>'<span class="mc">'+[...c].map(d=>'<i>'+d+'</i>').join('')+'</span>';
  function build(){
   // the room screen
-  const S=document.createElement('div');S.id='rmS';S.innerHTML='<div class="lab"></div><div class="h"></div><div class="row"><button class="nv" id="rmBack"><b>‹</b>back</button><div class="ds" style="display:flex;gap:9px"></div><button class="nv" id="rmNext"><b>›</b>next</button></div><input id="rmIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"><button class="lk" id="rmLk"></button>';
+  // one screen: your own code (next goes in), and under it four empty boxes for a friend's code (the fourth digit goes straight in). 15 Dec, Sofi.
+  const S=document.createElement('div');S.id='rmS';S.innerHTML='<div class="lab">YOUR ROOM</div><div class="h">Your room code is</div><div class="row"><button class="nv" id="rmBack"><b>‹</b>back</button><div class="ds" style="display:flex;gap:9px"></div><button class="nv" id="rmNext"><b>›</b>next</button></div><div class="or">or join a friend: type their code</div><div class="row2" role="button" aria-label="Type a friend\'s room code"></div><input id="rmIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Friend\'s room code">';
   document.body.appendChild(S);
-  const lab=S.querySelector('.lab'),h=S.querySelector('.h'),ds=S.querySelector('.ds'),inp=S.querySelector('#rmIn'),nx=S.querySelector('#rmNext'),lk=S.querySelector('#rmLk');let mode='own',cancel=null;
-  const draw=()=>{const v=mode==='own'?own:inp.value;ds.innerHTML=[0,1,2,3].map(i=>{const ch=v[i];const cur=mode==='join'&&i===v.length;return '<div class="d'+(ch?'':(cur?' c':' e'))+'">'+(ch||(cur?'':'·'))+'</div>'}).join('');nx.disabled=mode==='join'&&!/^\d{4}$/.test(inp.value)};
-  const set=m=>{mode=m;lab.textContent=m==='own'?'YOUR ROOM':'JOIN A ROOM';h.textContent=m==='own'?'Your room code is':"Type your friends' room code";lk.textContent=m==='own'?'join another room':'use my own room ('+own+')';inp.value='';draw();if(m==='join')setTimeout(()=>{try{inp.focus()}catch(_){}},60);else inp.blur()};
-  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4);draw()});
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!nx.disabled)nx.click()});
-  ds.addEventListener('click',()=>{if(mode==='join')try{inp.focus()}catch(_){}});
-  lk.onclick=()=>set(mode==='own'?'join':'own');
-  nx.onclick=()=>{if(nx.disabled)return;enter(mode==='own'?own:inp.value)};
+  const ds=S.querySelector('.ds'),d2=S.querySelector('.row2'),inp=S.querySelector('#rmIn'),nx=S.querySelector('#rmNext');let cancel=null,going=false,focused=false;
+  ds.innerHTML=[...own].map(ch=>'<div class="d">'+ch+'</div>').join('');
+  const draw=()=>{const v=inp.value;d2.innerHTML=[0,1,2,3].map(i=>{const ch=v[i],cur=focused&&i===v.length;return '<div class="d'+(ch?' f':(cur?' c':''))+'">'+(ch||'')+'</div>'}).join('')};
+  const focus=()=>{try{inp.focus()}catch(_){}};
+  inp.addEventListener('focus',()=>{focused=true;draw()});inp.addEventListener('blur',()=>{focused=false;draw()});
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4);draw();if(/^\d{4}$/.test(inp.value)&&!going){going=true;d2.classList.add('go');inp.blur();setTimeout(()=>enter(inp.value),350)}});
+  d2.addEventListener('click',focus);
+  nx.onclick=()=>{if(!going){going=true;enter(own)}};
   S.querySelector('#rmBack').onclick=()=>{S.classList.remove('on');inp.blur();if(cancel)cancel()};
-  window.__roomScreen=(m,onCancel)=>{cancel=onCancel||null;set(m||'own');S.classList.add('on')};
+  window.__roomScreen=(m,onCancel)=>{cancel=onCancel||null;inp.value='';going=false;d2.classList.remove('go');draw();S.classList.add('on');if(m==='join')setTimeout(focus,60)};
   // the waiting room: code, QR button, join another room
   if(IS_CODE){const W=document.createElement('div');W.id='rmW';W.innerHTML=mini(ROOM)+'<button class="qb" aria-label="Show this room\'s QR code">'+QI+'</button>';document.body.appendChild(W);
    (function place(){requestAnimationFrame(place);const y=window.__wrY;if(typeof y==='number'){W.style.top=Math.round(y+14)+'px';W.classList.add('ok')}})();

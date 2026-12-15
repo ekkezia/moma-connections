@@ -80,3 +80,5 @@ The sound used to be inside `variations/line/index.html`. It is now its own file
 - Waiting room: the code (small boxes) under WAITING ROOM, a QR button (popup with a QR for `/?room=CODE`, "Scan to join <leader>"), and "join another room" at the bottom.
 - Hooks, please keep: `begin()` in `onboard.js` asks `window.__needRoom()`/`__roomScreen()`; `index.html` sets `window.__wrY` where it draws WAITING ROOM and exposes `window.__nameOf`. `?noroom` turns it off; `?screen`, `?embed`, `?auto` never show it.
 - The deck makes its own 4-digit room per tab (`deck-room` in sessionStorage); its QR codes, slide 10 and `/live` use it. `/play` still uses its fixed room `audience`.
+
+- **Room screen, one step** (15 Dec, Sofi): the Your room screen shows your own code (next goes in) and, under it, four empty boxes 'or join a friend: type their code'; the fourth digit goes straight into that room (`variations/line/room.js`). 'join another room' in the waiting room opens the same screen with those boxes focused.
