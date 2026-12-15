@@ -117,7 +117,7 @@ function announce(){live.textContent=SAY[step]}
 const SEQ5=['triangle','eye','star'],SPOTS5=[[.5,.68],[.3,.6],[.7,.76]];let n5=0; // dots, lesson 5: three different shapes, one after another, each on its own outline
 const SPOT=()=>DOTSI&&step===5?[W*SPOTS5[n5%3][0],H*SPOTS5[n5%3][1]]:[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
 function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin();return}if(playNow&&step===1&&n<1&&fromTut){playNow=false;fromTut=false;tutFirst=true;n=LAST} /* back from the name to the last lesson */
- if(tutFirst&&n>LAST){tutFirst=false;playNow=true;fromTut=true;n=1} /* the lessons are done: now your name */if(tutFirst&&n<LESSON)n=0;if(n===0){tutFirst=false;playNow=false;fromTut=false}if(OWNI&&!DOTSI&&n===5)n=step<5?6:4; /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
+ if(tutFirst&&n>LAST){tutFirst=false;playNow=true;fromTut=true;n=1} /* the lessons are done: now your name */if(tutFirst&&n<LESSON)n=0;if(n===0){tutFirst=false;playNow=false;fromTut=false}if(OWNI&&!DOTSI&&n===5)n=step<5?6:4;if(OWNI&&n===6)n=step<6?7:(DOTSI?5:4); /* own ink: no separate 'pass the line' page: the last page ('Remember to share the line!') teaches it */ /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
  if(n===8)tGives=0;if(n===7)ink7=1;if(n===6||(OWNI&&(n===7||n===9))||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
@@ -181,7 +181,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  if(step===0){cover(s,t);return}
  g.drawImage(paper,0,0,W,H);
  // the progress dots of the five lessons
- if(step>=LESSON){const n=(DOTSI?6:5)+(OWNI?1:0),c=step-LESSON-(OWNI&&!DOTSI&&step>5?1:0),y=pad+56*s,gap=30*s,x0=W/2-(n-1)/2*gap;txt('tutorial',W/2,pad+30*s,12*s,{weight:600,alpha:.55});g.save();g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(n-1)*gap,y);g.stroke();
+ if(step>=LESSON){const n=DOTSI?6:5,c=step-LESSON-(OWNI?((!DOTSI&&step>5?1:0)+(step>6?1:0)):0),y=pad+56*s,gap=30*s,x0=W/2-(n-1)/2*gap;txt('tutorial',W/2,pad+30*s,12*s,{weight:600,alpha:.55});g.save();g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(n-1)*gap,y);g.stroke();
   for(let i=0;i<n;i++){const x=x0+i*gap;g.beginPath();g.arc(x,y,(i===c?7:4.5)*s,0,7);g.fillStyle=i<c?INK:'#f1eee6';g.fill();g.lineWidth=1.6;g.strokeStyle=INK;g.stroke();if(i===c){g.strokeStyle=RED;g.lineWidth=1.4;g.beginPath();g.arc(x,y,10*s+Math.sin(t*4)*1.2,0,7);g.stroke()}}g.restore()}
  const cx=W/2,py=pad+170*s,ty=pad+300*s;
  if(step===1){txt('How should the other',cx,H*.5-96*s,26*s);txt('players call you?',cx,H*.5-64*s,26*s)}
