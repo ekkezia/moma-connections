@@ -114,14 +114,15 @@ const OWNI=qs.has('own'),DOTSI=qs.has('dots') /* /dots: the stamp lessons come b
 let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={},tutPts=0,tutPtsT=0; // dots: the points you make in the stamp lessons
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
-const SEQ5=['triangle','eye','star'],SPOTS5=[[.5,.68],[.3,.6],[.7,.76]];let n5=0; // dots, lesson 5: three different shapes, one after another, each on its own outline
-const SPOT=()=>DOTSI&&step===5?[W*SPOTS5[n5%3][0],H*SPOTS5[n5%3][1]]:[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
+const T5=[{k:'triangle',x:.27,y:.6},{k:'eye',x:.73,y:.63},{k:'star',x:.5,y:.8}];let f5=[false,false,false],n5=0; // dots: one stamp lesson, three dotted outlines at once; each takes only its own shape
+const t5i=()=>{let b=-1,bd=1e9;T5.forEach((o,i)=>{if(f5[i])return;const d=Math.hypot(brush.x-W*o.x,brush.y-H*o.y);if(d<bd){bd=d;b=i}});return b}; // the open outline nearest the line
+const SPOT=()=>{if(DOTSI&&step===5){const i=t5i();if(i>=0)return[W*T5[i].x,H*T5[i].y]}return[W/2,H*.68]},RAD=40; // the outline of lessons 4 and 5 stays in this spot
 function go(n){if(done)return;n=Math.max(0,n);if(playNow&&step===1&&n>=2){begin();return}if(playNow&&step===1&&n<1&&fromTut){playNow=false;fromTut=false;tutFirst=true;n=LAST} /* back from the name to the last lesson */
- if(tutFirst&&n>LAST){tutFirst=false;playNow=true;fromTut=true;n=1} /* the lessons are done: now your name */if(tutFirst&&n<LESSON)n=0;if(n===0){tutFirst=false;playNow=false;fromTut=false}if(OWNI&&!DOTSI&&n===5)n=step<5?6:4;if(OWNI&&n===6)n=step<6?7:(DOTSI?5:4); /* own ink: no separate 'pass the line' page: the last page ('Remember to share the line!') teaches it */ /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
+ if(tutFirst&&n>LAST){tutFirst=false;playNow=true;fromTut=true;n=1} /* the lessons are done: now your name */if(tutFirst&&n<LESSON)n=0;if(n===0){tutFirst=false;playNow=false;fromTut=false}if(DOTSI&&n===4)n=step<4?5:3; /* dots: one stamp lesson (5) with three outlines */if(OWNI&&!DOTSI&&n===5)n=step<5?6:4;if(OWNI&&n===6)n=step<6?7:(DOTSI?5:4); /* own ink: no separate 'pass the line' page: the last page ('Remember to share the line!') teaches it */ /* own ink (/o): no outlines, so no 'right shape' lesson */if(QUICK&&n>0&&step===0){begin();return}try{window.SND&&window.SND.step&&window.SND.step(n,step)}catch(e){} /* the step's chord: sound.js */if(n>LAST){begin();return}
  const from=step;step=n;stepT=performance.now();fx=null;if(n===3){drawn=0;clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
  if(n===5&&from===4){clearPaper()} /* the same spot, the same line tip: only the shape will change */
- if(n===8)tGives=0;if(n===7)ink7=1;if(n===6||(OWNI&&(n===7||n===9))||n===4&&from<4){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
- if(n===5)n5=0;if(n>=3&&n<=5){ok[n]=false;if(n===4&&from>4)clearPaper()} /* coming back to a lesson: do it again (the outline is back, and you can stamp) */
+ if(n===8)tGives=0;if(n===7)ink7=1;if(n===6||(OWNI&&(n===7||n===9))||n===4&&from<4||DOTSI&&n===5&&from<5){clearPaper();brush.x=W*.2;brush.y=H*.6;brush.vx=brush.vy=0}
+ if(n===5){n5=0;f5=[false,false,false]}if(n>=3&&n<=5){ok[n]=false;if(n===4&&from>4)clearPaper()} /* coming back to a lesson: do it again (the outline is back, and you can stamp) */
  if(n>=7)clearPaper();if(n===6)ok[6]=false; /* the passing lesson: no next; you have to roll the line off the right edge */if(n>=7)ok[n]=n!==9; /* page 9: no next, you pass the line */if(n===2)ok[n]=true;if(n===1)ok[1]=!!nameIn.value.trim(); /* the name: join shows once something is written */
  nameIn.style.display=n===1?'block':'none';if(n===1){nameIn.value=myName();ok[1]=!!nameIn.value.trim();nameIn.style.top=Math.round(H*.5-27)+'px';setTimeout(()=>{try{nameIn.focus()}catch(e){}},250)}else nameIn.blur();
  document.body.classList.toggle('tut',n>0&&!done);announce()}
@@ -140,12 +141,12 @@ function begin(){if(done)return;if(step===1)saveName();if(window.__needRoom&&win
 function nav(d){if(d>0&&!ok[step])return false;if(d<0&&step<1)return false;if(step===1&&d>0)saveName();tapFx={side:d,t:performance.now()};go(step+d);return true}
 // what the line carries: a circle, and in lesson 5 a shape that changes every few seconds (circle first, as in lesson 4)
 const CT=3200,KSEQ=['circle','triangle','eye','triangle','star','triangle'],CCOL=['red','blue','yellow','blue','black','blue'],curK=()=>step===5?Math.floor((performance.now()-stepT)/CT):0,
- cur=()=>{const k=curK();return step===5?{kind:KSEQ[k%6],col:CCOL[k%6],left:1-((performance.now()-stepT)%CT)/CT}:{kind:'circle',col:'red',left:1}};
-const want=()=>step===4?'circle':step===5?(DOTSI?SEQ5[Math.min(2,n5)]:'triangle'):null,near=()=>{const[x,y]=SPOT();return Math.hypot(brush.x-x,brush.y-y)<RAD+20};
+ cur=()=>{const k=curK();if(step===5&&DOTSI){const K3=['triangle','eye','star'],C3=['blue','yellow','black'];return{kind:K3[k%3],col:C3[k%3],left:1-((performance.now()-stepT)%CT)/CT}}return step===5?{kind:KSEQ[k%6],col:CCOL[k%6],left:1-((performance.now()-stepT)%CT)/CT}:{kind:'circle',col:'red',left:1}};
+const want=()=>step===4?'circle':step===5?(DOTSI?(T5[t5i()]||T5[0]).k:'triangle'):null,near=()=>{const[x,y]=SPOT();return Math.hypot(brush.x-x,brush.y-y)<RAD+20};
 if(/[?&]debug/.test(location.search))window.__obPut=(x,y)=>{brush.x=x;brush.y=y;brush.vx=brush.vy=0},window.__obGo=n=>go(n),window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:want()?{x:SPOT()[0],y:SPOT()[1],kind:want()}:null,kind:cur().kind,done,near:near()});
 function shook(){if(step<3||done)return;if(OWNI&&step===8){tryGive();return}const q=cur();
  if(step===4||step===5){if(ok[step])return;if(near()&&q.kind===want()){const[x,y]=SPOT();pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,x,y,RAD,(Math.random()-.5)*.5);pg.restore();
-   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};if(DOTSI){tutPts+=10;tutPtsT=performance.now()}if(DOTSI&&step===5&&++n5<3){hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return} /* not yet: the next outline asks for another shape */ok[step]=true;autoNext(step);hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
+   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};if(DOTSI){tutPts+=10;tutPtsT=performance.now()}if(DOTSI&&step===5){const i=t5i();if(i>=0)f5[i]=true;n5=f5.filter(Boolean).length}if(DOTSI&&step===5&&n5<3){hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return} /* not yet: the next outline asks for another shape */ok[step]=true;autoNext(step);hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
   fx={k:'wrong',t:performance.now()};hap(160);snd('wrong');return}
  if(step===3||step===6||(step===7&&!OWNI)){const r=14+Math.random()*10;pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,brush.x,brush.y,r,(Math.random()-.5)*.9);pg.restore();hap(40);snd('shape',r*2,q.kind,q.col)}}
 // ---------- sensors (and keys, for a laptop: arrows tilt, space shakes) ----------
@@ -181,7 +182,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  if(step===0){cover(s,t);return}
  g.drawImage(paper,0,0,W,H);
  // the progress dots of the five lessons
- if(step>=LESSON){const n=DOTSI?6:5,c=step-LESSON-(OWNI?((!DOTSI&&step>5?1:0)+(step>6?1:0)):0),y=pad+56*s,gap=30*s,x0=W/2-(n-1)/2*gap;txt('tutorial',W/2,pad+30*s,12*s,{weight:600,alpha:.55});g.save();g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(n-1)*gap,y);g.stroke();
+ if(step>=LESSON){const VIS=OWNI?(DOTSI?[3,5,7,8,9]:[3,4,7,8,9]):[3,4,5,6,7],n=VIS.length,c=Math.max(0,VIS.indexOf(step)), /* the lessons that show, one dot each */y=pad+56*s,gap=30*s,x0=W/2-(n-1)/2*gap;txt('tutorial',W/2,pad+30*s,12*s,{weight:600,alpha:.55});g.save();g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+(n-1)*gap,y);g.stroke();
   for(let i=0;i<n;i++){const x=x0+i*gap;g.beginPath();g.arc(x,y,(i===c?7:4.5)*s,0,7);g.fillStyle=i<c?INK:'#f1eee6';g.fill();g.lineWidth=1.6;g.strokeStyle=INK;g.stroke();if(i===c){g.strokeStyle=RED;g.lineWidth=1.4;g.beginPath();g.arc(x,y,10*s+Math.sin(t*4)*1.2,0,7);g.stroke()}}g.restore()}
  const cx=W/2,py=pad+170*s,ty=pad+300*s;
  if(step===1){txt('How should the other',cx,H*.5-96*s,26*s);txt('players call you?',cx,H*.5-64*s,26*s)}
@@ -191,6 +192,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  if(step===4&&DOTSI){shakePic(cx,py,s,t);txt('Shake to stamp',cx,ty-12*s,25*s);txt('on the dotted shape',cx,ty+18*s,25*s);
   if(ok[4])txt('+10 perfect!',cx,ty+56*s,22*s,{col:'#2e9e5b'});else{txt('right on it +10',cx-0*s,ty+52*s,15*s,{weight:700,col:'#2e9e5b'});txt('close +5',cx-34*s,ty+72*s,15*s,{weight:700,col:'#2f6fd6'});txt('near +2',cx+34*s,ty+72*s,15*s,{weight:700,col:'#c99a00'})}}
  else if(step===4){shakePic(cx,py,s,t);txt('Shake to stamp the shape',cx,ty,25*s)}
+ else if(step===5&&DOTSI){shakePic(cx,py,s,t);txt('Shake to stamp each shape',cx,ty-12*s,25*s);txt('on its own dotted outline',cx,ty+18*s,25*s);txt(n5+' of 3',cx,ty+50*s,15*s,{weight:700,alpha:.7});if(!ok[5]){txt('right on it +10',cx,ty+72*s,14*s,{weight:700,col:'#2e9e5b'});txt('close +5',cx-34*s,ty+90*s,14*s,{weight:700,col:'#2f6fd6'});txt('near +2',cx+34*s,ty+90*s,14*s,{weight:700,col:'#c99a00'})}}
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt(DOTSI?'and stamp it on its outline':'and stamp it',cx,ty+20*s,25*s);if(DOTSI&&ok[5])txt('+10 perfect!',cx,ty+56*s,22*s,{col:'#2e9e5b'})}
  else if(step===6){passPic(cx,py,s,t);txt('Pass the line off the edge',cx,ty+10*s,26*s);txt('There will be other players next to you.',cx,ty+46*s,16*s,{weight:600,alpha:.8});txt('The line goes to the one on that side.',cx,ty+68*s,16*s,{weight:600,alpha:.8})}
  else if(OWNI&&step===7){inkLife(cx,pad,s,t);{const lw=ink7<.3,pu=.5+.5*Math.sin(now/150),by=H-118*s;bottle(42*s,by-8*s,1.1*s,ink7); /* your own ink, here: it runs down while you draw */
@@ -201,7 +203,9 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  else if(step===7){const ph=(t%2)/2,lv=.85-((t%24)/24)*.5;bottle(cx,pad+180*s,1.6*s,lv,{drop:ph});if(OWNI){txt('Your phone has its own ink.',cx,pad+300*s,26*s);txt('It runs out while you draw.',cx,pad+332*s,26*s);txt('Pass the line before it’s empty.',cx,pad+390*s,18*s,{weight:600,alpha:.75});txt('Waiting? Tap to give some of your ink.',cx,pad+414*s,18*s,{weight:600,alpha:.75});txt('When someone runs dry, the drawing is complete.',cx,pad+438*s,18*s,{weight:600,alpha:.75})}else{txt('You share one ink',cx,pad+300*s,26*s);txt('with everyone in the circle.',cx,pad+332*s,26*s);
   txt('It runs out over time.',cx,pad+380*s,17*s,{weight:600,alpha:.75});txt('A right stamp refills it,',cx,pad+404*s,17*s,{weight:600,alpha:.75});txt('then pass the line fast!',cx,pad+426*s,17*s,{weight:600,alpha:.75});txt('Use it wisely!',cx,pad+464*s,20*s)}}
  // the outline of lessons 4 and 5: green and glowing when the right shape is close, red and shaking after a wrong stamp
- if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
+ if(DOTSI&&step===5){const ci=t5i();T5.forEach((o,i)=>{if(f5[i])return;const x=W*o.x,y=H*o.y,me=i===ci,wr=me&&fx&&fx.k==='wrong'&&now-fx.t<700,rd=me&&near()&&cur().kind===o.k,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
+  g.save();g.translate(x+sx,y);g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,o.k,RAD);g.stroke();g.restore()})}
+ else if((step===4||step===5)&&!(ok[step]&&fx&&fx.k==='right'&&now-fx.t>1600&&false)){const[x,y]=SPOT(),kind=want();if(!ok[step]){const wr=fx&&fx.k==='wrong'&&now-fx.t<700,rd=near()&&cur().kind===kind,col=wr?RED:rd?GREEN:'rgba(20,18,16,.6)',sx=wr?Math.sin(now/22)*6:0;
   g.save();g.translate(x+sx,y);g.setLineDash([9,8]);g.lineDashOffset=-t*14;g.strokeStyle=col;g.lineWidth=wr||rd?3.2:2.6;g.lineCap='round';outline(g,kind,RAD);g.stroke();g.restore()}}
  // rewards
  if(fx&&fx.k==='right'){const e=(now-fx.t)/1500;if(e<1){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,far=Math.hypot(W,H),go=1-Math.pow(1-e,2.2);
