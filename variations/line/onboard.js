@@ -210,7 +210,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  // rewards
  if(fx&&fx.k==='right'){const e=(now-fx.t)/1500;if(e<1){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,far=Math.hypot(W,H),go=1-Math.pow(1-e,2.2);
    for(let i=0;i<34;i++){const a=i/34*Math.PI*2+r()*.25,d=far*(.75+r()*.6)*go;gshape(g,fx.kind,fx.col||'red',fx.x+Math.cos(a)*d,fx.y+Math.sin(a)*d,5+r()*6,r()*6+e*(r()-.5)*6)}}
-  word('nice',cx,SPOT()[1]+RAD+70*s,110*s,(now-fx.t)/700)}
+  if(DOTSI&&(step===4||step===5))word('nice',cx+92*s,pad+98*s,58*s,(now-fx.t)/700);else word('nice',cx,SPOT()[1]+RAD+64*s,70*s,(now-fx.t)/700)} /* small, and out of the way of the outlines: in dots, next to the points */
  if(fx&&fx.k==='well')word('welldone',cx,H*.72,190*s,(now-fx.t)/1000);
  // the line's tip, wearing its shape (shaking when it is ready to stamp)
  if(step>=3&&(step<7||(OWNI&&(step===7||step===9)))){const q=cur(),rd=(step===4||step===5)&&!ok[step]&&near()&&q.kind===want(),jx=rd?Math.sin(now/35)*2.5:0;g.save();g.translate(brush.x+jx,brush.y);g.rotate(rd?Math.sin(now/45)*.2:0);gshape(g,q.kind,q.col,0,0,15+(now-flash<400?4:0));g.restore();
