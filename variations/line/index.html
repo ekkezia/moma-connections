@@ -228,6 +228,7 @@ window.lineSpeed=()=>{if(roomSpd)return roomSpd;let v=1.5;try{const k=parseFloat
 const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.7+.3*Math.min(1,(performance.now()-g0)/60000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
 const TURNS=qs.has('turns'); /* asking, in turns: each phone owns a shape; on your turn you ask out loud for someone's, the line goes to fetch it across everyone in between, and comes back (short link /t) */
 const OWN=qs.has('own'); /* ?own (short link /o): free drawing, and every phone has its own ink: it runs out only while you hold the line; pass before it's empty, or the game ends */window.__own=OWN;
+const DOTS=qs.has('dots'); /* /dots (15 Dec, Sofi): own ink + dotted outlines to stamp, points for each person who fills one */
 const FREE=qs.has('free')||TURNS||OWN;if(OWN)document.body.classList.add('own'); /* free drawing: no outlines to fill, stamp anywhere, the painting ends on a timer (short link /f) */window.__free=FREE;if(FREE)document.body.classList.add(TURNS?'turns':'free');
 const BASE=qs.get('room')||(TURNS?'turns':OWN?'own':FREE?'free':'miro'),GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
 
@@ -484,6 +485,12 @@ let cursor={x:TW/2,y:TH/2};
 // ---------- modes: 'multi' = everyone draws their own line; 'game' = one ink for everyone, and a ghost shape to find together ----------
 let MODE=qs.get('mode')||(qs.has('solo')?'solo':(()=>{try{return localStorage.getItem('line2-mode')}catch(e){return null}})()||'game'),TOGETHER=MODE==='multi';const GAME=()=>MODE==='game',GOALN=5;
 function setMode(m){if(!m||m===MODE)return;MODE=m;TOGETHER=m==='multi';try{localStorage.setItem('line2-mode',m)}catch(e){}for(const id of ['mode','modeS']){const e=document.getElementById(id);if(e)e.value=m==='solo'?'game':m}}
+let PTS={}; // dots: points per person {id:{name,n}}
+function addPts(id,name,p){const o=PTS[id]||(PTS[id]={name:name||'',n:0});o.n+=p;if(name)o.name=name;if(id===me.id)ptsPop(p);drawPts()}
+function drawPts(){if(!DOTS)return;let b=document.getElementById('ptsB');if(!b){b=document.createElement('div');b.id='ptsB';b.setAttribute('aria-live','polite');document.body.appendChild(b)}const mine=(PTS[me.id]||{n:0}).n;b.innerHTML='<b>'+mine+'</b><i>pts</i>';b.style.display=GAME()&&roundOn&&!ENDED?'flex':'none'}
+function ptsPop(p){const e=document.createElement('div');e.className='ptsPop'+(p===10?' top':'');e.textContent='+'+p+(p===10?' perfect!':p===5?' good':'');document.body.appendChild(e);setTimeout(()=>e.remove(),1300)}
+function ptsTable(){const L=Object.values(PTS).filter(o=>o.n>0).sort((a,b)=>b.n-a.n);const tot=L.reduce((a,o)=>a+o.n,0);if(!tot)return '';return '<div class="ptsT">'+L.map(o=>'<div><span>'+(o.name||'·').replace(/</g,'')+'</span><b>'+o.n+'</b></div>').join('')+'<div class="tot"><span>together</span><b>'+tot+'</b></div></div>'}
+if(DOTS){const st=document.createElement('style');st.textContent='#ptsB{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 86px);z-index:6;display:none;align-items:baseline;gap:4px;font:800 22px "Fira Sans Condensed",system-ui,sans-serif;color:#141210;pointer-events:none}#ptsB i{font:600 13px "Fira Sans Condensed",system-ui;font-style:normal;opacity:.55}.ptsPop{position:fixed;left:50%;top:38%;transform:translate(-50%,0);z-index:7;font:800 34px "Fira Sans Condensed",system-ui;color:#2e9e5b;pointer-events:none;animation:ptsUp 1.3s ease-out forwards}.ptsPop.top{color:#d9a400;font-size:42px}@keyframes ptsUp{0%{opacity:0;transform:translate(-50%,20px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}.ptsT{margin:14px auto 6px;min-width:180px;max-width:260px;font:600 17px "Fira Sans Condensed",system-ui}.ptsT div{display:flex;justify-content:space-between;gap:20px;padding:3px 0}.ptsT .tot{border-top:1.5px solid rgba(20,18,16,.4);margin-top:4px;padding-top:6px;font-weight:800}';document.head.appendChild(st);setInterval(drawPts,500)}
 let goal=null,score=0; // goal = a chain: {list:[{t: which phone, shape, x, y, r}], ai: the next one to fill, k: chains finished}
 const LIFE=(+qs.get('life')||(qs.has('own')?6:10))*1000,CHAINS=+qs.get('chains')||2; // how long the line keeps a shape; how many chains make a painting
 const SHAPE_COL={circle:'red',triangle:'blue',eye:'yellow',star:'black'};const shapeOfPhone=i=>SHAPES[((i%SHAPES.length)+SHAPES.length)%SHAPES.length];
@@ -491,7 +498,7 @@ function ghostTrace(x,o){if(o.shape==='spiral'){x.save();x.translate(o.x,o.y);x.
  if(o.shape==='star'){x.save();x.translate(o.x,o.y);for(let i=0;i<4;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*o.r,Math.sin(a)*o.r);x.lineTo(-Math.cos(a)*o.r,-Math.sin(a)*o.r);x.stroke()}x.restore();return}
  shapeOutline(x,o)}
 function drawGhost(x,panel){if(!GAME()||ENDED||!goal||!goal.list)return;const t=performance.now()/1000;
- goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=i===goal.ai,gx=g0.t*TW+g0.x,now=performance.now(),wr=(()=>{try{return wrongB===g0&&now-wrongT<750}catch(_){return false}})() /* wrongB is a phone variable: on the big screen it doesn't exist */,rd=!wr&&!isScreen&&holding&&GAME()&&g0.t===myN-1&&lineShape===g0.shape&&Math.hypot(cursor.x-gx,cursor.y-g0.y)<g0.r*NEAR,o={shape:g0.shape,r:g0.r,x:gx+(wr?Math.sin(now/22)*7:0),y:g0.y,rot:0};
+ goal.list.forEach((g0,i)=>{if(i<goal.ai||g0.t!==panel||g0.saved)return;const act=DOTS||i===goal.ai,gx=g0.t*TW+g0.x,now=performance.now(),wr=(()=>{try{return wrongB===g0&&now-wrongT<750}catch(_){return false}})() /* wrongB is a phone variable: on the big screen it doesn't exist */,rd=!wr&&!isScreen&&holding&&GAME()&&g0.t===myN-1&&lineShape===g0.shape&&Math.hypot(cursor.x-gx,cursor.y-g0.y)<g0.r*NEAR,o={shape:g0.shape,r:g0.r,x:gx+(wr?Math.sin(now/22)*7:0),y:g0.y,rot:0};
   x.save();x.lineJoin='round';x.setLineDash([9,9]);x.lineDashOffset=-t*14;x.strokeStyle=wr?'#d0281c':rd?'#2e9e5b':'rgba(20,18,16,'+(act?.7+.2*Math.sin(t*3):.3)+')';x.lineWidth=wr||rd?4:act?3.5:2.5;x.lineCap='round';ghostTrace(x,o);
   if(g0.shape==='eye'){x.beginPath();x.arc(gx,g0.y,g0.r*.34,0,7);x.stroke()}
   x.setLineDash([]); // one, two or three dots: the order
@@ -837,7 +844,12 @@ function shake(pos){window.__shk=Date.now(); /* for the live mirror (/live): whe
  if(GAME()){if(!holding)return;lineTick();const col=lineCol||(lineCol=nextCol()),a=goal&&goal.list&&goal.list[goal.ai];taught.shake=true;
   // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
   const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
-  if(cand){const b=cand.b;
+  if(cand&&DOTS){const b=cand.b;if(b.shape===lineShape){const pts=cand.d<b.r*.5?10:cand.d<b.r*1.3?5:2;
+    burstAt(b.t*TW+b.x,b.y,b.shape,col,pts===10);{const nv=Math.min(1,ink+INK_REFILL*.5);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;inkRush=true;send('inkUp',{v:ink,a:inkUpA})}
+    lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9,ch:SND.chordIdx()});
+    goal.list.splice(cand.k,1);goal.k=(goal.k||0)+1;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);
+    addPts(me.id,me.name||'',pts);send('pt',{id:me.id,name:me.name||'',p:pts});SND.shape(b.r,b.shape,col);try{SND.refill&&SND.refill()}catch(_){}haptic(pts===10?[40,40,40,40,80]:[40,40,40]);return}}
+  if(cand&&!DOTS){const b=cand.b;
    if(b.shape!==lineShape){buzzWrong();wrongB=b;wrongT=performance.now();return} // the explanation shows next to the outline, only after a mistake
    burstAt(b.t*TW+b.x,b.y,b.shape,col);if(INKMODE()){const nv=Math.min(1,ink+INK_REFILL);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;inkRush=true;send('inkUp',{v:ink,a:inkUpA});try{SND.refill&&SND.refill()}catch(_){}}lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9, /* a stamp that fills an outline lands a little turned, never all the same */ch:SND.chordIdx()});
    taught.stampOK=true;if(cand.k===goal.ai){fillActive();return}
@@ -854,13 +866,13 @@ const goalName=sh=>sh==='dots'?'constellation':sh;
 // a chain of three outlines (circle, triangle, eye in a shuffled order), each on a phone whose own shape is a different one:
 // so the shape has to be brought there from someone else's phone before it runs out
 // every phone gets at least one outline in each chain (at least three in all), so nobody is ever waiting with nothing to ask for
-function newGoal(k){if(FREE)return;if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math.max(3,n),phones=[...Array(n).keys()].sort(()=>Math.random()-.5);
+function newGoal(k){if(FREE&&!DOTS)return;if(!GAME()||!ring.length)return;const n=ring.length,cnt=Math.max(3,n),phones=[...Array(n).keys()].sort(()=>Math.random()-.5);
  while(phones.length<cnt)phones.push(Math.random()*n|0);let last=null;const used=new Set(); // every kind of shape turns up in a game: the ones not seen yet go first
  const list=phones.map(t=>{let opts=SHAPES.filter(sh=>(n<2||sh!==shapeOfPhone(t))&&sh!==last);if(!opts.length)opts=SHAPES.filter(sh=>sh!==last);{const fresh=opts.filter(sh=>!used.has(sh));if(fresh.length)opts=fresh}const shape=opts[Math.random()*opts.length|0];last=shape;used.add(shape);
   return{t,shape,x:Math.round(TW*(.3+Math.random()*.4)),y:Math.round(TH*(.28+Math.random()*.42)),r:50}});
  list.forEach((a,i)=>{for(let k=0;k<40;k++){if(list.slice(0,i).every(b=>b.t!==a.t||Math.hypot(a.x-b.x,a.y-b.y)>=a.r*4))break;a.x=Math.round(TW*(.28+Math.random()*.44));a.y=Math.round(TH*(.26+Math.random()*.48))}});
  const g={list,ai:0,k:0,n,total:qs.has('chains')?CHAINS*Math.max(3,n):INKMODE()?9999:8+2*n}; /* how long a game is: 8 outlines plus 2 for every phone (3 phones: 14, 8 phones: 24) */send('goal',g);onGoal(g)}
-function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
+function onGoal(g){goal=g;score=g.k||0;if(holding)setTimeout(refreshNeed,50);const a=g.list&&g.list[g.ai];if(!DOTS&&a&&a.t===myN-1){haptic([30,60,30]);setTimeout(tryFill,cheer?3000:700)}} // a saved outline completes after the current celebration, so each rain is the shape just stamped
 let arriveT=0;
 function edgeFx(c){if(c==='in')arriveT=performance.now();const e=$('edgeFx');if(!e)return;e.classList.remove('in','outR','outL');void e.offsetWidth;e.classList.add(c)}
 // the words that get people talking: the person with the ghost has to ask for the ink out loud
@@ -1031,7 +1043,7 @@ function onTurn(p){lineAt=p.to;lineInk=1;if(!p.from)window.__g0=performance.now(
  if(passing&&p.to!==passing.p.to&&p.n>=passing.p.n)passing=null;
  freeStamps=0;inkRush=false;if(!p.from){ink=1;inkLow=false}else if(p.ink!=null&&!OWN)ink=Math.min(ink,p.ink); /* own ink: the line arrives and you draw with what you have left */ /* passing never adds ink (a resent pass carries an older, fuller value): only a right stamp does */
  if(TURNS){if(!p.from&&p.picks)Object.assign(picks,p.picks);if(!p.from){const w=ring.findIndex(o=>o.id===p.to);ask={who:w<0?0:w,k:0,got:null,v:1};askNote=null}else if(p.ask)gotAsk(p.ask)}
- if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;FIN=null;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout','afterEnd');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
+ if(!p.from){if(p.mode)setMode(p.mode);goal=null;score=0;PTS={};drawPts();if(p.to===me.id&&GAME())setTimeout(()=>newGoal(0),700)}if(p.from&&p.to===me.id)edgeFx('in');finished=false;ENDED=false;FIN=null;if(!p.from){recEv=[];askKey=null}document.body.classList.remove('ended','finshow','sheet','finout','afterEnd');if(!p.from&&p.to!==me.id)haptic([60,40,120]);roundOn=true;holder=p.to;lastActive=performance.now();SND.setChord(p.ch!=null?p.ch:p.n);SND.setActive(p.to===me.id);if(p.cursor){cursor.x=p.cursor[0];cursor.y=p.cursor[1]}
  if(p.to===me.id&&vis&&clean()){const x0=(myN-1)*TW;cursor.x=!p.from?(vis.x0+vis.x1)/2:cursor.x<x0+TW/2?vis.x0+3:vis.x1-3;cursor.y=Math.max(vis.y0+40,Math.min(vis.y1-40,cursor.y))}
  if(p.to===me.id){holding=true;turnN=p.n;turnStart=performance.now();rule=localRule();if(GAME()){lineShape=SHAPES.includes(p.shape)?p.shape:myShape();lineNext=p.next&&p.next!==lineShape?p.next:pickNext(lineShape);if(p.col)lineCol=p.col;lineT=performance.now()-(p.shape?LIFE-(p.left??LIFE):0);setTimeout(sendCarry,60)}summary={lines:0,shapes:0,spirals:0,from:Math.round(cursor.x)+','+Math.round(cursor.y)};vel={x:0,y:0};sid=null;
   if(p.from)SND.arrive();haptic([15,70,25,50,40,30,70])
@@ -1054,7 +1066,7 @@ function onEnd(p,local){if(outside||(GAME()&&!roundOn&&!local)){locked=null;onRi
  onEnd.t=performance.now();finished=true;holding=false;holder=null;SND.setActive(false);if(p.title||local)SND.end();roundOn=false;updateButtons();
  if(GAME()){// the end: Finished!, and a little animation of the phones coming together side by side, in order
   var n0=Math.max(1,(locked||ring.map(o=>o.id)||[]).length);{const ids=(locked||ring.map(o=>o.id)||[]),n=Math.max(1,ids.length),R=Math.min(70,22+n*8);let ph='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2,dx=Math.round(Math.cos(a)*R-(i-(n-1)/2)*34),dy=Math.round(Math.sin(a)*R*.7),r=Math.round(a*57+90);ph+=`<i class="${i===myN-1?'me':''}" style="--sx:${Math.round((i-(n-1)/2)*34)}px;--dx:${dx}px;--dy:${dy}px;--r:${r}deg">${i+1}</i>`}
-   if(INKMODE())$('fin').innerHTML=`<div class="finOne"><b>${OWN?'We shared<br>the line.':'Out of ink!'}</b><em>${OWN?'Now let\u2019s see what we drew together.':'Let\u2019s see what we have created'}</em><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n}.<i class="wl" style="font-style:normal"><br>When everyone is in line,</i></span><b class="tapRev">tap to reveal your creation</b></div>`;
+   if(INKMODE())$('fin').innerHTML=`<div class="finOne"><b>${OWN?'We shared<br>the line.':'Out of ink!'}</b><em>${OWN?'Now let\u2019s see what we drew together.':'Let\u2019s see what we have created'}</em>${DOTS?ptsTable():''}<div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n}.<i class="wl" style="font-style:normal"><br>When everyone is in line,</i></span><b class="tapRev">tap to reveal your creation</b></div>`;
    else $('fin').innerHTML=`<div class="finRest"><div class="mos">${ph}</div><span>Put your phones side by side, #1 to #${n},<br>to see the artwork you made together</span></div>`}
   say('');ENDED=true;carry=null;document.body.classList.add('ended');document.body.classList.remove('playing');document.body.classList.remove('finshow');void document.body.offsetWidth;document.body.classList.add('finshow');haptic([80,60,80,60,300]);$('fin').classList.toggle('inkfirst',INKMODE());endN=n0;if(INKMODE()){revCheck();return} /* ink games wait for someone to tap: every phone reveals together */setTimeout(leaveSession,2500);setTimeout(startFinish,8200);setTimeout(()=>{if(ENDED){document.body.classList.add('sheet');updateButtons()}},20000);return} // ink games: "Out of ink!" first (3.4 s), then the phones line up, then the replay // ~14 s Finished + phones gathering, ~10 s the painting alone, then the options
  say((p.title?`“${p.title}”`+(p.line?' — '+p.line:'')+' ':(GAME()?'You filled every outline together. ':local?'The brush crossed every phone. ':'The painting is finished. '))+'Put your phones together to see it whole. Shake for a new painting.')}
@@ -1206,6 +1218,7 @@ myGround=defaultGround();$('err').textContent='';SHK=19-(+$('sens').value)*1.6;
   inkDrop:p=>{if(!holding&&!OWN&&p){ink=p.v;inkDropA=p.a||0;inkDropT=performance.now()}},
   ask:p=>gotAsk(p),
   fin:p=>{if(FREE&&holding&&roundOn&&!finished)finishGame()},
+  pt:p=>{if(p&&p.id)addPts(p.id,p.name,p.p)},
   exit:p=>{if(roundOn&&!outside&&window.__home)window.__home()},
   hi:p=>{if(holding&&roundOn&&p.w&&locked&&p.id&&!locked.includes(p.id)&&performance.now()-(window.__g0||0)<90000){locked.push(p.id);onRing(lastSt)} /* it was in the waiting room and the start missed it: let it in */
    if(holding&&roundOn)setTimeout(()=>send('sync',{players:locked,holder:me.id,goal,cursor:[cursor.x,cursor.y],mode:MODE,n:turnN}),300);if(roundOn)setTimeout(sendPanel,500+Math.random()*900)}, // someone (re)joined: catch them up
