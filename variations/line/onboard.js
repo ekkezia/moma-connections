@@ -47,8 +47,8 @@ function passPic(cx,cy,s,t){const ph=(t%2.6)/2.6,lab=(x,str)=>txt(str,x,cy+60*s,
  const k=ease(ph/.85),x0=cx-6*s,x1=cx+92*s,hx=x0+(x1-x0)*k,hy=cy+6*s-Math.sin(k*Math.PI)*14*s;g.save();g.strokeStyle=INK;g.lineWidth=2.2*s;g.setLineDash([3*s,5*s]);g.beginPath();g.moveTo(x0,cy+6*s);g.quadraticCurveTo((x0+hx)/2,hy-10*s,hx,hy);g.stroke();g.restore();g.fillStyle=RED;g.beginPath();g.arc(hx,hy,5*s,0,7);g.fill()}
 // own ink, lesson 7: the line goes round three phones; each one's ink runs down while it draws, and never comes back
 function inkLife(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=7.5,ph=(t%L)/L,py=pad+215*s,X=[-100,0,100].map(d=>cx+d*s),cur=Math.min(2,Math.floor(ph*3.3)),kin=ph*3.3-cur;
- X.forEach((x,i)=>{const lv=i<cur?.28:i===cur&&ph<.91?1-.72*ease(kin):i>cur?1:.28;phoneUp(x,py,52*s,96*s,0,i===cur&&ph<.91?'#fbf7ee':PAPER);bottle(x,py-84*s,.95*s,Math.max(0,lv));
-  txt(i===1?'you':'player',x,py+66*s,12*s,{weight:700,alpha:.65})});
+ X.forEach((x,i)=>{const lv=i===1?ink7:i<cur?.28:i===cur&&ph<.91?1-.72*ease(kin):i>cur?1:.28;phoneUp(x,py,52*s,96*s,0,i===cur&&ph<.91?'#fbf7ee':PAPER);if(i===1){g.save();g.strokeStyle=ink7<.3?RED:GREEN;g.lineWidth=3*s;g.beginPath();g.roundRect?g.roundRect(x-31*s,py-53*s,62*s,106*s,13*s):g.rect(x-31*s,py-53*s,62*s,106*s);g.stroke();g.restore()} /* you: the middle phone, outlined; its bottle is your ink, going down as you draw */bottle(x,py-84*s,(i===1?1.15:.95)*s,Math.max(0,lv));
+  txt(i===1?'you':'player',x,py+66*s,(i===1?16:12)*s,i===1?{weight:800,col:ink7<.3?RED:GREEN}:{weight:700,alpha:.65})});
  g.save();g.strokeStyle=INK;g.lineWidth=2.2*s;g.lineCap='round';g.beginPath();const N=90,end=Math.min(1,ph/.91);for(let k=0;k<=N*end;k++){const u=k/N,x=cx-124*s+248*s*u,y=py+Math.sin(u*19)*22*s*Math.sin(u*Math.PI*3+1)+Math.cos(u*7)*8*s;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.restore();
  txt('Your ink does not',cx,pad+330*s,23*s);txt('last forever.',cx,pad+358*s,23*s);txt('No one’s does.',cx,pad+392*s,23*s,{col:RED});
  txt('It runs down while you draw,',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('so pass the line before it’s empty.',cx,pad+456*s,15*s,{weight:600,alpha:.75})}
@@ -195,7 +195,7 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  else if(step===5&&DOTSI){shakePic(cx,py,s,t);txt('Shake to stamp each shape',cx,ty-12*s,25*s);txt('on its own dotted outline',cx,ty+18*s,25*s);txt(n5+' of 3',cx,ty+50*s,15*s,{weight:700,alpha:.7});if(!ok[5]){txt('right on it +10',cx,ty+72*s,14*s,{weight:700,col:'#2e9e5b'});txt('close +5',cx-34*s,ty+90*s,14*s,{weight:700,col:'#2f6fd6'});txt('near +2',cx+34*s,ty+90*s,14*s,{weight:700,col:'#c99a00'})}}
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt(DOTSI?'and stamp it on its outline':'and stamp it',cx,ty+20*s,25*s);if(DOTSI&&ok[5])txt('+10 perfect!',cx,ty+56*s,22*s,{col:'#2e9e5b'})}
  else if(step===6){passPic(cx,py,s,t);txt('Pass the line off the edge',cx,ty+10*s,26*s);txt('There will be other players next to you.',cx,ty+46*s,16*s,{weight:600,alpha:.8});txt('The line goes to the one on that side.',cx,ty+68*s,16*s,{weight:600,alpha:.8})}
- else if(OWNI&&step===7){inkLife(cx,pad,s,t);{const lw=ink7<.3,pu=.5+.5*Math.sin(now/150),by=H-118*s;bottle(42*s,by-8*s,1.1*s,ink7); /* your own ink, here: it runs down while you draw */
+ else if(OWNI&&step===7){inkLife(cx,pad,s,t);{const lw=ink7<.3,pu=.5+.5*Math.sin(now/150),by=H-118*s;/* your ink is the middle phone's bottle, up top */
   if(lw){g.save();g.strokeStyle=RED;g.globalAlpha=.25+.5*pu;g.lineWidth=10*s;g.strokeRect(0,0,W,H);g.restore();txt(ink7<.12?'Almost empty: pass it now!':'Running out of ink: pass the line!',cx,H-104*s,17*s,{col:RED,alpha:.7+.3*pu})}
   else txt('Draw with the line: watch your ink',cx,H-104*s,14*s,{weight:700,alpha:.6})}}
  else if(OWNI&&step===8){inkGive(cx,pad,s,t);tryBottle(cx,s)}
