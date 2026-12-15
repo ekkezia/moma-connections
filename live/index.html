@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;background:#e9e3d6;overflow:hidden;font-family:"F
 (()=>{
 const qs=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 const room=qs.get('room')?'&room='+encodeURIComponent(qs.get('room')):'';
-const paint=$('paint');paint.src='../variations/line/?screen&embed&own&nogate'+room;
+const paint=$('paint');paint.src='../variations/line/?screen&embed&own&nogate'+(/[?&]dots/.test(location.search)?'&dots':'')+room;
 const tell=m=>{try{paint.contentWindow.postMessage(m,'*')}catch(e){}};
 const get=()=>{try{return paint.contentWindow.__live&&paint.contentWindow.__live()}catch(_){return null}};
 const cv=$('cv'),g=cv.getContext('2d');
