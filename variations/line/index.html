@@ -228,7 +228,7 @@ window.lineSpeed=()=>{if(roomSpd)return roomSpd;let v=1.5;try{const k=parseFloat
 const lineSpeed=window.lineSpeed,ramp=()=>{const g0=window.__g0||0;return g0?.7+.3*Math.min(1,(performance.now()-g0)/60000):1}; /* a game starts very slow and reaches the set speed after a minute and a half */
 const TURNS=qs.has('turns'); /* asking, in turns: each phone owns a shape; on your turn you ask out loud for someone's, the line goes to fetch it across everyone in between, and comes back (short link /t) */
 const OWN=qs.has('own'); /* ?own (short link /o): free drawing, and every phone has its own ink: it runs out only while you hold the line; pass before it's empty, or the game ends */window.__own=OWN;
-const ALIVE=qs.has('alive'); /* 15 Dec, Sofi: after the replay the drawing stays exactly as it was drawn (same overlaps): no waving line, no spinning stamps redrawn on top. ?alive brings that back */
+const ALIVE=!qs.has('still'); /* the drawing comes alive after the replay (?still: it stays as drawn). 15 Dec, Sofi: it comes alive in the order it was drawn: a stamp under a later line stays under it, and stamps that overlap keep their overlap colours while they spin */
 const DOTS=qs.has('dots'); /* /dots (15 Dec, Sofi): own ink + dotted outlines to stamp, points for each person who fills one */
 const FREE=qs.has('free')||TURNS||OWN;if(OWN)document.body.classList.add('own'); /* free drawing: no outlines to fill, stamp anywhere, the painting ends on a timer (short link /f) */window.__free=FREE;if(FREE)document.body.classList.add(TURNS?'turns':'free');
 const BASE=qs.get('room')||(TURNS?'turns':OWN?'own':FREE?'free':'miro'),GEN=qs.get('r')||'',RT=+(qs.get('rt')||0);{const ri=document.getElementById('room');if(ri)ri.value=BASE+(GEN?'.'+GEN:'')}
@@ -472,11 +472,11 @@ function shapeClip(g,o){shapeTrace(g,o,false);g.clip();if(o.shape==='crescent'){
 function shapeOutline(g,o){shapeTrace(g,o,false);g.stroke();if(o.shape==='crescent'){g.save();g.translate(o.x,o.y);g.rotate(o.rot||0);g.beginPath();g.arc(o.r*.45,-o.r*.12,o.r*.85,0,7);g.restore();g.stroke()}}
 const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
 function mixCol(a,b){const A=hexRGB(PAL[a]||PAL.black),B=hexRGB(PAL[b]||PAL.black),C=[247,241,228];return'rgb('+[0,1,2].map(i=>Math.round((A[i]+B[i])/2*.78+C[i]*.22)).join(',')+')'}
-function intersect(o){if(INTERSECT&&CLOSED[o.shape]){for(const e of shapesLog){if(!CLOSED[e.shape])continue;if(!GAME()&&(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color)))continue;
+function intersect(o){intersectOn(pg,o,shapesLog);shapesLog.push(o)}
+function intersectOn(pg,o,list){if(INTERSECT&&CLOSED[o.shape]){for(const e of list){if(!CLOSED[e.shape])continue;if(!GAME()&&(o.by&&e.by?o.by===e.by:(o.shape===e.shape&&o.color===e.color)))continue;
   const dx=o.x-e.x,dy=o.y-e.y,rr=(o.r+e.r)*1.05;if(dx*dx+dy*dy>rr*rr)continue;
   pg.save();shapeClip(pg,e);shapeClip(pg,o);pg.fillStyle=GAME()?(o.color==='black'||e.color==='black'?(o.color==='yellow'||e.color==='yellow'?PAL.red:PAL.yellow):o.color===e.color?(o.color==='red'?PAL.blue:PAL.red):PAL.black):mixCol(o.color,e.color);const q=Math.max(o.r,e.r)*2.2;pg.fillRect((o.x+e.x)/2-q,(o.y+e.y)/2-q,q*2,q*2);
-  pg.lineWidth=LW*.5;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}
- shapesLog.push(o)}
+  pg.lineWidth=LW*.5;pg.lineJoin='round';pg.strokeStyle=PAL.black;shapeOutline(pg,e);shapeOutline(pg,o);pg.restore()}}}
 let onlyPanel=-1; // a phone sets this to its own panel: it never draws anyone else's marks
 let recEv=[],REPLAY=false; // every mark of the game, with its time: for See again and the video
 function onOp(o){if(!REPLAY&&!isScreen&&(o.k==='pts'||o.k==='stamp'))recEv.push([performance.now(),o]);cursor.x=o.cx??cursor.x;cursor.y=o.cy??cursor.y;const t=o.t??Math.floor((o.x??cursor.x)/TW);if(onlyPanel>=0&&t!==onlyPanel)return;
@@ -1095,8 +1095,12 @@ function celebrateEnd(){if(!ENDED||!FIN)return;const mine=myN-1,stamps=[];recEv.
  const full=document.createElement('canvas');full.width=paint.width;full.height=paint.height;full.getContext('2d').drawImage(paint,0,0);
  clearPaint();for(const k in lastPt)delete lastPt[k];for(const k in prevPt)delete prevPt[k];for(const k in inkW)delete inkW[k];REPLAY=true;try{recEv.forEach(([t,o])=>{if(o.t===mine&&o.k==='pts')onOp(o)})}catch(_){}REPLAY=false;
  const lines=document.createElement('canvas');lines.width=TW;lines.height=TH;lines.getContext('2d').drawImage(paint,mine*TW,0,TW,TH,0,0,TW,TH);
+ // the layers, in the order they were drawn: each piece of line between two stamps (cropped to where it is), then that stamp
+ const layers=[];{clearPaint();for(const k in lastPt)delete lastPt[k];for(const k in prevPt)delete prevPt[k];for(const k in inkW)delete inkW[k];let bb=null;const M=40;
+  const cut=()=>{if(bb){const x0=Math.max(0,Math.floor(bb[0]-M)),y0=Math.max(0,Math.floor(bb[1]-M)),x1=Math.min(TW,Math.ceil(bb[2]+M)),y1=Math.min(TH,Math.ceil(bb[3]+M));if(x1>x0&&y1>y0){const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;c.getContext('2d').drawImage(paint,mine*TW+x0,y0,x1-x0,y1-y0,0,0,x1-x0,y1-y0);layers.push({c,x:x0,y:y0})}pg.clearRect(mine*TW,0,TW,TH)}bb=null};
+  REPLAY=true;try{recEv.forEach(([t,o])=>{if(o.t!==mine)return;if(o.k==='pts'){onOp(o);(o.pts||[]).forEach(q=>{const x=q[0]-mine*TW,y=q[1];bb=bb?[Math.min(bb[0],x),Math.min(bb[1],y),Math.max(bb[2],x),Math.max(bb[3],y)]:[x,y,x,y]})}else if(o.k==='stamp'){cut();layers.push({s:o})}})}catch(_){}REPLAY=false;cut()}
  pg.clearRect(0,0,paint.width,paint.height);pg.drawImage(full,0,0);
- FIN.live={t:performance.now(),lines,stamps};haptic([40,60,40,60,120]);document.body.classList.remove('ended');document.body.classList.add('afterEnd'); /* no end hit; the band (sound.js) goes back to its music and keeps playing */
+ FIN.live={t:performance.now(),lines,stamps,layers};haptic([40,60,40,60,120]);document.body.classList.remove('ended');document.body.classList.add('afterEnd'); /* no end hit; the band (sound.js) goes back to its music and keeps playing */
  fireworks();clearTimeout(loopT);loopT=setTimeout(()=>{if(ENDED&&FIN&&FIN.live&&!REPLAY&&!recBusy){loopN++;FIN=null;bursts=[];startFinish()}},LOOPW)} // then it plays again, and again (the line's sounds only the first time)
 let loopN=0,loopT=0;const LOOPW=+qs.get('loop')*1000||9000;
 function fireworks(){const L=FIN&&FIN.live;if(!ENDED||!L)return;const stamps=L.stamps;L.t=performance.now();bursts=[];
@@ -1106,8 +1110,12 @@ function fireworks(){const L=FIN&&FIN.live;if(!ENDED||!L)return;const stamps=L.s
  haptic([40,60,40,60,40,60,240])} // one long celebration; shake the phone to set it off again // the end: the drawing comes alive and stays alive
 function drawFinish(g,f){const L=FIN&&FIN.live;if(!L||!f)return;const now=performance.now(),e=(now-L.t)/1000,a=myN-1,amp=1.6*Math.min(1,e*2)+7*Math.exp(-e/3)*Math.min(1,e*3),N=Math.ceil(TH/2),sh=TH/N,ph=48/N; /* thin slices that move almost together: the line stays continuous while it waves */
  if(e<.7){g.save();g.globalAlpha=.55*(1-e/.7);g.fillStyle='#fff';g.fillRect(f.ox,f.oy,TW*f.s,TH*f.s);g.restore()} /* a flash as it comes alive */
- if(ALIVE){g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const cxp=f.ox+TW*f.s/2,cyp=f.oy+TH*f.s/2,rot=Math.sin(e*1.3)*amp*.004,dx=Math.sin(e*2.2)*amp,dy=Math.cos(e*1.7)*amp*.4;g.translate(cxp+dx,cyp+dy);g.rotate(rot);g.translate(-cxp,-cyp);g.drawImage(L.lines,0,0,TW,TH,f.ox,f.oy,TW*f.s,TH*f.s);g.globalAlpha=.55;g.drawImage(L.lines,0,0,TW,TH,f.ox+.6,f.oy+.4,TW*f.s,TH*f.s);g.restore()} /* Sofi: the whole line sways in one piece (no strips, so no breaks), drawn smooth and a touch fuller */ // the same line, gently waving
- if(ALIVE)L.stamps.forEach((o,i)=>{const d=Math.max(0,e-.25-i*.14),spin=(1-Math.pow(1-Math.min(1,d/1.1),3))*Math.PI*2,pop=d>0&&d<.5?1+.25*Math.sin(d/.5*Math.PI):1;g.save();g.translate(f.ox+(o.x-a*TW)*f.s,f.oy+o.y*f.s);g.rotate((o.rot||0)+spin);stamp(g,{...o,x:0,y:0,rot:0,r:o.r*f.s*pop*(1+.08*Math.sin(e*3+i)),lw:LW*f.s});g.restore()});
+ if(ALIVE){const cxp=f.ox+TW*f.s/2,cyp=f.oy+TH*f.s/2,rot=Math.sin(e*1.3)*amp*.004,dx=Math.sin(e*2.2)*amp,dy=Math.cos(e*1.7)*amp*.4,done=[];let si=0;
+  g.save();g.beginPath();g.rect(f.ox,f.oy,TW*f.s,TH*f.s);g.clip();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  (L.layers||[]).forEach(ly=>{if(ly.c){g.save();g.translate(cxp+dx,cyp+dy);g.rotate(rot);g.translate(-cxp,-cyp);const X=f.ox+ly.x*f.s,Y=f.oy+ly.y*f.s,w=ly.c.width*f.s,h=ly.c.height*f.s;g.drawImage(ly.c,X,Y,w,h);g.globalAlpha=.55;g.drawImage(ly.c,X+.6,Y+.4,w,h);g.restore();return} /* a piece of line, swaying with the rest of the line */
+   const o=ly.s,i=si++,d=Math.max(0,e-.25-i*.14),spin=(1-Math.pow(1-Math.min(1,d/1.1),3))*Math.PI*2,pop=d>0&&d<.5?1+.25*Math.sin(d/.5*Math.PI):1,q={...o,rot:(o.rot||0)+spin,r:o.r*pop*(1+.08*Math.sin(e*3+i))};
+   g.save();g.translate(f.ox-a*TW*f.s,f.oy);g.scale(f.s,f.s);stamp(g,{...q,lw:LW});try{intersectOn(g,q,done)}catch(_){}g.restore();done.push(q)}); /* a stamp turning, with its overlap colours against the stamps under it */
+  g.restore()}
  if(L.rain&&e<15){g.save();g.beginPath();g.rect(f.ox,f.oy,TW*f.s,TH*f.s);g.clip();g.globalAlpha=Math.min(1,(15-e)/2);L.rain.forEach(q=>{const y=q.y+e*q.v*TH*.18;if(y<-30||y>TH+30)return;g.save();g.translate(f.ox+(q.x+Math.sin(e*1.5+q.ph)*18)*f.s,f.oy+y*f.s);g.rotate(q.rot+e*q.sp);stamp(g,{shape:q.k,color:q.c,fill:q.c,x:0,y:0,rot:0,r:q.r*f.s,lw:LW*f.s});g.restore()});g.restore()}} // a rain of shapes over every screen
 function replayGame(onFrame,dur){return new Promise(res=>{if(!recEv.length||REPLAY)return res();REPLAY=true;const ev=recEv.slice(),t0=ev[0][0],T=Math.max(1,ev[ev.length-1][0]-t0),sc=Math.min(1,(dur||12000)/T);clearPaint();for(const k in lastPt)delete lastPt[k];let i=0;const st=performance.now();
  const tick=()=>{const el=(performance.now()-st)/sc;while(i<ev.length&&ev[i][0]-t0<=el){try{onOp(ev[i][1])}catch(_){}i++}if(onFrame)onFrame();if(i<ev.length)requestAnimationFrame(tick);else{REPLAY=false;res()}};tick()})}
