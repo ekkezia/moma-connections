@@ -17,6 +17,7 @@ try{if(sessionStorage.getItem('line-again')==='1'&&(localStorage.getItem('line-n
 const INK='#141210',PAPER='#f7f1e4',RED='#d0281c',YEL='#f3c21f',BLUE='#1d4aa6',GREEN='#2e9e5b',KINDS=['circle','triangle','eye','star'];
 const hap=p=>{try{(window.__haptic||(()=>{}))(p)}catch(e){}},snd=(f,...a)=>{try{window.SND&&window.SND[f]&&window.SND[f](...a)}catch(e){}};
 const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+function txtParts(parts,x,y,size){g.save();g.font=`700 ${size}px "Fira Sans Condensed",system-ui,sans-serif`;const w=parts.reduce((a,[t])=>a+g.measureText(t).width,0);let X=x-w/2;g.textAlign='left';g.textBaseline='middle';parts.forEach(([t,c])=>{g.globalAlpha=c===INK?.75:1;g.fillStyle=c;g.fillText(t,X,y);X+=g.measureText(t).width});g.restore()} // one line, some words in colour
 function txt(str,x,y,size,o={}){const{weight=800,align='center',alpha=1,col=INK}=o;g.save();g.globalAlpha=alpha;g.font=`${weight} ${size}px "Fira Sans Condensed",system-ui,sans-serif`;g.fillStyle=col;g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);g.restore()}
 function gshape(c,kind,col,x,y,r,rot){if(!(r>1))return;if(window.stamp){window.stamp(c,{shape:kind,color:col,x,y,r,rot:rot||0,lw:3});return}c.save();c.fillStyle=col;c.beginPath();c.arc(x,y,r*.85,0,7);c.fill();c.restore()} // the game's own shapes
 function outline(c,kind,r){c.beginPath();if(kind==='triangle'){c.moveTo(0,-r);c.lineTo(r*.95,r*.75);c.lineTo(-r*.95,r*.75);c.closePath()}else if(kind==='eye'){c.moveTo(-r,0);c.quadraticCurveTo(0,-r*.95,r,0);c.quadraticCurveTo(0,r*.95,-r,0)}else c.arc(0,0,r*.85,0,7)}
@@ -67,7 +68,7 @@ function inkGive(cx,pad,s,t){t=(performance.now()-stepT)/1000;const L=3.2,ph=(t%
  g.save();g.strokeStyle=INK;g.lineWidth=2*s;g.beginPath();for(let k=0;k<=40;k++){const u=k/40,x=xb-20*s+40*s*u,y=py+Math.sin(u*9+t*3)*12*s;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.restore();
  txt('you, waiting',xa,py+72*s,12*s,{weight:700,alpha:.65});txt('drawing',xb,py+72*s,12*s,{weight:700,alpha:.65});
  txt('Waiting? Shake your phone',cx,pad+336*s,23*s);txt('to give ink to',cx,pad+364*s,23*s);txt('whoever is drawing.',cx,pad+392*s,23*s);
- txt('They get 35%, you lose only 5%.',cx,pad+436*s,15*s,{weight:600,alpha:.75});txt('When anyone runs dry,',cx,pad+456*s,15*s,{weight:600,alpha:.75});txt('the drawing is complete.',cx,pad+476*s,15*s,{weight:600,alpha:.75})}
+ txtParts([['They get ',INK],['35%','#c99a00'],[', you lose only ',INK],['5%','#d0281c'],['.',INK]],cx,pad+436*s,15*s);txt('When anyone runs dry,',cx,pad+456*s,15*s,{weight:600,alpha:.75});txt('the drawing is complete.',cx,pad+476*s,15*s,{weight:600,alpha:.75})}
 function bottle(cx,cy,s,level,o={}){g.save();g.translate(cx,cy);g.scale(s,s);const body=()=>{g.beginPath();g.roundRect(-15,-12,30,36,8)};g.save();body();g.clip();const top=24-36*level;g.fillStyle=INK;g.fillRect(-20,top,40,40);g.restore();
  g.lineWidth=2;g.strokeStyle=INK;body();g.stroke();if(o.drop!=null){const d=o.drop;g.globalAlpha=1-d;g.fillStyle=INK;g.beginPath();const y=31+d*26;g.moveTo(0,y);g.quadraticCurveTo(5,y+8,0,y+11);g.quadraticCurveTo(-5,y+8,0,y);g.fill()}g.restore()}
 // ---------- the cover ----------
@@ -110,7 +111,7 @@ function leaveLobby(){try{lch&&lch.unsubscribe&&lch.unsubscribe()}catch(e){}lch=
 // ---------- the steps ----------
 // 0 cover · 1 your name · 2 hello · 3 tilt · 4 shake · 5 the right shape · 6 passing · 7 the shared ink
 const OWNI=qs.has('own'),DOTSI=qs.has('dots') /* /dots: the stamp lessons come back, with points */,LESSON=3,LAST=OWNI?8:7,SAY=['Share the Line. Tap to play','How should the other players call you?','Hello','Tilt to draw',DOTSI?'Shake to stamp on the dotted shape. Right on it: 10 points':'Shake to stamp the shape','Wait for the right shape and stamp it','Pass the line off the edge',OWNI?'Your ink does not last forever. No one’s does':'You share one ink with everyone in the circle','Waiting? Shake your phone to give ink to whoever is drawing'];
-let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={};
+let step=0,stepT=performance.now(),done=false,flash=0,fx=null,ok={},tutPts=0,tutPtsT=0; // dots: the points you make in the stamp lessons
 const myName=()=>{try{return(localStorage.getItem('line-name')||'').trim()}catch(e){return''}};
 function announce(){live.textContent=SAY[step]}
 const SPOT=()=>[W/2,H*.68],RAD=40; // the outline of lessons 4 and 5 stays in this spot
@@ -143,9 +144,9 @@ const want=()=>step===4?'circle':step===5?'triangle':null,near=()=>{const[x,y]=S
 if(/[?&]debug/.test(location.search))window.__obPut=(x,y)=>{brush.x=x;brush.y=y;brush.vx=brush.vy=0},window.__obGo=n=>go(n),window.__obDbg=()=>({step,ok:!!ok[step],bx:brush.x,by:brush.y,tg:want()?{x:SPOT()[0],y:SPOT()[1],kind:want()}:null,kind:cur().kind,done,near:near()});
 function shook(){if(step<3||done)return;if(OWNI&&step===8){tryGive();return}const q=cur();
  if(step===4||step===5){if(ok[step])return;if(near()&&q.kind===want()){const[x,y]=SPOT();pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,x,y,RAD,(Math.random()-.5)*.5);pg.restore();
-   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};ok[step]=true;autoNext(step);hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
+   fx={k:'right',t:performance.now(),x,y,kind:q.kind,col:q.col};ok[step]=true;if(DOTSI){tutPts+=10;tutPtsT=performance.now()}autoNext(step);hap([40,40,120]);snd('shape',RAD*2,q.kind,q.col);snd('right');return}
   fx={k:'wrong',t:performance.now()};hap(160);snd('wrong');return}
- if(step===3||step===6||step===7){const r=14+Math.random()*10;pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,brush.x,brush.y,r,(Math.random()-.5)*.9);pg.restore();hap(40);snd('shape',r*2,q.kind,q.col)}}
+ if(step===3||step===6||(step===7&&!OWNI)){const r=14+Math.random()*10;pg.save();pg.setTransform(D,0,0,D,0,0);gshape(pg,q.kind,q.col,brush.x,brush.y,r,(Math.random()-.5)*.9);pg.restore();hap(40);snd('shape',r*2,q.kind,q.col)}}
 // ---------- sensors (and keys, for a laptop: arrows tilt, space shakes) ----------
 let lastShake=0;
 function onMotion(e){const now=performance.now(),a=e.acceleration,gg=e.accelerationIncludingGravity||{};const m=a&&a.x!=null?Math.hypot(a.x,a.y,a.z):Math.abs(Math.hypot(gg.x||0,gg.y||0,gg.z||0)-9.81);if(m>11&&now-lastShake>700){lastShake=now;shook()}}
@@ -183,7 +184,8 @@ function frame(){if(done)return;raf=requestAnimationFrame(frame);const t=perform
  if(step===1){txt('How should the other',cx,H*.5-96*s,26*s);txt('players call you?',cx,H*.5-64*s,26*s)}
  else if(step===2){const nm=myName();txt(nm?`Hi ${nm}!`:'Hi!',cx,H*.42,44*s);txt("Let's learn how to play",cx,H*.42+52*s,19*s,{weight:600,alpha:.75});gshape(g,'circle','red',cx-45*s,H*.42+130*s,12*s);gshape(g,'triangle','blue',cx,H*.42+132*s,12*s);gshape(g,'eye','yellow',cx+47*s,H*.42+130*s,13*s)}
  else if(step===3){flatPhone(cx,py,1.05*s,.32*Math.sin(t*2.4));txt('Tilt to draw',cx,ty,28*s);txt('Hold your phone flat,',cx,ty+30*s,16*s,{weight:600,alpha:.8});txt('upright (portrait), in one hand',cx,ty+52*s,16*s,{weight:600,alpha:.8})}
- else if(step===4&&DOTSI){shakePic(cx,py,s,t);txt('Shake to stamp',cx,ty-12*s,25*s);txt('on the dotted shape',cx,ty+18*s,25*s);
+ if(DOTSI&&(step===4||step===5)){const k=Math.max(0,1-(performance.now()-tutPtsT)/600);txt(tutPts+' pts',cx,pad+98*s,(22+12*k)*s,{col:k>0?'#2e9e5b':INK})} /* your points: they grow when you stamp right on the outline */
+ if(step===4&&DOTSI){shakePic(cx,py,s,t);txt('Shake to stamp',cx,ty-12*s,25*s);txt('on the dotted shape',cx,ty+18*s,25*s);
   if(ok[4])txt('+10 perfect!',cx,ty+56*s,22*s,{col:'#2e9e5b'});else{txt('right on it +10',cx-0*s,ty+52*s,15*s,{weight:700,col:'#2e9e5b'});txt('close +5',cx-34*s,ty+72*s,15*s,{weight:700,col:'#2f6fd6'});txt('near +2',cx+34*s,ty+72*s,15*s,{weight:700,col:'#c99a00'})}}
  else if(step===4){shakePic(cx,py,s,t);txt('Shake to stamp the shape',cx,ty,25*s)}
  else if(step===5){changePic(cx,py,s);txt('Wait for the right shape',cx,ty-10*s,25*s);txt(DOTSI?'and stamp it on its outline':'and stamp it',cx,ty+20*s,25*s);if(DOTSI&&ok[5])txt('+10 perfect!',cx,ty+56*s,22*s,{col:'#2e9e5b'})}
