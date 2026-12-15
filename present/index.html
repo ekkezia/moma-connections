@@ -726,7 +726,7 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
 </section>
 
 <!-- the live stage (painting + camera), shared by the demo and the ending -->
-<div id="stage"> <!-- 15 Dec, Sofi: the camera shows again by default (X hides it) -->
+<div id="stage" class="nocam"> <!-- 15 Dec, Sofi: the camera shows as soon as it streams (X hides it); with no camera the live view fills the stage, centred -->
  <iframe id="paint" title="The live painting" allow="autoplay; fullscreen; camera; microphone"></iframe>
  <div id="lobbyRing" aria-live="polite"><svg viewBox="0 0 1000 1000" role="img" aria-label="The phones that have joined, in a circle"></svg></div>
  <canvas id="liveRing" aria-label="The real game, live: every phone in the circle"></canvas><iframe id="liveF" title="Share the Line, live: the real game, mirrored (Sofi's /live)" allow="autoplay"></iframe>
@@ -852,8 +852,8 @@ const cam=$('cam');let stream=null;
 async function startCam(id){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const W=window.__camWant||[1920,1080],sz={width:{ideal:W[0]},height:{ideal:W[1]}},dv=id?{deviceId:{exact:id}}:{};
   // the Insta360 X5 sends its stitched 360 panorama only when asked for exactly 2880x1440 at 30 fps: ask for exactly that first, then settle for the nearest
   if(window.__camWant){try{stream=await navigator.mediaDevices.getUserMedia({video:{...dv,width:{exact:W[0]},height:{exact:W[1]},frameRate:{ideal:30}},audio:false})}catch(e){stream=null}}
-  if(!stream||!stream.active)stream=await navigator.mediaDevices.getUserMedia({video:{...dv,...sz},audio:false});cam.srcObject=stream;
-  const t=stream.getVideoTracks()[0];try{localStorage.setItem('present-cam',t.getSettings().deviceId||'')}catch(e){}listCams()}catch(e){cam.classList.add('off');console.warn('camera',e)}}
+  if(!stream||!stream.active)stream=await navigator.mediaDevices.getUserMedia({video:{...dv,...sz},audio:false});cam.srcObject=stream;cam.classList.remove('off');if(!window.__camHidden){$('stage').classList.remove('nocam');try{lrPlace()}catch(_){}} /* a camera: show it beside the live view */
+  const t=stream.getVideoTracks()[0];t.addEventListener('ended',()=>{$('stage').classList.add('nocam');try{lrPlace()}catch(_){}});try{localStorage.setItem('present-cam',t.getSettings().deviceId||'')}catch(e){}listCams()}catch(e){cam.classList.add('off');$('stage').classList.add('nocam');try{lrPlace()}catch(_){}console.warn('camera',e)}} /* no camera: the live view alone, centred */
 async function listCams(){const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const sel=$('cDev'),curId=stream&&stream.getVideoTracks()[0].getSettings().deviceId;
  sel.innerHTML=ds.map((d,i)=>`<option value="${d.deviceId}"${d.deviceId===curId?' selected':''}>${(d.label||'Camera '+(i+1)).replace(/</g,'')}</option>`).join('')}
 // the Insta360 is chosen by itself as soon as it is there (now or when it is plugged in), at its 360 panorama size
@@ -898,7 +898,7 @@ function key(e){const t=document.activeElement;if(t&&/INPUT|SELECT|TEXTAREA/.tes
  else if(e.key==='k'||e.key==='K'){showSkipped=!showSkipped;$('hint').textContent=(showSkipped?'showing skipped slides · ':'')+'← → slides · K show skipped · O overview · N notes · F full screen';go(cur)}
  else if(e.key==='o'||e.key==='O'||e.key==='Escape'){toggleOver(e.key!=='Escape'||$('over').classList.contains('on')?undefined:false)}
  else if(e.key==='b'||e.key==='B'){if(backup)tell({brush:'loadRec',rec:backup,speed:+$('cSpd').value})}else if(e.key==='t'||e.key==='T')timer()
- else if(e.key==='x'||e.key==='X'){$('stage').classList.toggle('nocam');try{lrPlace()}catch(_){}}
+ else if(e.key==='x'||e.key==='X'){window.__camHidden=$('stage').classList.toggle('nocam');try{lrPlace()}catch(_){}}
  else if(e.key==='l'||e.key==='L'){li++;applyLay()}else if(e.key==='c'||e.key==='C'){shi++;applyLay()}
  else if(e.key==='n'||e.key==='N')$('notes').classList.toggle('on');else if(e.key==='j'||e.key==='J'){window.__joinOn=!window.__joinOn;$('join').classList.toggle('hide',!window.__joinOn)}
  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}
