@@ -679,7 +679,7 @@ const FX=(()=>{let c=null;const ctx=()=>{if(!c){try{c=new(window.AudioContext||w
 // every phone celebrates a filled outline: the band plays, the phone buzzes, shapes rain down the screen
 let cheer=null;
 // like shaking a tree: leaves flutter down, swaying, and a few of the found shape fall with them
-let bursts=[];function burstAt(gx,gy,shape,col,big){const n=big?60:34,z=big?1.7:1;bursts.push({t:performance.now(),d:big?2600:1500,x:gx,y:gy,parts:[...Array(n)].map((_,i)=>({a:i/n*Math.PI*2+Math.random()*.25,v:.75+Math.random()*.6,k:shape,c:col,r:(5+Math.random()*6)*z,rot:Math.random()*6,sp:(Math.random()-.5)*6}))});bursts=bursts.slice(-24)}
+let bursts=[];function burstAt(gx,gy,shape,col,big,mix){const n=mix?110:big?60:34,z=mix?1.05:big?1.7:1,MX=STAMP_COLS;bursts.push({t:performance.now(),d:mix?3000:big?2600:1500,x:gx,y:gy,parts:[...Array(n)].map((_,i)=>({a:i/n*Math.PI*2+Math.random()*.25,v:mix?.25+Math.random()*1.05:.75+Math.random()*.6,k:shape,c:mix?MX[i%4]:col, /* mix (dots, a perfect hit): confetti of many small copies of the shape, in every colour, flying further */r:(5+Math.random()*6)*z,rot:Math.random()*6,sp:(Math.random()-.5)*6}))});bursts=bursts.slice(-24)}
 let waves=[];const PCOL={10:'#2e9e5b',5:'#2f6fd6',2:'#e8b400'}; // dots: the phone celebrates a hit: green right on it, blue good, yellow near
 function drawWaves(g,f){if(!waves.length)return;const now=performance.now(),a=myN-1,far=Math.hypot(W,H);waves=waves.filter(w=>now-w.t<1400);waves.forEach(w=>{const e=(now-w.t)/1400,sx=f.ox+(w.x-a*TW)*f.s,sy=f.oy+w.y*f.s;g.save();
  g.globalAlpha=.22*Math.max(0,1-e*1.6);g.fillStyle=w.c;g.fillRect(0,0,W,H); // the whole screen glows in the colour
@@ -850,7 +850,7 @@ function shake(pos){window.__shk=Date.now(); /* for the live mirror (/live): whe
   // the outline the stamp is closest to decides: right shape → filled (or kept, if its turn hasn't come); wrong shape → refused
   const cand=goal&&goal.list?goal.list.map((b,k)=>({b,k,d:Math.hypot(SX-(b.t*TW+b.x),SY-b.y)})).filter(o=>o.k>=goal.ai&&o.b.t===myN-1&&o.d<o.b.r*NEAR).sort((u,v)=>u.d-v.d)[0]:null;
   if(cand&&DOTS){const b=cand.b;if(b.shape===lineShape){const pts=cand.d<b.r*.5?10:cand.d<b.r*1.3?5:2;
-    burstAt(b.t*TW+b.x,b.y,b.shape,col,pts===10);{const nv=Math.min(1,ink+INK_REFILL*.5);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;inkRush=true;send('inkUp',{v:ink,a:inkUpA})}
+    burstAt(b.t*TW+b.x,b.y,b.shape,col,pts===10,pts===10);{const nv=Math.min(1,ink+INK_REFILL*.5);inkUpA=nv-ink;inkUpT=performance.now();ink=nv;inkRush=true;send('inkUp',{v:ink,a:inkUpA})}
     lineCol=nextCol(col);setTimeout(sendCarry,30);emit({k:'stamp',t:myN-1,shape:b.shape,color:col,r:b.r,by:me.id,x:b.t*TW+b.x,y:b.y,rot:(Math.random()-.5)*.9,ch:SND.chordIdx()});
     goal.list.splice(cand.k,1);goal.k=(goal.k||0)+1;if(!pendingFor(b.t))addOutline(b.t);send('goal',goal);
     waves.push({t:performance.now(),x:b.t*TW+b.x,y:b.y,c:PCOL[pts],p:pts});addPts(me.id,me.name||'',pts);send('pt',{id:me.id,name:me.name||'',p:pts});SND.shape(b.r,b.shape,col);try{SND.refill&&SND.refill()}catch(_){}haptic(pts===10?[40,40,40,40,80]:[40,40,40]);return}}
