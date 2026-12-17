@@ -211,25 +211,32 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   // the main road, left to right, and the side streets (each starts on the main road): who pointed us there, the idea, and how far we followed it (f)
   const MAIN='M80 290 C 300 250, 500 330, 700 290 S 1100 250, 1330 290 C 1560 320, 1560 650, 1330 680 S 900 720, 700 680 S 330 640, 170 680'; /* top row left to right, a U-turn, the bottom row back to the left */
   const B=[
-   {who:'Kezia',col:'#f2c230',idea:'then & now photos',at:.03,d:[0,-1],len:120,bend:-40,f:.45,s:1,t:1},
-   {who:'Sofi',col:'#1f4fa8',idea:'satellites as a new pantheon',at:.11,d:[0,-1],len:200,bend:60,f:1,mid:'selected!',end:'“it doesn’t feel right”',s:1,t:0},
-   {who:'us',col:'#2f8a4e',idea:'bodies that merge',at:.2,d:[0,-1],len:160,bend:-50,f:.7,s:1,t:1},
-   {who:'Sofi',col:'#d6332a',idea:'Corre el anillo: pass the ring',at:.29,main:true,s:1,t:0},
-   {who:'Claude',col:'#141210',idea:'develop: a drop of developer',at:.38,d:[0,-1],len:130,bend:-50,f:.55,s:1,t:1},
-   {who:'James',col:'#d6332a',idea:'R, G, B: a colour channel each',at:.585,d:[0,-1],len:100,bend:60,f:.5,end:'too much to see',s:1,t:0},
-   {who:'Antonia',col:'#f2c230',idea:'“be specific with your images”',idea2:'→ Miró',at:.665,main:true,s:1,t:1},
-   {who:'Guy',col:'#1f4fa8',idea:'“the wait is the chance to talk”',at:.745,main:true,s:1,t:0},
-   {who:'Nikolai & Devan',col:'#2f8a4e',idea:'“where’s our agency?” roles',idea2:'→ everyone can share ink',at:.83,main:true,s:1,t:1},
-   {who:'us',col:'#141210',idea:'a society: socialism,',idea2:'communism, feudalism…',at:.915,d:[0,-1],len:100,bend:-50,f:.4,open:'later?',s:1,t:1}];
+   {who:'Kezia',col:'#f2c230',idea:'then & now photos',at:.03,len:120,bend:-40,f:.5,s:1,t:1},
+   {who:'Sofi',col:'#1f4fa8',idea:'satellites as a new pantheon',at:.11,len:200,bend:60,f:1,mid:'selected!',end:'“it doesn’t feel right”',s:1,t:0},
+   {who:'us',col:'#2f8a4e',idea:'bodies that merge',at:.2,len:160,bend:-50,f:.7,s:1,t:1},
+   {who:'Sofi',col:'#d6332a',idea:'Corre el anillo: pass the ring',at:.29,len:130,bend:40,f:1,keep:1,s:1,t:0},
+   {who:'Claude',col:'#141210',idea:'develop: a drop of developer',at:.38,len:130,bend:-50,f:.55,s:1,t:1},
+   {who:'James',col:'#d6332a',idea:'R, G, B: a colour channel each',at:.585,len:110,bend:60,f:.6,end:'too much to see',s:1,t:0},
+   {who:'Antonia',col:'#f2c230',idea:'“be specific”',idea2:'→ Miró',at:.655,len:120,bend:-40,f:1,keep:1,s:1,t:1},
+   {who:'Guy',col:'#1f4fa8',idea:'“the wait is',idea2:'the chance to talk”',at:.735,len:140,bend:40,f:1,keep:1,s:1,t:0},
+   {who:'Nikolai & Devan',col:'#2f8a4e',idea:'“where’s our agency?”',idea2:'→ everyone can share ink',at:.84,len:120,bend:-40,f:1,keep:1,s:1,t:1},
+   {who:'us',col:'#141210',idea:'a society: socialism,',idea2:'communism, feudalism…',at:.915,len:100,bend:-50,f:.4,open:'later?',s:1,t:1}];
   const road=(d,w)=>{el('path',{d,fill:'none',stroke:'rgba(20,18,16,.16)','stroke-width':w+10,'stroke-linecap':'round'},R);el('path',{d,fill:'none',stroke:'#ece6d9','stroke-width':w,'stroke-linecap':'round'},R);el('path',{d,fill:'none',stroke:'rgba(20,18,16,.22)','stroke-width':2,'stroke-dasharray':'10 12'},R)};
   road(MAIN,34);const mainP=el('path',{d:MAIN,fill:'none'},R),ML=mainP.getTotalLength();
-  B.forEach(b=>{const p=mainP.getPointAtLength(ML*b.at);b.p=p;if(b.main)return;const ex=p.x+b.bend,ey=p.y+b.d[1]*b.len;b.dd=`M${p.x} ${p.y} C ${p.x} ${p.y+b.d[1]*b.len*.45}, ${ex} ${ey-b.d[1]*b.len*.5}, ${ex} ${ey}`;road(b.dd,24);b.path=el('path',{d:b.dd,fill:'none'},R);b.L=b.path.getTotalLength()});
-  // trails: the route we kept (red) and the streets we backed out of (grey, dashed, an x where we turned round)
+  B.forEach(b=>{const p=mainP.getPointAtLength(ML*b.at);b.p=p;const ex=p.x+b.bend,ey=p.y-b.len;b.dd=`M${p.x} ${p.y} C ${p.x} ${p.y-b.len*.45}, ${ex} ${ey+b.len*.5}, ${ex} ${ey}`;road(b.dd,30);b.path=el('path',{d:b.dd,fill:'none'},R);b.L=b.path.getTotalLength()});
+  // the route we drove, in red: along the main road, and into every street and back out (in on one side, out on the other)
   const mainT=el('path',{d:MAIN,fill:'none',stroke:'#d6332a','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1},TR);
-  B.forEach(b=>{if(b.main)return;b.t=el('path',{d:b.dd,fill:'none',stroke:'rgba(20,18,16,.5)','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'2 12',opacity:0},TR);
-   const q=b.path.getPointAtLength(b.L*b.f);b.x=el('g',{opacity:0},TR);if(b.open){el('text',{x:q.x+16,y:q.y+7,'font-family':F,'font-size':22,'font-weight':700,fill:'#1f4fa8'},b.x).textContent=b.open}else el('path',{d:`M${q.x-11} ${q.y-11}l22 22M${q.x+11} ${q.y-11}l-22 22`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},b.x);
-   if(b.mid){const m=b.path.getPointAtLength(b.L*.5);b.m=el('g',{opacity:0},TR);el('path',{d:`M${m.x} ${m.y-16}l4.7 10 11 1.2-8.2 7.4 2.3 10.8-9.8-5.6-9.8 5.6 2.3-10.8-8.2-7.4 11-1.2z`,fill:'#f2c230',stroke:'#141210','stroke-width':2},b.m);el('text',{x:m.x+22,y:m.y+7,'font-family':F,'font-size':23,'font-weight':700,fill:'#141210'},b.m).textContent=b.mid}
-   if(b.end){b.e=el('text',{x:q.x+(q.x>1200?-24:24),y:q.y+8,'text-anchor':q.x>1200?'end':'start','font-family':F,'font-size':22,'font-weight':600,fill:'#d6332a',opacity:0},TR);b.e.textContent=b.end}});
+  B.forEach(b=>{const n=40,o=7,T=b.L*b.f,pts=[];for(let i=0;i<=n;i++){const l=T*i/n,q=b.path.getPointAtLength(l),q2=b.path.getPointAtLength(Math.min(b.L,l+1)),q0=b.path.getPointAtLength(Math.max(0,l-1)),dx=q2.x-q0.x,dy=q2.y-q0.y,m=Math.hypot(dx,dy)||1;pts.push([q.x,q.y,-dy/m,dx/m])}
+   const go=pts.map(([x,y,nx,ny])=>[x-nx*o,y-ny*o]),back=pts.slice().reverse().map(([x,y,nx,ny])=>[x+nx*o,y+ny*o]),tip=pts[n];
+   const loop=[...go,[tip[0]+tip[3]*0-tip[2]*0,tip[1]],...back];b.loopD='M'+loop.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L');
+   b.loop=el('path',{d:b.loopD,fill:'none'},R);b.LL=b.loop.getTotalLength();
+   b.t=el('path',{d:b.loopD,fill:'none',stroke:'#d6332a','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round',pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1,opacity:b.keep?1:.75},TR);
+   const q={x:tip[0],y:tip[1]};b.x=el('g',{opacity:0},TR);
+   if(b.open){el('text',{x:q.x+16,y:q.y+7,'font-family':F,'font-size':22,'font-weight':700,fill:'#1f4fa8'},b.x).textContent=b.open}
+   else if(b.keep){el('circle',{cx:q.x,cy:q.y-22,r:15,fill:'#2f8a4e',stroke:'#141210','stroke-width':2},b.x);el('path',{d:`M${q.x-7} ${q.y-22}l5 5 9-10`,fill:'none',stroke:'#fbf8f1','stroke-width':3.4,'stroke-linecap':'round','stroke-linejoin':'round'},b.x)}
+   else el('path',{d:`M${q.x-11} ${q.y-33}l22 22M${q.x+11} ${q.y-33}l-22 22`,stroke:'#141210','stroke-width':4,'stroke-linecap':'round'},b.x);
+   if(b.mid){const m=b.path.getPointAtLength(b.L*.5);b.m=el('g',{opacity:0},TR);el('path',{d:`M${m.x+20} ${m.y-16}l4.7 10 11 1.2-8.2 7.4 2.3 10.8-9.8-5.6-9.8 5.6 2.3-10.8-8.2-7.4 11-1.2z`,fill:'#f2c230',stroke:'#141210','stroke-width':2},b.m);el('text',{x:m.x+42,y:m.y+7,'font-family':F,'font-size':23,'font-weight':700,fill:'#141210'},b.m).textContent=b.mid}
+   if(b.end){b.e=el('text',{x:q.x+(q.x>1200?-24:24),y:q.y-14,'text-anchor':q.x>1200?'end':'start','font-family':F,'font-size':22,'font-weight':600,fill:'#d6332a',opacity:0},TR);b.e.textContent=b.end}});
   // pins: one per person, at the junction; the idea shows when the car reaches it
   B.forEach((b,i)=>{const up=b.s,x=b.p.x,y=b.p.y,g=el('g',{},PN);b.g=g;
    el('path',{d:`M${x} ${y-6} c-14 -18,-22 -26,-22 -40 a22 22 0 1 1 44 0 c0 14,-8 22,-22 40z`,fill:b.col,stroke:'#141210','stroke-width':2.2,transform:up>0?`rotate(180 ${x} ${y})`:''},g);
@@ -244,25 +251,24 @@ body.idle #hint,body.idle .skipTag{opacity:0!important}body.idle{cursor:none}#hi
   const car=el('g',{},CAR);el('rect',{x:-21,y:-12,width:42,height:24,rx:8,fill:'#d6332a',stroke:'#141210','stroke-width':2.4},car);el('rect',{x:2,y:-9,width:10,height:18,rx:3,fill:'#fbf8f1',stroke:'#141210','stroke-width':1.6},car);el('rect',{x:-15,y:-9,width:7,height:18,rx:2.5,fill:'#fbf8f1',stroke:'#141210','stroke-width':1.6},car);
   // the drive: main road to each junction, into a side street as far as we followed it, a pause, back out in reverse, on
   const SP=380,steps=[];let pos=0;
-  B.forEach(b=>{steps.push({k:'main',a:pos,b:b.at,b0:b});pos=b.at;if(!b.main){steps.push({k:'in',b0:b});steps.push({k:'wait',b0:b,t:b.mid?1.2:.6});steps.push({k:'out',b0:b})}else steps.push({k:'wait',b0:b,t:.7})});
+  B.forEach(b=>{steps.push({k:'main',a:pos,b:b.at,b0:b});pos=b.at;steps.push({k:'in',b0:b});steps.push({k:'wait',b0:b,t:b.mid?1.2:.6});steps.push({k:'out',b0:b})});
   steps.push({k:'main',a:pos,b:1});steps.push({k:'end'});
-  steps.forEach(s=>{if(s.k==='main')s.dur=(s.b-s.a)*ML/SP;else if(s.k==='in'||s.k==='out')s.dur=s.b0.L*s.b0.f/SP*1.15;else if(s.k==='wait')s.dur=s.t;else s.dur=4});
+  steps.forEach(s=>{if(s.k==='main')s.dur=(s.b-s.a)*ML/SP;else if(s.k==='in'||s.k==='out')s.dur=s.b0.LL/2/SP*1.15;else if(s.k==='wait')s.dur=s.t;else s.dur=4});
   const TOT=steps.reduce((a,s)=>a+s.dur,0);
-  const put=(P,l,back)=>{const L=P.getTotalLength(),q=P.getPointAtLength(Math.max(0,Math.min(L,l))),q2=P.getPointAtLength(Math.max(0,Math.min(L,l+1)));const ang=Math.atan2(q2.y-q.y,q2.x-q.x)*180/Math.PI;car.setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${ang})`)};
+  const put=(P,l)=>{const L=P.getTotalLength(),q=P.getPointAtLength(Math.max(0,Math.min(L,l))),q2=P.getPointAtLength(Math.max(0,Math.min(L,l+1)));const ang=Math.atan2(q2.y-q.y,q2.x-q.x)*180/Math.PI;car.setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${ang})`)};
   let was=false,t0=0;
   (function f(now){requestAnimationFrame(f);const on=sl.classList.contains('on');if(on&&!was)t0=now;was=on;if(!on)return;let t=(now-t0)/1000;if(t>TOT+.5)t=TOT+.5;
-   let mainMax=0;B.forEach(b=>{b.seen=0;b.depth=0;b.done=false});let acc=0;
+   let mainMax=0;B.forEach(b=>{b.seen=0;b.u=0;b.done=false});let acc=0;
    for(const s of steps){const u=Math.max(0,Math.min(1,(t-acc)/s.dur));const b=s.b0;
     if(t<acc){break}
     if(s.k==='main'){const l=(s.a+(s.b-s.a)*u)*ML;mainMax=l;put(mainP,l)}
-    else if(s.k==='in'){b.seen=1;const l=b.L*b.f*u;b.depth=Math.max(b.depth,u);put(b.path,l)}
-    else if(s.k==='wait'){b.seen=1;if(!b.main){put(b.path,b.L*b.f)}else put(mainP,b.at*ML)}
-    else if(s.k==='out'){b.done=u>0;const l=b.L*b.f*(1-u);const P=b.path,L=b.L,q=P.getPointAtLength(l),q2=P.getPointAtLength(Math.min(L,l+1));car.setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${Math.atan2(q2.y-q.y,q2.x-q.x)*180/Math.PI})`)}
+    else if(s.k==='in'){b.seen=1;b.u=u*.5;put(b.loop,b.LL*b.u)}
+    else if(s.k==='wait'){b.seen=1;b.u=.5;b.done=true;put(b.loop,b.LL*.5)}
+    else if(s.k==='out'){b.u=.5+u*.5;put(b.loop,b.LL*b.u)}
     acc+=s.dur}
    mainT.setAttribute('stroke-dashoffset',1-mainMax/ML);
-   B.forEach(b=>{b.lab.setAttribute('opacity',b.seen?1:0);b.g.style.opacity=b.seen?1:.5;if(b.main)return;
-    const vis=b.L*b.f*b.depth,n=Math.floor(vis/14);b.t.setAttribute('opacity',vis>0?1:0);b.t.setAttribute('stroke-dasharray',(n>0?Array(n).fill('2 12').join(' ')+' ':'')+'0 100000');b.t.setAttribute('stroke',b.done?'rgba(20,18,16,.38)':'rgba(20,18,16,.65)');
-    b.x.setAttribute('opacity',b.done?1:0);if(b.m)b.m.setAttribute('opacity',b.depth>.5?1:0);if(b.e)b.e.setAttribute('opacity',b.depth>=1?1:0)});
+   B.forEach(b=>{b.lab.setAttribute('opacity',b.seen?1:0);b.g.style.opacity=b.seen?1:.5;b.t.setAttribute('stroke-dashoffset',1-b.u);
+    b.x.setAttribute('opacity',b.done?1:0);if(b.m)b.m.setAttribute('opacity',b.u>.25?1:0);if(b.e)b.e.setAttribute('opacity',b.done?1:0)});
    fl.setAttribute('opacity',t>=TOT-4?1:0)})(performance.now());
  }</script>
 </section>
